@@ -21,7 +21,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#e11d48">
 
-    <link rel="stylesheet" href="/dist/output.css?v=300">
+    <link rel="stylesheet" href="/dist/output.css?v=304">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background-color: #030712; color: #e5e7eb; }
@@ -681,7 +681,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
                                     <label class="text-[10px] font-bold uppercase text-gray-400 block mb-1">Monto (Bs)</label>
-                                    <input type="number" id="e-pago-monto" class="w-full bg-[#0c111b] border border-gray-700 rounded-xl px-3 py-2 text-xs text-emerald-300 font-mono font-bold" placeholder="80">
+                                    <input type="number" id="e-pago-monto" class="w-full bg-[#0c111b] border border-gray-700 rounded-xl px-3 py-2 text-xs text-emerald-300 font-mono font-bold" placeholder="120">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="text-[10px] font-bold uppercase text-gray-400 block mb-1">Referencia / Titular</label>
@@ -2279,7 +2279,7 @@
             }] : [];
 
             const compEdit = document.getElementById('e-pago-comprobante').value.trim();
-            const montoEdit = Number(document.getElementById('e-pago-monto').value || 0) || (eq.pago?.montoBs || 80);
+            const montoEdit = Number(document.getElementById('e-pago-monto').value || 0) || (eq.pago?.montoBs || 120);
             const refEdit = document.getElementById('e-pago-referencia').value.trim();
             const tipoEdit = compEdit.startsWith('data:application/pdf') ? 'pdf' : (compEdit.startsWith('data:image/') ? 'imagen' : (compEdit ? 'enlace' : (eq.pago?.comprobanteTipo || '')));
 
