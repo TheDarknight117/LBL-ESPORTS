@@ -17,8 +17,8 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#020202">
 
-    <link rel="stylesheet" href="/dist/output.css?v=304">
-    <script type="module" src="/app-version.js?v=304"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=305">
+    <script type="module" src="/app-version.js?v=305"></script>
     <link rel="preload" as="image" type="image/webp" href="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" fetchpriority="high">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
@@ -571,25 +571,25 @@
                                 </h3>
                             </div>
                             <span id="lan-pago-vigencia-badge" class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/45 text-emerald-300 text-[11px] font-black uppercase tracking-wide whitespace-nowrap self-start sm:self-center">
-                                Tarifa Vigente: 120 Bs (Hasta cierre de inscripciones)
+                                Etapa 1 Activa: 80 Bs (Hasta hoy 30/11)
                             </span>
                         </div>
 
                         <!-- BARRA COMPACTA DE ETAPAS DE PRECIO -->
                         <div id="lan-pago-etapas-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                            <div id="etapa-card-1" class="px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-50 line-through flex items-center justify-between gap-2">
+                            <div id="etapa-card-1" class="px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-950/30 flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <span class="block text-[10px] font-black uppercase text-zinc-400 leading-tight">Etapa 1 • Finalizada</span>
-                                    <span class="block text-[10px] text-zinc-400 font-semibold truncate">Hasta Domingo 29/11</span>
+                                    <span id="etapa-card-1-title" class="block text-[10px] font-black uppercase text-emerald-300 leading-tight">Etapa 1 • Activa</span>
+                                    <span class="block text-[10px] text-zinc-200 font-semibold truncate">Hasta hoy 30/11 (23:59)</span>
                                 </div>
-                                <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-black text-xs shrink-0">80 Bs</span>
+                                <span id="etapa-card-1-price" class="px-2 py-0.5 rounded bg-emerald-500 text-black font-black text-xs shrink-0">80 Bs</span>
                             </div>
-                            <div id="etapa-card-2" class="sm:col-span-2 px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-950/30 flex items-center justify-between gap-2">
+                            <div id="etapa-card-2" class="sm:col-span-2 px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-75 flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <span class="block text-[10px] font-black uppercase text-emerald-300 leading-tight">Tarifa Oficial • Activa Ahora</span>
-                                    <span class="block text-[10px] text-zinc-200 font-semibold truncate">Vigente hasta que terminen las inscripciones • Banco Bisa</span>
+                                    <span id="etapa-card-2-title" class="block text-[10px] font-black uppercase text-zinc-400 leading-tight">Etapa 2 • Próxima</span>
+                                    <span class="block text-[10px] text-zinc-300 font-semibold truncate">Del 01/12 al 04/12 (hasta cierre) • Banco Bisa</span>
                                 </div>
-                                <span class="px-2.5 py-0.5 rounded bg-emerald-500 text-black font-black text-xs shrink-0">120 Bs</span>
+                                <span id="etapa-card-2-price" class="px-2.5 py-0.5 rounded bg-zinc-800 text-zinc-200 font-black text-xs shrink-0">120 Bs</span>
                             </div>
                         </div>
 
@@ -796,8 +796,8 @@
 
         let currentWindowStep = 1;
         const TORNEO_LAN_DRAFT_CACHE_KEY = 'lbl_torneo_lan_borrador_v1';
-        const QR_VIGENTE_MONTO_BS = 120;
-        const QR_VIGENTE_ETAPA = 'Tarifa Vigente (Hasta cierre de inscripciones)';
+        const QR_ETAPA1_DEADLINE_ISO = '2026-11-30T23:59:59-04:00';
+        const QR_80_BS_URL = '/assets/QR%20de%20pago/QR%2080%20Bs.jpg';
         const QR_120_BS_URL = '/assets/QR%20de%20pago/QR120.png';
         let equiposConfirmadosPublicos = [];
         let resumenEstadosPublicos = [];
@@ -1698,14 +1698,23 @@
         });
 
         // =========================================================================
-        // PAGO POR QR VIGENTE (120 BS HASTA EL CIERRE DE INSCRIPCIONES) Y COMPROBANTE
+        // PAGO POR QR (80 BS HASTA 30/11 -> 120 BS DEL 01/12 AL 04/12) Y COMPROBANTE
         // =========================================================================
+        let _qrMidnightTimer = null;
+
         function obtenerEstadoPrecioPagoLan() {
+            const deadlineEtapa1Ms = Date.parse(QR_ETAPA1_DEADLINE_ISO);
+            const etapa1Activa = Date.now() <= deadlineEtapa1Ms;
             return {
-                etapa: QR_VIGENTE_ETAPA,
-                montoBs: QR_VIGENTE_MONTO_BS,
-                vigente: true,
-                countdownText: 'Vigente hasta que terminen las inscripciones'
+                etapa1Activa,
+                deadlineEtapa1Ms,
+                etapa: etapa1Activa ? 'Etapa 1 (Hasta 30/11)' : 'Etapa 2 (Del 01/12 al 04/12)',
+                montoBs: etapa1Activa ? 80 : 120,
+                qrUrl: etapa1Activa ? QR_80_BS_URL : QR_120_BS_URL,
+                downloadName: etapa1Activa ? 'QR-80-Bs-LBL.jpg' : 'QR-120-Bs-LBL.png',
+                badgeText: etapa1Activa
+                    ? 'Etapa 1 Activa: 80 Bs (Hasta hoy 30/11 23:59)'
+                    : 'Etapa 2 Activa: 120 Bs (Del 01/12 al 04/12)'
             };
         }
 
@@ -1713,10 +1722,43 @@
             const info = obtenerEstadoPrecioPagoLan();
             const badge = document.getElementById('lan-pago-vigencia-badge');
             const qrCont = document.getElementById('lan-pago-qr-container');
+            const card1 = document.getElementById('etapa-card-1');
+            const card1Title = document.getElementById('etapa-card-1-title');
+            const card1Price = document.getElementById('etapa-card-1-price');
+            const card2 = document.getElementById('etapa-card-2');
+            const card2Title = document.getElementById('etapa-card-2-title');
+            const card2Price = document.getElementById('etapa-card-2-price');
+
+            clearTimeout(_qrMidnightTimer);
+            if (info.etapa1Activa) {
+                const msRestantes = info.deadlineEtapa1Ms - Date.now() + 1000;
+                if (msRestantes > 0 && msRestantes < 24 * 60 * 60 * 1000) {
+                    _qrMidnightTimer = setTimeout(() => renderizarSeccionPagoQR(), msRestantes);
+                }
+            }
 
             if (badge) {
-                badge.textContent = `Tarifa Activa: ${info.montoBs} Bs (Hasta cierre de inscripciones)`;
+                badge.textContent = info.badgeText;
                 badge.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/45 text-emerald-300 text-xs font-black uppercase tracking-wide whitespace-nowrap self-start sm:self-center';
+            }
+            if (card1 && card2) {
+                if (info.etapa1Activa) {
+                    card1.className = 'px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-950/30 flex items-center justify-between gap-2';
+                    if (card1Title) { card1Title.textContent = 'Etapa 1 • Activa'; card1Title.className = 'block text-[10px] font-black uppercase text-emerald-300 leading-tight'; }
+                    if (card1Price) card1Price.className = 'px-2 py-0.5 rounded bg-emerald-500 text-black font-black text-xs shrink-0';
+
+                    card2.className = 'sm:col-span-2 px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-75 flex items-center justify-between gap-2';
+                    if (card2Title) { card2Title.textContent = 'Etapa 2 • Del 01/12 al 04/12'; card2Title.className = 'block text-[10px] font-black uppercase text-zinc-400 leading-tight'; }
+                    if (card2Price) card2Price.className = 'px-2.5 py-0.5 rounded bg-zinc-800 text-zinc-200 font-black text-xs shrink-0';
+                } else {
+                    card1.className = 'px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-50 line-through flex items-center justify-between gap-2';
+                    if (card1Title) { card1Title.textContent = 'Etapa 1 • Finalizada'; card1Title.className = 'block text-[10px] font-black uppercase text-zinc-400 leading-tight'; }
+                    if (card1Price) card1Price.className = 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-black text-xs shrink-0';
+
+                    card2.className = 'sm:col-span-2 px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-950/30 flex items-center justify-between gap-2';
+                    if (card2Title) { card2Title.textContent = 'Etapa 2 • Activa Ahora'; card2Title.className = 'block text-[10px] font-black uppercase text-emerald-300 leading-tight'; }
+                    if (card2Price) card2Price.className = 'px-2.5 py-0.5 rounded bg-emerald-500 text-black font-black text-xs shrink-0';
+                }
             }
             if (!qrCont) return;
 
@@ -1725,13 +1767,13 @@
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Escanea y paga ${info.montoBs} Bs • Banco Bisa
                 </div>
                 <div class="bg-white p-2 rounded-2xl inline-block shadow-xl mx-auto">
-                    <img src="${QR_120_BS_URL}" alt="QR Pago ${info.montoBs} Bs Banco Bisa" class="w-48 sm:w-56 h-auto object-contain rounded-lg mx-auto">
+                    <img src="${info.qrUrl}" alt="QR Pago ${info.montoBs} Bs Banco Bisa" class="w-48 sm:w-56 h-auto object-contain rounded-lg mx-auto">
                 </div>
                 <div class="flex items-center justify-center gap-2 pt-0.5">
-                    <a href="${QR_120_BS_URL}" download="QR-120-Bs-LBL.png" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <a href="${info.qrUrl}" download="${info.downloadName}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                         <i class="fas fa-download"></i> Descargar QR
                     </a>
-                    <a href="${QR_120_BS_URL}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <a href="${info.qrUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                         <i class="fas fa-expand"></i> Ampliar
                     </a>
                 </div>
