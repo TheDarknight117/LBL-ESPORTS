@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=307">
+    <link rel="stylesheet" href="/dist/output.css?v=308">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -666,9 +666,9 @@
     <script type="module">
         import { db } from "/firebase-config.js";
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=307";
+        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=308";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=307";
+        import "/app-version.js?v=308";
         import "/auth-core.js?v=262";
 
         // ══════════════════════════════════════════════════════════════════
@@ -3292,7 +3292,7 @@
                                 <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest">Fases del Evento</h4>
                                 <p class="text-xs text-gray-500 leading-relaxed">
                                     • <strong class="text-gray-300">Temporada Regular:</strong> Formato de todos contra todos o fases de grupos.<br>
-                                    • <strong class="text-gray-300">Eliminatorias / Play-offs:</strong> Cuadrante directo de eliminación con Upper y Lower Bracket al mejor de 3 y 5 partidas (BO3 / BO5).
+                                    • <strong class="text-gray-300">Eliminatorias / Play-offs:</strong> Cuadrante directo de eliminación con Upper y Lower Bracket ${esPresencial ? 'al mejor de 1 y 3 partidas (BO1 / BO3)' : 'al mejor de 3 y 5 partidas (BO3 / BO5)'}.
                                 </p>
                             </div>
                         </div>
@@ -3826,6 +3826,14 @@
                         rondaText = 'SEMIS LOWER BRACKET';
                     } else if (m.round < 0) {
                         rondaText = `LOSER BRACKET • RONDA ${absRound}`;
+                    } else if (esTorneoPresencialLan(docTorneo || torneo)) {
+                        if (typeof m.round === 'number' && m.round > 0) {
+                            matchBo = m.round >= 4 ? 'BO3' : 'BO1';
+                        } else if (typeof m.round === 'number' && m.round < 0) {
+                            matchBo = absRound >= 5 ? 'BO3' : 'BO1';
+                        } else {
+                            matchBo = 'BO1';
+                        }
                     } else if (isDoubleElim) {
                         rondaText = `WINNER BRACKET • RONDA ${m.round}`;
                     } else {
@@ -3840,6 +3848,14 @@
                     } else if (m.scores_csv && typeof m.scores_csv === 'string' && m.scores_csv.split(',').length >= 2) {
                         const sets = m.scores_csv.split(',').length;
                         matchBo = sets >= 4 ? 'BO5' : 'BO3';
+                    } else if (esTorneoPresencialLan(docTorneo || torneo)) {
+                        if (typeof m.round === 'number' && m.round > 0) {
+                            matchBo = m.round >= 4 ? 'BO3' : 'BO1';
+                        } else if (typeof m.round === 'number' && m.round < 0) {
+                            matchBo = absRound >= 5 ? 'BO3' : 'BO1';
+                        } else {
+                            matchBo = 'BO1';
+                        }
                     } else if (isDoubleElim) {
                         if (esGranFinal || esFinalWinner || esFinalLower || esSemisLower) {
                             matchBo = 'BO5';
@@ -4409,10 +4425,17 @@
             return ordered;
         }
 
-        function inferirFormatoSeriePlayoff(m, isGrandFinal, isLowerFinal) {
+        function inferirFormatoSeriePlayoff(m, isGrandFinal, isLowerFinal, tournament = null) {
             if (m && m.best_of) return `BO${m.best_of}`;
             if (m && m.scores_csv && typeof m.scores_csv === 'string' && m.scores_csv.split(',').length >= 2) {
                 return m.scores_csv.split(',').length >= 4 ? 'BO5' : 'BO3';
+            }
+            if (esTorneoPresencialLan(tournament)) {
+                if (m && typeof m.round === 'number') {
+                    if (m.round > 0) return m.round >= 4 ? 'BO3' : 'BO1';
+                    if (m.round < 0) return Math.abs(m.round) >= 5 ? 'BO3' : 'BO1';
+                }
+                return (isGrandFinal || isLowerFinal) ? 'BO3' : 'BO1';
             }
             if (isGrandFinal || isLowerFinal) return 'BO5';
             if (m && typeof m.round === 'number') {
@@ -4451,7 +4474,7 @@
                 }
             }
 
-            const boLabel = inferirFormatoSeriePlayoff(m, isGrandFinal, isLowerFinal);
+            const boLabel = inferirFormatoSeriePlayoff(m, isGrandFinal, isLowerFinal, tournament);
             const matchIdent = m.identifier ? `MATCH #${m.identifier}` : (m.suggested_play_order ? `PARTIDA #${m.suggested_play_order}` : 'PARTIDA');
 
             let statusRightHtml = `<span class="text-slate-500">${isOpen ? 'LISTO' : 'PENDIENTE'}</span>`;
@@ -4793,6 +4816,7 @@
             let grandFinalMatch = null;
             let champPos = null;
 
+            const esPresencialLayout = esTorneoPresencialLan(docTorneo);
             if (isDoubleElim) {
                 // ═══════════════════════════════════════════
                 //  FORMATO: DOBLE ELIMINACIÓN GEOMÉTRICA
@@ -4856,19 +4880,19 @@
                 const getUpperRoundHeader = (r) => {
                     const globalIdx = allUpperRounds.indexOf(r);
                     const distFromEnd = allUpperRounds.length - 1 - globalIdx;
-                    if (distFromEnd === 0) return { title: `<i class="fas fa-trophy text-[10px] text-cyan-400"></i> Final de Ganadores`, sub: `Bo5 • Pase a Gran Final` };
-                    if (distFromEnd === 1) return { title: `<i class="fas fa-trophy text-[10px] text-cyan-400"></i> Semifinales Winners`, sub: `Partidas Bo3` };
-                    if (distFromEnd === 2) return { title: `<i class="fas fa-shield-halved text-[10px] text-cyan-400"></i> Cuartos de Winners`, sub: `Top 8 • Partidas Bo3` };
-                    if (distFromEnd === 3) return { title: `Octavos de Winners`, sub: `Ronda ${r} • Top 16` };
+                    if (distFromEnd === 0) return { title: `<i class="fas fa-trophy text-[10px] text-cyan-400"></i> Final de Ganadores`, sub: `${esPresencialLayout ? 'Bo3' : 'Bo5'} • Pase a Gran Final` };
+                    if (distFromEnd === 1) return { title: `<i class="fas fa-trophy text-[10px] text-cyan-400"></i> Semifinales Winners`, sub: `Partidas ${esPresencialLayout ? 'Bo1' : 'Bo3'}` };
+                    if (distFromEnd === 2) return { title: `<i class="fas fa-shield-halved text-[10px] text-cyan-400"></i> Cuartos de Winners`, sub: `Top 8 • Partidas ${esPresencialLayout ? 'Bo1' : 'Bo3'}` };
+                    if (distFromEnd === 3) return { title: `Octavos de Winners`, sub: `Ronda ${r} • Top 16${esPresencialLayout ? ' • Bo1' : ''}` };
                     return { title: `Ronda ${r} Winners`, sub: `Llave Superior` };
                 };
 
                 const getLowerRoundHeader = (r) => {
                     const globalIdx = distinctNegRounds.indexOf(r);
                     const distFromEnd = distinctNegRounds.length - 1 - globalIdx;
-                    if (distFromEnd === 0) return { title: `<i class="fas fa-trophy text-[10px] text-rose-400"></i> Final de Perdedores`, sub: `Bo5 • Pase a Gran Final` };
-                    if (distFromEnd === 1) return { title: `<i class="fas fa-shield-halved text-[10px] text-rose-400"></i> Semifinal Perdedores`, sub: `Bo5 • Pase a Final Lower` };
-                    if (distFromEnd === 2) return { title: `Cuartos Finales LB`, sub: `Caída Semis WB • Bo3` };
+                    if (distFromEnd === 0) return { title: `<i class="fas fa-trophy text-[10px] text-rose-400"></i> Final de Perdedores`, sub: `${esPresencialLayout ? 'Bo3' : 'Bo5'} • Pase a Gran Final` };
+                    if (distFromEnd === 1) return { title: `<i class="fas fa-shield-halved text-[10px] text-rose-400"></i> Semifinal Perdedores`, sub: `${esPresencialLayout ? 'Bo3' : 'Bo5'} • Pase a Final Lower` };
+                    if (distFromEnd === 2) return { title: `Cuartos Finales LB`, sub: `Caída Semis WB • ${esPresencialLayout ? 'Bo1' : 'Bo3'}` };
                     if (r === lbDropFromQuarterRound) return { title: `Cuartos Perdedores`, sub: `Caída 4tos WB • Ronda ${Math.abs(r)}` };
                     return { title: `Ronda ${Math.abs(r)} Perdedores`, sub: `Llave Inferior` };
                 };
@@ -4929,7 +4953,7 @@
                             <span class="text-[11px] font-black text-yellow-300 uppercase tracking-wider flex items-center gap-1.5 leading-none">
                                 <i class="fas fa-crown text-[10px]"></i> GRAN FINAL 🏆
                             </span>
-                            <span class="text-[9px] font-bold text-yellow-300/80 uppercase mt-1 leading-none">Serie Bo5 de Campeonato</span>
+                            <span class="text-[9px] font-bold text-yellow-300/80 uppercase mt-1 leading-none">Serie ${esPresencialLayout ? 'Bo3' : 'Bo5'} de Campeonato</span>
                         </div>`;
 
                     cardPositions.set(String(grandFinalMatch.id), { x: gfX, y: gfY, w: CARD_W, h: CARD_H });
@@ -5188,7 +5212,7 @@
                                     FASE DE PLAYOFFS
                                 </h4>
                                 <span class="text-xs text-gray-400 font-medium block mt-0.5">
-                                    Cuadro de Eliminatorias • ${isDoubleElim ? 'Llaves Superior e Inferior Bo3 & Gran Final Bo5' : 'Eliminatoria Directa hacia la Gran Final'}
+                                    Cuadro de Eliminatorias • ${isDoubleElim ? (esTorneoPresencialLan(docTorneo) ? 'Rondas Previas Bo1 & Finales Bo3' : 'Llaves Superior e Inferior Bo3 & Gran Final Bo5') : 'Eliminatoria Directa hacia la Gran Final'}
                                 </span>
                             </div>
                         </div>
