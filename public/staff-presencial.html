@@ -21,7 +21,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#e11d48">
 
-    <link rel="stylesheet" href="/dist/output.css?v=306">
+    <link rel="stylesheet" href="/dist/output.css?v=310">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background-color: #030712; color: #e5e7eb; }
@@ -1009,10 +1009,11 @@
             cargarIndiceHistoricoGlobal,
             auditarEquipoTorneoLan,
             buscarEnPadronForenseGlobal,
+            esCuentaMainDistinta,
             sanitizarEquipoTorneoLanPublico,
             extraerCiLimpio,
             normalizarRiotId
-        } from "/anti-smurf-core.js?v=306";
+        } from "/anti-smurf-core.js?v=310";
 
         const ROLES_POSICIONES = ['TOP', 'JG', 'MID', 'ADC', 'SUPP'];
         const ROLE_ICONS = {
@@ -1422,6 +1423,10 @@
                     reauditarTodos();
                     actualizarMetricasUI();
                     renderizarEquiposPresencial();
+                    if (!window._vitrinaPresencialSincronizadaInicio && auth.currentUser) {
+                        window._vitrinaPresencialSincronizadaInicio = true;
+                        sincronizarVitrinaPublica();
+                    }
                     const syncEl = document.getElementById('label-ultima-sync');
                     if (syncEl) syncEl.textContent = `En vivo ${new Date().toLocaleTimeString('es-BO')}`;
                 }, () => {});
@@ -1851,7 +1856,7 @@
 
             const riotTorneo = (j.riotIdTorneo || '').trim();
             const riotMain = (j.riotIdMain || '').trim();
-            const tieneMain = Boolean(riotMain && riotMain.toLowerCase() !== riotTorneo.toLowerCase() && riotMain.toLowerCase() !== 'misma');
+            const tieneMain = esCuentaMainDistinta(j);
             const regMain = tieneMain ? resolverRegionMainJugador(j) : '';
             const opT = j.opggTorneo || construirUrlOpgg(riotTorneo);
             const opM = tieneMain ? resolverUrlOpggMainJugador(j) : '';

@@ -17,8 +17,8 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#020202">
 
-    <link rel="stylesheet" href="/dist/output.css?v=306">
-    <script type="module" src="/app-version.js?v=306"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=310">
+    <script type="module" src="/app-version.js?v=310"></script>
     <link rel="preload" as="image" type="image/webp" href="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" fetchpriority="high">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
@@ -688,13 +688,13 @@
 
                 <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="filtrarEquiposConfirmados('todos')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-blue-600 text-white cursor-pointer">
+                        <button type="button" id="btn-filter-confirmados-todos" onclick="filtrarEquiposConfirmados('todos')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-blue-600 text-white border border-blue-400 shadow-lg cursor-pointer transition-all">
                             Todos (<span id="count-filter-todos">0</span>/16)
                         </button>
-                        <button type="button" onclick="filtrarEquiposConfirmados('La Paz')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-rose-300 border border-rose-500/45 hover:bg-rose-950/40 cursor-pointer flex items-center gap-1.5">
+                        <button type="button" id="btn-filter-confirmados-lapaz" onclick="filtrarEquiposConfirmados('La Paz')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-rose-300 border border-rose-500/45 hover:bg-rose-950/40 cursor-pointer flex items-center gap-1.5 transition-all">
                             <span class="w-2 h-2 rounded-full bg-rose-500"></span> La Paz (<span id="count-filter-lapaz">0</span>)
                         </button>
-                        <button type="button" onclick="filtrarEquiposConfirmados('Cochabamba')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-emerald-300 border border-emerald-500/45 hover:bg-emerald-950/40 cursor-pointer flex items-center gap-1.5">
+                        <button type="button" id="btn-filter-confirmados-cocha" onclick="filtrarEquiposConfirmados('Cochabamba')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-emerald-300 border border-emerald-500/45 hover:bg-emerald-950/40 cursor-pointer flex items-center gap-1.5 transition-all">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Cochabamba (<span id="count-filter-cocha">0</span>)
                         </button>
                     </div>
@@ -785,7 +785,7 @@
             normalizarCelular,
             normalizarRiotId,
             sanitizarEquipoTorneoLanPublico
-        } from "/anti-smurf-core.js?v=306";
+        } from "/anti-smurf-core.js?v=310";
 
         const ROLES_PRINCIPALES = [
             { id: 'TOP', stepNum: 3, nombreLargo: 'Carril Superior (TOP)', icon: '/assets/roles/position-top.svg' },
@@ -812,6 +812,7 @@
         const QR_120_BS_URL = '/assets/QR%20de%20pago/QR120.png';
         let _cierreInscripcionesTimer = null;
         let equiposConfirmadosPublicos = [];
+        let equiposConfirmadosRenderizados = [];
         let resumenEstadosPublicos = [];
         let filtroSedeConfirmados = 'todos';
         let logoBase64Subido = '';
@@ -1133,6 +1134,7 @@
             document.getElementById('floating-equipos-overlay')?.classList.remove('hidden');
             document.body.setAttribute('data-lan-theme', 'neutral');
             actualizarEstadoBlurFondo(true);
+            actualizarBotonesFiltroConfirmados();
             renderizarEquiposConfirmados();
         };
 
@@ -2196,9 +2198,15 @@
         // =========================================================================
         // VITRINA PÚBLICA Y CONSULTA DE ESTADO EN VENTANAS FLOTANTES
         // =========================================================================
+        function normalizarSedeLan(sede) {
+            const s = String(sede || '').trim().toLowerCase();
+            if (s === 'cochabamba' || s === 'cbba' || s === 'cocha') return 'Cochabamba';
+            return 'La Paz';
+        }
+
         function actualizarMarcadorCupos() {
-            const aceptadosLp = equiposConfirmadosPublicos.filter(e => e.sedeDepartamento === 'La Paz').length;
-            const aceptadosCb = equiposConfirmadosPublicos.filter(e => e.sedeDepartamento === 'Cochabamba').length;
+            const aceptadosLp = equiposConfirmadosPublicos.filter(e => normalizarSedeLan(e.sedeDepartamento) === 'La Paz').length;
+            const aceptadosCb = equiposConfirmadosPublicos.filter(e => normalizarSedeLan(e.sedeDepartamento) === 'Cochabamba').length;
             const totalAceptados = equiposConfirmadosPublicos.length;
 
             const totalPendientes = resumenEstadosPublicos.filter(
@@ -2219,9 +2227,33 @@
             actualizarEstadoCierreInscripcionesDOM();
         }
 
+        function actualizarBotonesFiltroConfirmados() {
+            const btnTodos = document.getElementById('btn-filter-confirmados-todos');
+            const btnLp = document.getElementById('btn-filter-confirmados-lapaz');
+            const btnCb = document.getElementById('btn-filter-confirmados-cocha');
+            if (btnTodos) {
+                btnTodos.className = filtroSedeConfirmados === 'todos'
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-blue-600 text-white border border-blue-400 shadow-lg cursor-pointer transition-all'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-blue-300 border border-blue-500/40 hover:bg-blue-950/40 cursor-pointer transition-all';
+            }
+            if (btnLp) {
+                btnLp.className = filtroSedeConfirmados === 'La Paz'
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-rose-600 text-white border border-rose-400 shadow-lg cursor-pointer flex items-center gap-1.5 transition-all'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-rose-300 border border-rose-500/45 hover:bg-rose-950/40 cursor-pointer flex items-center gap-1.5 transition-all';
+            }
+            if (btnCb) {
+                btnCb.className = filtroSedeConfirmados === 'Cochabamba'
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-emerald-600 text-white border border-emerald-400 shadow-lg cursor-pointer flex items-center gap-1.5 transition-all'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-black uppercase bg-black text-emerald-300 border border-emerald-500/45 hover:bg-emerald-950/40 cursor-pointer flex items-center gap-1.5 transition-all';
+            }
+        }
+
         window.filtrarEquiposConfirmados = function(sede) {
             filtroSedeConfirmados = sede;
+            actualizarBotonesFiltroConfirmados();
             renderizarEquiposConfirmados();
+            const grid = document.getElementById('grid-equipos-confirmados');
+            if (grid) grid.scrollTop = 0;
         };
 
         document.getElementById('input-buscar-confirmados')?.addEventListener('input', renderizarEquiposConfirmados);
@@ -2242,7 +2274,7 @@
 
             const q = (document.getElementById('input-buscar-confirmados')?.value || '').trim().toLowerCase();
             const filtrados = equiposConfirmadosPublicos.filter(eq => {
-                if (filtroSedeConfirmados !== 'todos' && eq.sedeDepartamento !== filtroSedeConfirmados) return false;
+                if (filtroSedeConfirmados !== 'todos' && normalizarSedeLan(eq.sedeDepartamento) !== filtroSedeConfirmados) return false;
                 if (!q) return true;
                 const jugs = [...(eq.titulares || []), ...(eq.suplentes || [])]
                     .map(j => `${j.riotIdTorneo} ${j.riotIdMain} ${j.rolPrincipal}`)
@@ -2250,6 +2282,7 @@
                     .toLowerCase();
                 return eq.equipo?.nombre?.toLowerCase().includes(q) || eq.equipo?.tag?.toLowerCase().includes(q) || jugs.includes(q);
             });
+            equiposConfirmadosRenderizados = filtrados;
 
             if (filtrados.length === 0) {
                 grid.innerHTML = `
@@ -2307,7 +2340,7 @@
         }
 
         window.abrirModalRosterPublico = function(idx) {
-            const eq = equiposConfirmadosPublicos[idx];
+            const eq = equiposConfirmadosRenderizados[idx] || equiposConfirmadosPublicos[idx];
             if (!eq) return;
             const body = document.getElementById('modal-roster-publico-body');
             const esCocha = eq.sedeDepartamento === 'Cochabamba';
@@ -2386,11 +2419,14 @@
         });
 
         function iniciarSincronizacionPublica() {
+            let recibioListaDirectaAceptados = false;
             try {
                 onSnapshot(doc(db, 'torneos_activos', TORNEO_LAN_PUBLIC_DOC), (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
-                        if (Array.isArray(data.equiposAceptados)) equiposConfirmadosPublicos = data.equiposAceptados;
+                        if (!recibioListaDirectaAceptados && Array.isArray(data.equiposAceptados)) {
+                            equiposConfirmadosPublicos = data.equiposAceptados;
+                        }
                         if (Array.isArray(data.estadosResumen)) resumenEstadosPublicos = data.estadosResumen;
                         actualizarMarcadorCupos();
                         renderizarEquiposConfirmados();
@@ -2410,6 +2446,7 @@
                         }
                     });
                     if (lista.length > 0 || equiposConfirmadosPublicos.length === 0) {
+                        recibioListaDirectaAceptados = true;
                         equiposConfirmadosPublicos = lista;
                         actualizarMarcadorCupos();
                         renderizarEquiposConfirmados();

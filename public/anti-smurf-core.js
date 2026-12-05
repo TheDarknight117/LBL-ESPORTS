@@ -1297,6 +1297,18 @@ export function buscarEnPadronForenseGlobal(rawQuery, idx, equiposTorneoActual =
 // 6. SANITIZADOR ESTRICTO PARA VITRINA PÚBLICA (CERO C.I., NOMBRES O CELULARES)
 // ============================================================================
 
+export function esCuentaMainDistinta(jugador) {
+    if (!jugador || typeof jugador !== 'object') return false;
+    const rTorneo = String(jugador.riotIdTorneo || jugador.riotId || '').trim();
+    const rMain = String(jugador.riotIdMain || '').trim();
+    if (!rMain || IGNORE_RIOT_VALUES.has(rMain.toLowerCase())) return false;
+    const rMainNorm = normalizarRiotId(rMain);
+    if (!rMainNorm) return false;
+    const rTorneoNorm = normalizarRiotId(rTorneo);
+    const regionMainResuelta = resolverRegionMainJugador(jugador);
+    return rMainNorm !== rTorneoNorm || Boolean(regionMainResuelta && regionMainResuelta !== 'las');
+}
+
 export function sanitizarEquipoTorneoLanPublico(rawDoc) {
     if (!rawDoc) return null;
     const estado = String(rawDoc.estado || 'Pendiente').trim();
@@ -1306,11 +1318,7 @@ export function sanitizarEquipoTorneoLanPublico(rawDoc) {
         if (!j) return null;
         const rTorneo = String(j.riotIdTorneo || j.riotId || '').trim();
         const rMain = String(j.riotIdMain || '').trim();
-        const tieneMainDistinta = Boolean(
-            rMain &&
-            !IGNORE_RIOT_VALUES.has(rMain.toLowerCase()) &&
-            normalizarRiotId(rMain) !== normalizarRiotId(rTorneo)
-        );
+        const tieneMainDistinta = esCuentaMainDistinta(j);
         const regionMainResuelta = tieneMainDistinta ? resolverRegionMainJugador(j) : '';
         return {
             riotIdTorneo: rTorneo || 'Jugador',
