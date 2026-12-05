@@ -291,12 +291,13 @@ export function buscarEquipoLBL(participantName, equiposLBL = []) {
         });
     }
 
-    // 3. Coincidencia parcial estricta (no mezclar divisiones principal vs academy)
+    // 3. Coincidencia parcial estricta (no mezclar divisiones principal vs academy ni sedes LP/CBBA)
     if (!hallado) {
         hallado = equiposLista.find(eq => {
             const nom = (eq.equipo?.nombre || '').trim().toLowerCase();
             if (cleanName === 'aether core' && nom.includes('academy')) return false;
             if (cleanName.includes('academy') && !nom.includes('academy')) return false;
+            if ((cleanName.includes(' lp') || cleanName.includes('la paz')) && !nom.includes(' lp') && !nom.includes('la paz')) return false;
             return nom && (nom.startsWith(cleanName) || cleanName.startsWith(nom));
         });
     }

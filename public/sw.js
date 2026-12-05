@@ -1,4 +1,4 @@
-const CACHE_CODE_NAME = 'lbl-code-v306';
+const CACHE_CODE_NAME = 'lbl-code-v307';
 const CACHE_ASSETS_NAME = 'lbl-static-assets-v2';
 const CACHE_LOGOS_NAME = 'lbl-team-logos-cache-v3';
 

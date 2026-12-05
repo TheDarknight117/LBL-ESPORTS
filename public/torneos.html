@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=289">
+    <link rel="stylesheet" href="/dist/output.css?v=307">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -666,9 +666,9 @@
     <script type="module">
         import { db } from "/firebase-config.js";
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=270";
+        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=307";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=289";
+        import "/app-version.js?v=307";
         import "/auth-core.js?v=262";
 
         // ══════════════════════════════════════════════════════════════════
@@ -870,6 +870,119 @@
         }
 
         // ══════════════════════════════════════════════════════════════════
+        //  SINCRONIZACIÓN EN TIEMPO REAL: TORNEO PRESENCIAL (/staff-presencial)
+        //  Conecta con Firestore (torneos_activos/torneo_lan_amq_smok_public)
+        //  para sincronizar TAGs y logos exactos en LPxCbba_LBL y sedes LAN.
+        // ══════════════════════════════════════════════════════════════════
+        let presencialEquiposCache = [];
+        let lastPresencialHash = '';
+        const PRESENCIAL_CACHE_KEY = 'lbl_torneo_lan_public_equipos_v1';
+
+        try {
+            const cachedPres = localStorage.getItem(PRESENCIAL_CACHE_KEY);
+            if (cachedPres) {
+                const parsed = JSON.parse(cachedPres);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    presencialEquiposCache = parsed;
+                    lastPresencialHash = JSON.stringify(parsed.map(e => `${e.nombre}_${e.tag}_${(e.logo || '').length}`));
+                }
+            }
+        } catch(e) {}
+
+        function esTorneoPresencialLan(torneoOpt) {
+            let t = torneoOpt;
+            if (!t && typeof torneoSeleccionadoId !== 'undefined' && torneoSeleccionadoId) {
+                t = Array.isArray(listaTorneosRegistrados)
+                    ? listaTorneosRegistrados.find(x => x.id === torneoSeleccionadoId || x.slug === torneoSeleccionadoId || String(x.challongeId) === String(torneoSeleccionadoId))
+                    : torneoSeleccionadoId;
+            }
+            if (!t) return false;
+            const str = (typeof t === 'string' ? t : `${t.id || ''} ${t.slug || ''} ${t.nombre || ''} ${t.challongeId || ''}`).toLowerCase();
+            return str.includes('lpxcbba') || str.includes('la paz vs cochabamba') || str.includes('amq_vs_smok') || str.includes('presencial') || str.includes('aqui me quedo');
+        }
+
+        function mapearEquiposPresencialPublicos(listaRaw) {
+            if (!Array.isArray(listaRaw)) return [];
+            return listaRaw
+                .map(item => ({
+                    nombre: (item?.equipo?.nombre || item?.nombre || '').trim(),
+                    tag: (item?.equipo?.tag || item?.tag || '').trim().toUpperCase(),
+                    logo: (item?.equipo?.logo || item?.logo || '').trim(),
+                    sedeDepartamento: (item?.sedeDepartamento || '').trim()
+                }))
+                .filter(e => e.nombre);
+        }
+
+        function buscarEquipoPresencial(nombreEquipo, pObj = null) {
+            if (!Array.isArray(presencialEquiposCache) || presencialEquiposCache.length === 0) return null;
+
+            const candidatos = [
+                pObj?.name,
+                pObj?.nombre,
+                pObj?.display_name,
+                nombreEquipo,
+                pObj?.lblInfo?.nombre
+            ]
+                .map(v => (v || '').toString().trim())
+                .filter(v => v && v.toLowerCase() !== 'tbd' && v.toLowerCase() !== 'por definir');
+
+            for (const raw of candidatos) {
+                const cleanRaw = raw.toLowerCase();
+                const normRaw = normalizarTextoParaMatch(raw);
+
+                let found = presencialEquiposCache.find(eq => eq.nombre.toLowerCase() === cleanRaw);
+                if (found) return found;
+
+                if (normRaw) {
+                    found = presencialEquiposCache.find(eq => normalizarTextoParaMatch(eq.nombre) === normRaw);
+                    if (found) return found;
+                }
+
+                found = presencialEquiposCache.find(eq => eq.tag && eq.tag.toLowerCase() === cleanRaw);
+                if (found) return found;
+
+                if (normRaw && normRaw.length >= 4) {
+                    found = presencialEquiposCache.find(eq => {
+                        const nomNorm = normalizarTextoParaMatch(eq.nombre);
+                        return nomNorm && nomNorm.length >= 4 && (normRaw.startsWith(nomNorm) || nomNorm.startsWith(normRaw));
+                    });
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function iniciarListenerPresencialLiveSync() {
+            const aplicarListaPresencial = (equiposMapeados) => {
+                if (!Array.isArray(equiposMapeados) || equiposMapeados.length === 0) return;
+                const newHash = JSON.stringify(equiposMapeados.map(e => `${e.nombre}_${e.tag}_${(e.logo || '').length}`));
+                const cambio = newHash !== lastPresencialHash;
+                lastPresencialHash = newHash;
+                presencialEquiposCache = equiposMapeados;
+                try {
+                    localStorage.setItem(PRESENCIAL_CACHE_KEY, JSON.stringify(equiposMapeados));
+                } catch(e) {}
+
+                if (cambio && esTorneoPresencialLan(torneoSeleccionadoId)) {
+                    renderizarTorneoDetalle(false);
+                }
+            };
+
+            try {
+                onSnapshot(doc(db, "torneos_activos", "torneo_lan_amq_smok_public"), (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        aplicarListaPresencial(mapearEquiposPresencialPublicos(data.equiposAceptados));
+                    }
+                }, (err) => {
+                    console.warn("Firestore live_sync Presencial aviso:", err);
+                });
+            } catch(e) {
+                console.warn("Error suscribiendo a torneo_lan_amq_smok_public:", e);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════
         //  CONFIGURACIÓN DE TAGS PERSONALIZADOS — EDITA AQUÍ DIRECTAMENTE
         //  Clave: nombre del equipo en minúsculas (como aparece en Challonge)
         //  Valor: tag de máximo 3 letras en MAYÚSCULAS
@@ -1005,6 +1118,22 @@
             if (!equipoObj) return '';
             const nombre = (equipoObj.nombre || equipoObj.name || equipoObj.display_name || '').trim();
 
+            // 0. PRIORIDAD ABSOLUTA EN TORNEO PRESENCIAL: Sincronizar directamente con /staff-presencial
+            if (esTorneoPresencialLan(torneoOpt)) {
+                const nombreLan = (equipoObj.name || equipoObj.nombre || equipoObj.display_name || '').trim();
+                if (presencialEquiposCache.length > 0) {
+                    const eqLan = buscarEquipoPresencial(nombreLan, equipoObj);
+                    if (eqLan && eqLan.tag && eqLan.tag.trim()) {
+                        return eqLan.tag.trim().toUpperCase();
+                    }
+                }
+                const rawTag = (equipoObj.tag || '').trim();
+                if (rawTag && rawTag.length <= 6 && rawTag.toLowerCase() !== nombreLan.toLowerCase()) {
+                    return rawTag.toUpperCase();
+                }
+                return nombreLan.substring(0, 3).toUpperCase();
+            }
+
             // 1. PRIORIDAD ABSOLUTA EN SCOUTING 3: Sincronizar directamente con staff-scouting
             const esS3 = esTorneoScouting3(torneoOpt);
             if (esS3 && scouting3EquiposCache.length > 0) {
@@ -1068,6 +1197,7 @@
             if (t.categoria === 'liga_lbl' || t.datosChallonge?.categoria === 'liga_lbl') return true;
             if (t.id === 'tier1' || t.id === 'tier2' || t.id === 't1clbl2026' || t.id === 't2clbl2026') return true;
             if (esTorneoScouting3(t)) return true;
+            if (esTorneoPresencialLan(t)) return true;
             return false;
         }
 
@@ -1096,6 +1226,18 @@
                     const eqS3 = buscarEquipoScouting3(nameToSearch, equipoObj);
                     if (eqS3 && eqS3.logo && !eqS3.logo.includes('placeholder')) return eqS3.logo;
                 }
+            }
+
+            // 1B. PRIORIDAD ABSOLUTA EN TORNEO PRESENCIAL (LP vs CBBA): Sincronización en vivo con /staff-presencial
+            if (esTorneoPresencialLan(t)) {
+                const rawChallongeName = (equipoObj?.name || equipoObj?.nombre || equipoObj?.display_name || nameToSearch || '').trim();
+                if (presencialEquiposCache.length > 0) {
+                    const eqLan = buscarEquipoPresencial(rawChallongeName, equipoObj);
+                    if (eqLan && eqLan.logo && eqLan.logo.trim()) {
+                        return eqLan.logo.trim();
+                    }
+                }
+                return '';
             }
 
             // Regla estricta: Los logos de equipos SOLO se cargan en torneos oficiales de LIGA o Scouting 3
@@ -1720,10 +1862,14 @@
 
                 // 2. Sincronización en tiempo real única (WebSockets): 
                 // onSnapshot entrega los datos actuales y escucha cualquier cambio futuro de marcadores
-                // Sincronización en tiempo real de Equipos y TAGS de Scouting 3 (Copa Legion)
+                // Sincronización en tiempo real de Equipos y TAGS de Scouting 3 (Copa Legion) y Torneo Presencial (LP vs CBBA)
                 if (!window._scouting3TagsRealtimeSubscribed) {
                     window._scouting3TagsRealtimeSubscribed = true;
                     iniciarListenerScouting3LiveSync();
+                }
+                if (!window._presencialLiveSyncSubscribed) {
+                    window._presencialLiveSyncSubscribed = true;
+                    iniciarListenerPresencialLiveSync();
                 }
 
                 if (!window._torneosRealtimeSubscribed) {
@@ -2972,10 +3118,13 @@
             const isCompleted = isTournamentEnded && !!p1;
 
             // Extraer participantes únicos para la tarjeta izquierda "Equipos participantes" (excluyendo cupos fantasmas / BYEs numéricos)
+            const esPresencial = esTorneoPresencialLan(docTorneo || torneo);
             let rawParticipantes = torneo.participantes || docTorneo.participantes || [];
             const participantesMap = new Map();
             rawParticipantes.forEach(p => {
-                const name = p.lblInfo?.nombre || p.nombre || p.name || p.display_name || '';
+                const name = esPresencial
+                    ? (p.nombre || p.name || p.display_name || p.lblInfo?.nombre || '')
+                    : (p.lblInfo?.nombre || p.nombre || p.name || p.display_name || '');
                 if (name && name !== 'TBD' && name !== 'Por Definir' && !esEquipoFantasma(p) && !esEquipoFantasma(name) && !participantesMap.has(name.toLowerCase().trim())) {
                     participantesMap.set(name.toLowerCase().trim(), p);
                 }
@@ -3001,16 +3150,20 @@
             if (participantes.length > 0) {
                 equiposGridHTML = `<div class="flex flex-col gap-3 pt-2">`;
                 participantes.forEach(p => {
-                    const name = p.lblInfo?.nombre || p.nombre || p.name || p.display_name || 'Equipo';
-                    const tag = resolverTag(p.lblInfo || p) || name.substring(0, 3).toUpperCase();
-                    const logo = esLigaLBL ? obtenerLogoEquipo(p.lblInfo || p, name) : '';
+                    const eqLan = esPresencial ? buscarEquipoPresencial(p.nombre || p.name || p.display_name, p) : null;
+                    const name = eqLan?.nombre || (esPresencial ? (p.nombre || p.name || p.display_name || p.lblInfo?.nombre) : (p.lblInfo?.nombre || p.nombre || p.name || p.display_name)) || 'Equipo';
+                    const targetObj = eqLan || (esPresencial ? p : (p.lblInfo || p));
+                    const tag = resolverTag(targetObj, docTorneo || torneo) || name.substring(0, 3).toUpperCase();
+                    const logo = esLigaLBL ? obtenerLogoEquipo(targetObj, name, docTorneo || torneo) : '';
 
                     let avatarHTML = '';
+                    let tagBadgeHTML = '';
                     if (esLigaLBL && logo) {
                         avatarHTML = `
                             <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#070c14] flex items-center justify-center p-1.5 shrink-0 shadow-inner group-hover:bg-black transition-colors">
                                 <img src="${logo}" onerror="this.onerror=null; this.src='${getFallbackImage(name)}';" class="w-full h-full object-contain rounded-lg sm:rounded-xl">
                             </div>`;
+                        tagBadgeHTML = `<span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-black text-[11px] uppercase tracking-widest shrink-0">${tag}</span>`;
                     } else {
                         avatarHTML = `
                             <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#030712] border border-gray-800 flex items-center justify-center shrink-0 shadow-inner group-hover:border-cyan-500/40 transition-colors">
@@ -3019,8 +3172,9 @@
                     }
 
                     equiposGridHTML += `
-                        <div class="flex items-center gap-4 p-3.5 sm:p-4 rounded-2xl bg-[#030712] hover:bg-[#070c14] transition-all shadow-md group">
+                        <div class="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-[#030712] hover:bg-[#070c14] transition-all shadow-md group">
                             ${avatarHTML}
+                            ${tagBadgeHTML}
                             <span class="text-sm md:text-base font-black text-white tracking-wider uppercase truncate" title="${name}">${name}</span>
                         </div>`;
                 });
@@ -3032,9 +3186,11 @@
             let podioHTML = '';
             // Helper para tarjeta de podio individual (disposición en fila horizontal)
             const podioCard = (rank, label, sublabel, accentColor, bgFrom, borderColor, equipo, isAvailable) => {
-                const nombre = equipo?.nombre || equipo?.name || '';
-                const tag = resolverTag(equipo || {}) || nombre.substring(0, 3).toUpperCase();
-                const logo = (isAvailable && esLigaLBL) ? obtenerLogoEquipo(equipo, nombre) : '';
+                const eqLan = (isAvailable && esPresencial && equipo) ? buscarEquipoPresencial(equipo.nombre || equipo.name, equipo) : null;
+                const nombre = eqLan?.nombre || equipo?.nombre || equipo?.name || '';
+                const targetEq = eqLan || equipo || {};
+                const tag = resolverTag(targetEq, docTorneo || torneo) || nombre.substring(0, 3).toUpperCase();
+                const logo = (isAvailable && esLigaLBL) ? obtenerLogoEquipo(targetEq, nombre, docTorneo || torneo) : '';
                 const rankShieldStyle = {
                     '1': 'background:linear-gradient(135deg,#b8860b,#f5c518,#b8860b);color:#0a0a1a;',
                     '2': 'background:linear-gradient(135deg,#4a5568,#a0aec0,#4a5568);color:#0a0a1a;',
@@ -3590,14 +3746,17 @@
                     const dt = formatearFechaHoraMatch(m.scheduled_time || m.underway_at);
                     const scoreData = parseMatchScores(m);
 
-                    const p1Name = m.player1?.nombre || m.player1?.name || 'TBD';
-                    const p1Tag = resolverTag(m.player1) || p1Name.substring(0, 3).toUpperCase();
-                    const p1Logo = esLigaLBL ? obtenerLogoEquipo(m.player1, p1Name) : '';
+                    const esPresencialMatch = esTorneoPresencialLan(docTorneo || torneo);
+                    const p1Lan = esPresencialMatch ? buscarEquipoPresencial(m.player1?.nombre || m.player1?.name, m.player1) : null;
+                    const p1Name = p1Lan?.nombre || m.player1?.nombre || m.player1?.name || 'TBD';
+                    const p1Tag = resolverTag(p1Lan || m.player1, docTorneo || torneo) || p1Name.substring(0, 3).toUpperCase();
+                    const p1Logo = esLigaLBL ? obtenerLogoEquipo(p1Lan || m.player1, p1Name, docTorneo || torneo) : '';
                     const p1FormattedName = formatearNombreEquipoCronograma(p1Name);
 
-                    const p2Name = m.player2?.nombre || m.player2?.name || 'TBD';
-                    const p2Tag = resolverTag(m.player2) || p2Name.substring(0, 3).toUpperCase();
-                    const p2Logo = esLigaLBL ? obtenerLogoEquipo(m.player2, p2Name) : '';
+                    const p2Lan = esPresencialMatch ? buscarEquipoPresencial(m.player2?.nombre || m.player2?.name, m.player2) : null;
+                    const p2Name = p2Lan?.nombre || m.player2?.nombre || m.player2?.name || 'TBD';
+                    const p2Tag = resolverTag(p2Lan || m.player2, docTorneo || torneo) || p2Name.substring(0, 3).toUpperCase();
+                    const p2Logo = esLigaLBL ? obtenerLogoEquipo(p2Lan || m.player2, p2Name, docTorneo || torneo) : '';
                     const p2FormattedName = formatearNombreEquipoCronograma(p2Name);
 
                     let p1Avatar = '';
@@ -3894,8 +4053,13 @@
                     scoreDisplay = `<span class="text-sm font-bold text-cyan-400 tracking-wider">${parsed.p1Score} - ${parsed.p2Score}</span>`;
                 }
 
-                const p1Logo = esLigaLBL ? (p1.logo || '') : '';
-                const p2Logo = esLigaLBL ? (p2.logo || '') : '';
+                const esPresencialFeed = esTorneoPresencialLan(torneoActual);
+                const p1LanFeed = esPresencialFeed ? buscarEquipoPresencial(p1.nombre || p1.name, p1) : null;
+                const p2LanFeed = esPresencialFeed ? buscarEquipoPresencial(p2.nombre || p2.name, p2) : null;
+                const p1Tag = resolverTag(p1LanFeed || p1, torneoActual) || p1.tag || (p1.nombre || 'TBD').substring(0, 3).toUpperCase();
+                const p2Tag = resolverTag(p2LanFeed || p2, torneoActual) || p2.tag || (p2.nombre || 'TBD').substring(0, 3).toUpperCase();
+                const p1Logo = esLigaLBL ? (obtenerLogoEquipo(p1LanFeed || p1, p1LanFeed?.nombre || p1.nombre || p1.name, torneoActual) || p1.logo || '') : '';
+                const p2Logo = esLigaLBL ? (obtenerLogoEquipo(p2LanFeed || p2, p2LanFeed?.nombre || p2.nombre || p2.name, torneoActual) || p2.logo || '') : '';
 
                 const p1Avatar = (esLigaLBL && p1Logo)
                     ? `<img src="${p1Logo}" onerror="this.onerror=null; this.src='${getFallbackImage(p1.nombre)}';" class="w-9 h-9 object-contain rounded-lg bg-black border border-gray-800 p-0.5">`
@@ -3916,7 +4080,7 @@
                             <!-- EQUIPO 1 -->
                             <div class="col-span-2 flex flex-col items-center text-center space-y-1">
                                 ${p1Avatar}
-                                <span class="text-xs font-semibold text-gray-200 truncate max-w-full">${p1.tag || p1.nombre}</span>
+                                <span class="text-xs font-semibold text-gray-200 truncate max-w-full">${p1Tag || p1.nombre}</span>
                             </div>
 
                             <!-- MARCADOR -->
@@ -3927,7 +4091,7 @@
                             <!-- EQUIPO 2 -->
                             <div class="col-span-2 flex flex-col items-center text-center space-y-1">
                                 ${p2Avatar}
-                                <span class="text-xs font-semibold text-gray-200 truncate max-w-full">${p2.tag || p2.nombre}</span>
+                                <span class="text-xs font-semibold text-gray-200 truncate max-w-full">${p2Tag || p2.nombre}</span>
                             </div>
                         </div>
                     </div>`;
@@ -4015,15 +4179,17 @@
                     rankHTML = `<span class="text-sm md:text-base font-black text-gray-500">${officialRank}°</span>`;
                 }
 
-                const tagDisplay = resolverTag(eq) || (eq.nombre || '').substring(0, 3).toUpperCase();
-                const TAG_BADGE_CLASS = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
                 const docTorneoActual = obtenerTorneoActivoSeguro() || {};
+                const eqLanGrupo = esTorneoPresencialLan(docTorneoActual) ? buscarEquipoPresencial(eq.nombre || eq.name, eq) : null;
+                const eqNombreGrupo = eqLanGrupo?.nombre || eq.nombre || 'Equipo';
+                const tagDisplay = resolverTag(eqLanGrupo || eq, docTorneoActual) || eqNombreGrupo.substring(0, 3).toUpperCase();
+                const TAG_BADGE_CLASS = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
                 const esLigaLBL = esTorneoLigaActivo(docTorneoActual);
-                const logo = esLigaLBL ? obtenerLogoEquipo(eq, eq.nombre, docTorneoActual) : '';
+                const logo = esLigaLBL ? obtenerLogoEquipo(eqLanGrupo || eq, eqNombreGrupo, docTorneoActual) : '';
 
                 let avatarHTML = '';
                 if (esLigaLBL && logo) {
-                    avatarHTML = `<img src="${logo}" onerror="this.onerror=null; this.src='${getFallbackImage(eq.nombre)}';" class="w-8 h-8 md:w-9 md:h-9 object-contain rounded-xl shrink-0 p-0.5 bg-black/40 border border-gray-800" style="width: 32px; height: 32px; min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; object-fit: contain;">`;
+                    avatarHTML = `<img src="${logo}" onerror="this.onerror=null; this.src='${getFallbackImage(eqNombreGrupo)}';" class="w-8 h-8 md:w-9 md:h-9 object-contain rounded-xl shrink-0 p-0.5 bg-black/40 border border-gray-800" style="width: 32px; height: 32px; min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; object-fit: contain;">`;
                 }
 
                 const difColor = row.difSets > 0 ? 'text-emerald-400 font-bold' : (row.difSets < 0 ? 'text-rose-400 font-bold' : 'text-gray-400');
@@ -4068,7 +4234,7 @@
                             <div class="flex items-center gap-3">
                                 ${avatarHTML}
                                 <span class="px-2.5 py-1 rounded-lg border font-black text-xs uppercase tracking-widest ${TAG_BADGE_CLASS}">${tagDisplay}</span>
-                                <span class="font-bold text-white tracking-wide uppercase text-xs md:text-sm truncate max-w-[160px] sm:max-w-none">${eq.nombre || 'Equipo'}</span>
+                                <span class="font-bold text-white tracking-wide uppercase text-xs md:text-sm truncate max-w-[160px] sm:max-w-none">${eqNombreGrupo}</span>
                             </div>
                         </td>
                         <td class="p-4 text-center font-bold text-gray-200 whitespace-nowrap">${row.seriesGanadas} - ${row.seriesPerdidas}</td>
@@ -5191,18 +5357,22 @@
                 const mapById = new Map();
                 const mapByName = new Map();
 
+                const esPresencialTorneo = esTorneoPresencialLan(torneo);
                 if (Array.isArray(torneo.participantes) && torneo.participantes.length > 0) {
                     torneo.participantes.forEach(p => {
                         if (esEquipoFantasma(p)) return;
-                        const displayName = (p.lblInfo?.nombre) || p.nombre || p.name || p.display_name;
+                        const eqLan = esPresencialTorneo ? buscarEquipoPresencial(p.nombre || p.name || p.display_name, p) : null;
+                        const displayName = eqLan?.nombre || (esPresencialTorneo
+                            ? (p.nombre || p.name || p.display_name || p.lblInfo?.nombre)
+                            : ((p.lblInfo?.nombre) || p.nombre || p.name || p.display_name));
                         const challongeId = p.id;
                         if (!displayName || displayName === 'TBD' || esEquipoFantasma(displayName)) return;
 
                         const eqObj = {
                             id: challongeId,
                             nombre: displayName,
-                            tag: p.lblInfo?.tag || p.tag || displayName,
-                            logo: p.lblInfo?.logo || p.logo || '',
+                            tag: eqLan?.tag || (esPresencialTorneo ? (p.tag || displayName) : (p.lblInfo?.tag || p.tag || displayName)),
+                            logo: eqLan?.logo || (esPresencialTorneo ? (p.logo || '') : (p.lblInfo?.logo || p.logo || '')),
                             group_player_ids: p.group_player_ids || []
                         };
 
@@ -5358,8 +5528,8 @@
 
                     const myPlayer = isP1 ? m.player1 : m.player2;
                     const rivalPlayer = isP1 ? m.player2 : m.player1;
-                    const miTag = resolverTag(myPlayer) || resolverTag(eq) || eqNombre.substring(0, 3).toUpperCase();
-                    const rivalTag = resolverTag(rivalPlayer) || (rivalPlayer?.nombre || rivalPlayer?.name || 'RIV').substring(0, 3).toUpperCase();
+                    const miTag = resolverTag(myPlayer, torneo) || resolverTag(eq, torneo) || eqNombre.substring(0, 3).toUpperCase();
+                    const rivalTag = resolverTag(rivalPlayer, torneo) || (rivalPlayer?.nombre || rivalPlayer?.name || 'RIV').substring(0, 3).toUpperCase();
                     const miSets = isP1 ? parsed.p1Score : parsed.p2Score;
                     const rivalSets = isP1 ? parsed.p2Score : parsed.p1Score;
 
@@ -5420,8 +5590,9 @@
             let rowsHTML = '';
             standings.forEach((st, idx) => {
                 const eq = st.equipo || {};
-                const eqNombre = eq.nombre || eq.name || 'Equipo';
-                const eqName = eqNombre.trim().toLowerCase();
+                const eqLanPos = esTorneoPresencialLan(torneo) ? buscarEquipoPresencial(eq.nombre || eq.name, eq) : null;
+                const eqNombre = eqLanPos?.nombre || eq.nombre || eq.name || 'Equipo';
+                const eqName = (eq.nombre || eq.name || '').trim().toLowerCase();
                 const eqIdStr = (st.participant_id || st.equipo_id || (eq.id !== undefined && eq.id !== null)) ? String(st.participant_id || st.equipo_id || eq.id) : '';
                 const historyBadges = (eqName && historialPorEquipo.get(eqName)) || (eqIdStr && historialPorEquipo.get(eqIdStr)) || [];
                 const seriesStats = (eqName && seriesPorEquipo.get(eqName)) || (eqIdStr && seriesPorEquipo.get(eqIdStr)) || { w: st.pg || 0, l: st.pp || 0 };
@@ -5430,10 +5601,10 @@
                     ? `<div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto py-0.5">${historyBadges.join('')}</div>`
                     : `<span class="text-[11px] text-gray-500 font-bold uppercase tracking-wider">Sin partidas disputadas</span>`;
 
-                const tagDisplay = resolverTag(eq) || eqNombre.substring(0, 3).toUpperCase();
+                const tagDisplay = resolverTag(eqLanPos || eq, torneo) || eqNombre.substring(0, 3).toUpperCase();
                 const TAG_BADGE_CLASS = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
                 const esLigaLBL = esTorneoLigaActivo(torneo);
-                const logo = esLigaLBL ? obtenerLogoEquipo(eq, eqNombre, torneo) : '';
+                const logo = esLigaLBL ? obtenerLogoEquipo(eqLanPos || eq, eqNombre, torneo) : '';
 
                 let avatarHTML = '';
                 if (esLigaLBL && logo) {
@@ -5684,7 +5855,8 @@
             const isP1 = (slotNum === 1);
             const pObj = isP1 ? m.player1 : m.player2;
             const prereqId = isP1 ? m.player1_prereq_match_id : m.player2_prereq_match_id;
-            const rawName = (pObj?.nombre || pObj?.name || '').trim();
+            const pLan = esTorneoPresencialLan(tournament) ? buscarEquipoPresencial(pObj?.nombre || pObj?.name, pObj) : null;
+            const rawName = (pLan?.nombre || pObj?.nombre || pObj?.name || '').trim();
             
             // Detección robusta de BYE / Pase directo en torneos impares, irregulares o contra equipos fantasmas numéricos
             const isGhostSlot = esEquipoFantasma(pObj) || esEquipoFantasma(rawName);
