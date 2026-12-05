@@ -17,8 +17,8 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#020202">
 
-    <link rel="stylesheet" href="/dist/output.css?v=305">
-    <script type="module" src="/app-version.js?v=305"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=306">
+    <script type="module" src="/app-version.js?v=306"></script>
     <link rel="preload" as="image" type="image/webp" href="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" fetchpriority="high">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
@@ -262,14 +262,20 @@
     <!-- ===================================================================== -->
     <main id="stage-sede-selector" class="relative z-10 flex-1 flex flex-col items-center justify-between px-4 sm:px-8 py-6 sm:py-10 min-h-[calc(100vh-65px)]">
 
-        <!-- Título Superior: SELECCIONA TU SEDE + Indicador Región LAS -->
+        <!-- Título Superior: SELECCIONA TU SEDE + Indicador Región LAS + Cierre Ampliado -->
         <div class="text-center space-y-2.5 mt-1 sm:mt-3">
             <h1 class="font-poster text-4xl sm:text-6xl md:text-7xl font-black italic uppercase tracking-wider text-white drop-shadow-[0_6px_25px_rgba(0,0,0,0.95)]">
                 SELECCIONA TU SEDE
             </h1>
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/80 border border-blue-500/45 text-[11px] sm:text-xs font-black uppercase tracking-widest text-blue-300 shadow-lg backdrop-blur-md">
-                <i class="fas fa-globe-americas text-blue-400"></i>
-                <span>Servidor Oficial: <strong class="text-white">Región LAS</strong></span>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 border border-blue-500/45 text-[11px] sm:text-xs font-black uppercase tracking-widest text-blue-300 shadow-lg backdrop-blur-md">
+                    <i class="fas fa-globe-americas text-blue-400"></i>
+                    <span>Servidor Oficial: <strong class="text-white">Región LAS</strong></span>
+                </div>
+                <div id="stage-cierre-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 border border-amber-500/50 text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-300 shadow-lg backdrop-blur-md">
+                    <i class="fas fa-clock text-amber-400"></i>
+                    <span>Inscripciones Ampliadas: <strong class="text-white">Hasta Sábado 05/12 • 12:00</strong></span>
+                </div>
             </div>
         </div>
 
@@ -288,7 +294,7 @@
                              class="max-h-full w-56 sm:w-64 md:w-72 lg:w-80 object-contain drop-shadow-[0_14px_35px_rgba(0,0,0,0.9)]">
                     </div>
                     <div class="mt-4 flex flex-col items-center gap-1.5">
-                        <span class="px-4 py-1.5 rounded-full bg-black/80 border border-rose-500/60 text-rose-300 group-hover:bg-rose-600 group-hover:text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all">
+                        <span id="btn-hero-sede-lapaz-label" class="px-4 py-1.5 rounded-full bg-black/80 border border-rose-500/60 text-rose-300 group-hover:bg-rose-600 group-hover:text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all">
                             <i class="fas fa-location-dot mr-1.5"></i> La Paz • Inscribirse aquí
                         </span>
                     </div>
@@ -314,7 +320,7 @@
                              class="max-h-full w-56 sm:w-64 md:w-72 lg:w-80 object-contain drop-shadow-[0_14px_35px_rgba(0,0,0,0.9)]">
                     </div>
                     <div class="mt-4 flex flex-col items-center gap-1.5">
-                        <span class="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/60 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-black text-xs font-black uppercase tracking-widest shadow-xl transition-all">
+                        <span id="btn-hero-sede-cocha-label" class="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/60 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-black text-xs font-black uppercase tracking-widest shadow-xl transition-all">
                             <i class="fas fa-location-dot mr-1.5"></i> Cochabamba • Inscribirse aquí
                         </span>
                     </div>
@@ -322,11 +328,15 @@
             </div>
         </div>
 
-        <!-- Pie con Indicador Global de 16 Cupos + Botón Equipos Inscritos -->
+        <!-- Pie con Indicador Global de 16 Cupos (Sin límite por sede) + Botón Equipos Inscritos -->
         <div class="flex flex-col items-center justify-center gap-2.5 pb-2">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/80 border border-white/15 text-xs font-black uppercase tracking-wider text-zinc-200 backdrop-blur-md shadow-lg">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div class="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-1.5 rounded-full bg-black/80 border border-white/15 text-xs font-black uppercase tracking-wider text-zinc-200 backdrop-blur-md shadow-lg">
+                <span id="stage-cupos-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>Cupos Globales: <strong id="stage-global-cupos" class="text-white">0</strong><span class="text-zinc-400">/16</span></span>
+                <span class="text-zinc-600">•</span>
+                <span class="text-emerald-300 font-bold">Sin límite por sede</span>
+                <span class="text-zinc-600 hidden sm:inline">•</span>
+                <span id="stage-sedes-desglose" class="text-zinc-300 font-bold">LP: 0 | CBBA: 0</span>
                 <span class="text-zinc-600">•</span>
                 <span id="stage-global-pendientes" class="text-zinc-400 font-bold">0 en revisión</span>
             </div>
@@ -586,8 +596,8 @@
                             </div>
                             <div id="etapa-card-2" class="sm:col-span-2 px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-75 flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <span id="etapa-card-2-title" class="block text-[10px] font-black uppercase text-zinc-400 leading-tight">Etapa 2 • Próxima</span>
-                                    <span class="block text-[10px] text-zinc-300 font-semibold truncate">Del 01/12 al 04/12 (hasta cierre) • Banco Bisa</span>
+                                    <span id="etapa-card-2-title" class="block text-[10px] font-black uppercase text-zinc-400 leading-tight">Etapa 2 • Ampliada</span>
+                                    <span class="block text-[10px] text-zinc-300 font-semibold truncate">Del 01/12 al Sáb 05/12 (12:00) • Banco Bisa</span>
                                 </div>
                                 <span id="etapa-card-2-price" class="px-2.5 py-0.5 rounded bg-zinc-800 text-zinc-200 font-black text-xs shrink-0">120 Bs</span>
                             </div>
@@ -762,7 +772,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION,
             TORNEO_LAN_PUBLIC_DOC,
-            TORNEO_LAN_MAX_CUPOS_SEDE,
+            TORNEO_LAN_MAX_CUPOS_GLOBAL,
             RANGOS_SOLOQ_TORNEO_LAN,
             REGIONES_OPGG_TORNEO_LAN,
             construirUrlOpgg,
@@ -775,7 +785,7 @@
             normalizarCelular,
             normalizarRiotId,
             sanitizarEquipoTorneoLanPublico
-        } from "/anti-smurf-core.js?v=299";
+        } from "/anti-smurf-core.js?v=306";
 
         const ROLES_PRINCIPALES = [
             { id: 'TOP', stepNum: 3, nombreLargo: 'Carril Superior (TOP)', icon: '/assets/roles/position-top.svg' },
@@ -797,8 +807,10 @@
         let currentWindowStep = 1;
         const TORNEO_LAN_DRAFT_CACHE_KEY = 'lbl_torneo_lan_borrador_v1';
         const QR_ETAPA1_DEADLINE_ISO = '2026-11-30T23:59:59-04:00';
+        const INSCRIPCIONES_CIERRE_ISO = '2026-12-05T12:00:00-04:00';
         const QR_80_BS_URL = '/assets/QR%20de%20pago/QR%2080%20Bs.jpg';
         const QR_120_BS_URL = '/assets/QR%20de%20pago/QR120.png';
+        let _cierreInscripcionesTimer = null;
         let equiposConfirmadosPublicos = [];
         let resumenEstadosPublicos = [];
         let filtroSedeConfirmados = 'todos';
@@ -980,7 +992,7 @@
                     ([k, v]) => v && !k.endsWith('_rolPrincipal') && k !== 'sedeDepartamento'
                 );
 
-                if (draft.modalAbierto && draft.sede) {
+                if (draft.modalAbierto && draft.sede && obtenerEstadoInscripcionesLan().abiertas) {
                     document.getElementById('floating-equipos-overlay')?.classList.add('hidden');
                     document.getElementById('floating-wizard-overlay')?.classList.remove('hidden');
                     actualizarEstadoBlurFondo(true);
@@ -1026,7 +1038,78 @@
             }
         }
 
+        function obtenerEstadoInscripcionesLan() {
+            const deadlineCierreMs = Date.parse(INSCRIPCIONES_CIERRE_ISO);
+            const cerradoPorFecha = Date.now() > deadlineCierreMs;
+            const totalAceptados = equiposConfirmadosPublicos.length;
+            const cuposAgotados = totalAceptados >= TORNEO_LAN_MAX_CUPOS_GLOBAL;
+            let mensajeBloqueo = '';
+            if (cuposAgotados) {
+                mensajeBloqueo = `⛔ Se alcanzó el cupo límite global de ${TORNEO_LAN_MAX_CUPOS_GLOBAL} equipos confirmados.`;
+            } else if (cerradoPorFecha) {
+                mensajeBloqueo = '⛔ Las inscripciones cerraron el Sábado 05/12 a las 12:00 (mediodía).';
+            }
+            return {
+                abiertas: !cerradoPorFecha && !cuposAgotados,
+                cerradoPorFecha,
+                cuposAgotados,
+                deadlineCierreMs,
+                totalAceptados,
+                maxCuposGlobal: TORNEO_LAN_MAX_CUPOS_GLOBAL,
+                mensajeBloqueo
+            };
+        }
+
+        function actualizarEstadoCierreInscripcionesDOM() {
+            const estado = obtenerEstadoInscripcionesLan();
+            const badge = document.getElementById('stage-cierre-badge');
+            const dot = document.getElementById('stage-cupos-dot');
+            const lblLp = document.getElementById('btn-hero-sede-lapaz-label');
+            const lblCb = document.getElementById('btn-hero-sede-cocha-label');
+
+            clearTimeout(_cierreInscripcionesTimer);
+            if (!estado.cerradoPorFecha) {
+                const msRestantes = estado.deadlineCierreMs - Date.now() + 1000;
+                if (msRestantes > 0 && msRestantes < 24 * 60 * 60 * 1000) {
+                    _cierreInscripcionesTimer = setTimeout(() => actualizarEstadoCierreInscripcionesDOM(), msRestantes);
+                }
+            }
+
+            if (badge) {
+                if (estado.cuposAgotados) {
+                    badge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-[11px] sm:text-xs font-black uppercase tracking-wider text-rose-200 shadow-lg backdrop-blur-md';
+                    badge.innerHTML = `<i class="fas fa-lock text-rose-400"></i><span>Cupos Llenos: <strong class="text-white">${estado.totalAceptados}/${estado.maxCuposGlobal} Equipos</strong></span>`;
+                } else if (estado.cerradoPorFecha) {
+                    badge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-[11px] sm:text-xs font-black uppercase tracking-wider text-rose-200 shadow-lg backdrop-blur-md';
+                    badge.innerHTML = `<i class="fas fa-lock text-rose-400"></i><span>Inscripciones Cerradas <strong class="text-white">(Sáb 05/12 • 12:00)</strong></span>`;
+                } else {
+                    badge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 border border-amber-500/50 text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-300 shadow-lg backdrop-blur-md';
+                    badge.innerHTML = `<i class="fas fa-clock text-amber-400"></i><span>Inscripciones Ampliadas: <strong class="text-white">Hasta Sábado 05/12 • 12:00</strong></span>`;
+                }
+            }
+
+            if (dot) {
+                dot.className = estado.abiertas
+                    ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+                    : 'w-2 h-2 rounded-full bg-rose-500';
+            }
+
+            if (!estado.abiertas) {
+                const textoCierre = estado.cuposAgotados ? 'Cupos Completos (16/16)' : 'Inscripciones Cerradas';
+                if (lblLp) lblLp.innerHTML = `<i class="fas fa-lock mr-1.5"></i> La Paz • ${textoCierre}`;
+                if (lblCb) lblCb.innerHTML = `<i class="fas fa-lock mr-1.5"></i> Cochabamba • ${textoCierre}`;
+            } else {
+                if (lblLp) lblLp.innerHTML = '<i class="fas fa-location-dot mr-1.5"></i> La Paz • Inscribirse aquí';
+                if (lblCb) lblCb.innerHTML = '<i class="fas fa-location-dot mr-1.5"></i> Cochabamba • Inscribirse aquí';
+            }
+        }
+
         window.seleccionarSedeYAbrirModal = function(sede) {
+            const estado = obtenerEstadoInscripcionesLan();
+            if (!estado.abiertas) {
+                mostrarToastLan(estado.mensajeBloqueo);
+                return;
+            }
             aplicarTemaYSedeDOM(sede);
 
             document.getElementById('floating-equipos-overlay')?.classList.add('hidden');
@@ -1698,7 +1781,7 @@
         });
 
         // =========================================================================
-        // PAGO POR QR (80 BS HASTA 30/11 -> 120 BS DEL 01/12 AL 04/12) Y COMPROBANTE
+        // PAGO POR QR (80 BS HASTA 30/11 -> 120 BS DEL 01/12 AL SÁBADO 05/12 12:00) Y COMPROBANTE
         // =========================================================================
         let _qrMidnightTimer = null;
 
@@ -1708,13 +1791,13 @@
             return {
                 etapa1Activa,
                 deadlineEtapa1Ms,
-                etapa: etapa1Activa ? 'Etapa 1 (Hasta 30/11)' : 'Etapa 2 (Del 01/12 al 04/12)',
+                etapa: etapa1Activa ? 'Etapa 1 (Hasta 30/11)' : 'Etapa 2 (Del 01/12 al Sáb 05/12 12:00)',
                 montoBs: etapa1Activa ? 80 : 120,
                 qrUrl: etapa1Activa ? QR_80_BS_URL : QR_120_BS_URL,
                 downloadName: etapa1Activa ? 'QR-80-Bs-LBL.jpg' : 'QR-120-Bs-LBL.png',
                 badgeText: etapa1Activa
                     ? 'Etapa 1 Activa: 80 Bs (Hasta hoy 30/11 23:59)'
-                    : 'Etapa 2 Activa: 120 Bs (Del 01/12 al 04/12)'
+                    : 'Etapa 2 Activa: 120 Bs (Hasta Sáb 05/12 • 12:00)'
             };
         }
 
@@ -1748,7 +1831,7 @@
                     if (card1Price) card1Price.className = 'px-2 py-0.5 rounded bg-emerald-500 text-black font-black text-xs shrink-0';
 
                     card2.className = 'sm:col-span-2 px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-75 flex items-center justify-between gap-2';
-                    if (card2Title) { card2Title.textContent = 'Etapa 2 • Del 01/12 al 04/12'; card2Title.className = 'block text-[10px] font-black uppercase text-zinc-400 leading-tight'; }
+                    if (card2Title) { card2Title.textContent = 'Etapa 2 • Del 01/12 al Sáb 05/12 (12:00)'; card2Title.className = 'block text-[10px] font-black uppercase text-zinc-400 leading-tight'; }
                     if (card2Price) card2Price.className = 'px-2.5 py-0.5 rounded bg-zinc-800 text-zinc-200 font-black text-xs shrink-0';
                 } else {
                     card1.className = 'px-3 py-1.5 rounded-xl border border-white/10 bg-black/60 opacity-50 line-through flex items-center justify-between gap-2';
@@ -1927,6 +2010,12 @@
 
         document.getElementById('form-torneo-lan').addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            const estadoInscripciones = obtenerEstadoInscripcionesLan();
+            if (!estadoInscripciones.abiertas) {
+                mostrarToastLan(estadoInscripciones.mensajeBloqueo);
+                return;
+            }
 
             for (let s = 1; s <= 9; s++) {
                 if (!validarVentanaActual(s)) {
@@ -2121,11 +2210,13 @@
                 if (el) el.textContent = v;
             };
             setTxt('stage-global-cupos', totalAceptados);
+            setTxt('stage-sedes-desglose', `LP: ${aceptadosLp} | CBBA: ${aceptadosCb}`);
             setTxt('stage-global-pendientes', `${totalPendientes} en revisión`);
             setTxt('badge-total-confirmados', totalAceptados);
             setTxt('count-filter-todos', totalAceptados);
             setTxt('count-filter-lapaz', aceptadosLp);
             setTxt('count-filter-cocha', aceptadosCb);
+            actualizarEstadoCierreInscripcionesDOM();
         }
 
         window.filtrarEquiposConfirmados = function(sede) {
@@ -2328,6 +2419,7 @@
         }
 
         inicializarVentanasJugadores();
+        actualizarEstadoCierreInscripcionesDOM();
         restaurarBorradorCacheLan();
         iniciarSincronizacionPublica();
     </script>

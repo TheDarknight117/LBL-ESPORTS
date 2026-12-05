@@ -15,7 +15,8 @@
 export const TORNEO_LAN_ID = 'amq_vs_smok_2026';
 export const TORNEO_LAN_COLLECTION = 'inscripciones_torneos';
 export const TORNEO_LAN_PUBLIC_DOC = 'torneo_lan_amq_smok_public';
-export const TORNEO_LAN_MAX_CUPOS_SEDE = 16;
+export const TORNEO_LAN_MAX_CUPOS_GLOBAL = 16;
+export const TORNEO_LAN_MAX_CUPOS_SEDE = TORNEO_LAN_MAX_CUPOS_GLOBAL; // Sin límite 8+8 por sede: tope global unificado de 16 equipos
 
 export const SCOUTING3_OFFICIAL_API_URL =
     'https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec';
