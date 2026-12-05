@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=308">
+    <link rel="stylesheet" href="/dist/output.css?v=309">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -666,9 +666,9 @@
     <script type="module">
         import { db } from "/firebase-config.js";
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=308";
+        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=308";
+        import "/app-version.js?v=309";
         import "/auth-core.js?v=262";
 
         // ══════════════════════════════════════════════════════════════════
@@ -3826,14 +3826,6 @@
                         rondaText = 'SEMIS LOWER BRACKET';
                     } else if (m.round < 0) {
                         rondaText = `LOSER BRACKET • RONDA ${absRound}`;
-                    } else if (esTorneoPresencialLan(docTorneo || torneo)) {
-                        if (typeof m.round === 'number' && m.round > 0) {
-                            matchBo = m.round >= 4 ? 'BO3' : 'BO1';
-                        } else if (typeof m.round === 'number' && m.round < 0) {
-                            matchBo = absRound >= 5 ? 'BO3' : 'BO1';
-                        } else {
-                            matchBo = 'BO1';
-                        }
                     } else if (isDoubleElim) {
                         rondaText = `WINNER BRACKET • RONDA ${m.round}`;
                     } else {
