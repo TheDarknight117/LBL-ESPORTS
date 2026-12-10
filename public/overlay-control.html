@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" class="h-full bg-[#070709] text-zinc-100">
+<html lang="es" class="h-full bg-[#04070e] text-zinc-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Copa Legion x Scouting 3 | Panel de Control de Transmisión</title>
+    <title>LBL Broadcast Control | Panel Multi-Torneo OBS</title>
     
     <!-- Google Fonts & FontAwesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
     <!-- Tailwind Compilado de LBL -->
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
-    <link rel="stylesheet" href="/dist/output.css?v=292">
+    <link rel="stylesheet" href="/dist/output.css?v=314">
 
     <style>
         @font-face {
@@ -30,16 +30,16 @@
         .font-compacta { font-family: 'Compacta BT', sans-serif; }
         
         .panel-clean-surface {
-            background: #0d0d10;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-top: 2px solid #dc2626;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+            background: #080d17;
+            border: 1px solid rgba(59, 130, 246, 0.18);
+            border-top: 2px solid #2563eb;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
         }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #070709; }
-        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #dc2626; }
+        ::-webkit-scrollbar-track { background: #04070e; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
 
         .team-shield-avatar-sm {
             width: 28px;
@@ -59,25 +59,26 @@
 <body class="min-h-full font-sans antialiased pb-28">
 
     <!-- BARRA SUPERIOR DE NAVEGACIÓN Y DISTRIBUCIÓN DE CANALES -->
-    <header class="sticky top-0 z-40 bg-[#0a0a0d]/95 border-b border-red-900/30 backdrop-blur-md px-4 sm:px-6 py-3 shadow-xl">
+    <header class="sticky top-0 z-40 bg-[#050914]/95 border-b border-blue-500/25 backdrop-blur-md px-4 sm:px-6 py-3 shadow-xl">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             
-            <!-- Logo Copa Legion x Scouting 3 + Título -->
+            <!-- Logo Oficial LBL + Título General -->
             <div class="flex items-center gap-3">
-                <img src="/assets/Logos Sponsor/logo_copa_Legion.png" alt="Copa Legion" class="h-10 sm:h-11 object-contain shrink-0">
+                <img id="control-header-logo" src="/assets/logo.webp" alt="LBL Esports" class="h-10 sm:h-11 object-contain shrink-0">
                 <div>
                     <h1 class="font-worlds font-black text-xl sm:text-2xl tracking-wider text-white uppercase flex items-center gap-2 flex-wrap">
-                        COPA LEGION x SCOUTING 3 <span class="px-2 py-0.5 text-[10px] sm:text-xs font-bold font-rajdhani tracking-widest bg-red-600 text-white rounded">GESTOR OBS</span>
+                        <span id="control-header-title">LBL OVERLAY CONTROL</span>
+                        <span id="control-header-badge" class="px-2 py-0.5 text-[10px] sm:text-xs font-bold font-rajdhani tracking-widest bg-blue-600 text-white rounded">GESTOR OBS</span>
                     </h1>
-                    <p class="text-[11px] sm:text-xs text-zinc-400 font-medium hidden sm:block">Sincronizado desde el Gestor de Torneos (<span class="text-red-400 font-bold">TS3LBL</span>)</p>
+                    <p id="control-header-subtitle" class="text-[11px] sm:text-xs text-zinc-400 font-medium hidden sm:block">Panel multi-torneo en vivo • <span class="text-sky-400 font-bold">Torneos en Curso &amp; BD LBL</span></p>
                 </div>
             </div>
 
             <!-- Selector de Canal Activo (Darkcito vs LBL Esports) y Herramientas -->
             <div class="flex flex-wrap items-center gap-2">
                 
-                <div class="flex items-center bg-black rounded-lg border border-zinc-800 p-1">
-                    <button id="tab-channel-darkcito" class="px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-red-600 text-white transition-all cursor-pointer">
+                <div class="flex items-center bg-[#03050a] rounded-lg border border-blue-500/20 p-1">
+                    <button id="tab-channel-darkcito" class="px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-blue-600 text-white transition-all cursor-pointer">
                         <i class="fa-brands fa-twitch mr-1"></i> Darkcito
                     </button>
                     <button id="tab-channel-lbl" class="px-3 py-1 rounded text-xs font-black uppercase tracking-wider text-zinc-400 hover:text-white transition-all cursor-pointer">
@@ -86,22 +87,22 @@
                 </div>
 
                 <!-- Grupo compacto de Vista Previa (solo afectan al preview del navegador) -->
-                <div class="flex items-center bg-zinc-900/80 border border-zinc-800 rounded-lg p-0.5 gap-0.5">
-                    <button id="btn-toggle-test-bg" type="button" title="Activar/desactivar fondo oscuro en la vista previa del navegador" class="px-2.5 py-1 bg-transparent hover:bg-zinc-800 text-zinc-300 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+                <div class="flex items-center bg-slate-900/80 border border-slate-800 rounded-lg p-0.5 gap-0.5">
+                    <button id="btn-toggle-test-bg" type="button" title="Activar/desactivar fondo oscuro en la vista previa del navegador" class="px-2.5 py-1 bg-transparent hover:bg-slate-800 text-zinc-300 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-eye"></i> <span class="hidden xl:inline">Fondo</span>
                     </button>
-                    <button id="btn-sim-overlay-state" type="button" title="Simular transición Próximo → En Vivo → Finalizado en la vista previa" class="px-2.5 py-1 bg-transparent hover:bg-zinc-800 text-amber-300 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+                    <button id="btn-sim-overlay-state" type="button" title="Simular transición Próximo → En Vivo → Finalizado en la vista previa" class="px-2.5 py-1 bg-transparent hover:bg-slate-800 text-amber-300 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-rotate"></i> <span class="hidden xl:inline">Simular</span>
                     </button>
                 </div>
 
                 <!-- Botón Copiar URL OBS -->
-                <button id="btn-copy-obs-url" title="Copiar enlace de Browser Source para OBS (1920x1080)" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white rounded-lg text-xs font-bold tracking-wide transition-all flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-link text-red-400"></i> <span id="btn-copy-obs-url-text">Copiar URL OBS</span>
+                <button id="btn-copy-obs-url" title="Copiar enlace de Browser Source para OBS (1920x1080)" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-blue-500/25 text-white rounded-lg text-xs font-bold tracking-wide transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-link text-sky-400"></i> <span id="btn-copy-obs-url-text">Copiar URL OBS</span>
                 </button>
 
                 <!-- Botón Abrir Overlay -->
-                <a id="link-preview-obs" href="/overlay-schedule.html?channel=darkcito" target="_blank" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-md">
+                <a id="link-preview-obs" href="/overlay-schedule.html?channel=darkcito" target="_blank" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-md">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Overlay
                 </a>
             </div>
@@ -113,36 +114,39 @@
     <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
 
         <!-- ====================================================================
-             1. CRONOGRAMA DETECTADO DE SCOUTING 3 (TS3LBL - 127 PARTIDAS)
+             1. CRONOGRAMA DE TORNEOS EN CURSO
              ==================================================================== -->
         <section class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-zinc-800 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800 mb-6">
                 <div>
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-sm bg-red-600"></span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>
                         <h2 id="cronograma-tournament-title" class="font-worlds font-black text-2xl tracking-wider text-white uppercase">
-                            Cronograma de Partidas Oficiales (Copa Legion x Scouting 3 • TS3LBL)
+                            Cronograma de Torneos en Curso
                         </h2>
-                        <span id="detected-matches-count" class="px-2.5 py-0.5 text-xs font-bold bg-zinc-900 border border-zinc-700 text-red-400 rounded font-rajdhani">
+                        <span id="detected-matches-count" class="px-2.5 py-0.5 text-xs font-bold bg-slate-900 border border-blue-500/30 text-sky-400 rounded font-rajdhani">
                             Detectando partidas...
                         </span>
                     </div>
                     <p class="text-xs text-zinc-400 font-medium mt-0.5">
-                        Detectado desde el Gestor de Torneos (<a href="https://lbl-esports.web.app/torneos/TS3LBL/cronograma" target="_blank" class="text-red-400 font-bold hover:underline">/torneos/TS3LBL/cronograma</a>). Marca las partidas para <b id="active-channel-name" class="text-white">@DARKCITO</b> y haz clic en "Cargar al Overlay".
+                        Detectado desde el Gestor de Torneos (<a id="cronograma-gestor-link" href="https://lbl-esports.web.app/torneos" target="_blank" class="text-sky-400 font-bold hover:underline">/torneos</a>). Marca las partidas para <b id="active-channel-name" class="text-white">@DARKCITO</b> y haz clic en "Cargar al Overlay".
                     </p>
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
+                    <select id="select-cronograma-tournament" title="Torneos en curso del Gestor de Torneos" class="bg-[#03050a] border border-blue-500/30 focus:border-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg outline-none cursor-pointer">
+                        <option value="">Cargando torneos en curso...</option>
+                    </select>
                     <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
-                        <input id="cronograma-search-input" type="text" placeholder="Buscar equipo, tag o ronda..." class="bg-black border border-zinc-800 focus:border-red-500 text-white text-xs font-medium pl-8 pr-7 py-1.5 rounded-lg outline-none w-48 sm:w-56 transition-colors placeholder-zinc-500">
+                        <input id="cronograma-search-input" type="text" placeholder="Buscar equipo, tag o ronda..." class="bg-[#03050a] border border-slate-800 focus:border-blue-500 text-white text-xs font-medium pl-8 pr-7 py-1.5 rounded-lg outline-none w-48 sm:w-56 transition-colors placeholder-zinc-500">
                         <button id="btn-clear-cronograma-search" type="button" title="Limpiar búsqueda" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white text-xs cursor-pointer">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
 
-                    <div class="flex items-center bg-black p-1 rounded-lg border border-zinc-800 text-xs font-bold">
-                        <button id="filter-hoy" class="px-3 py-1 rounded bg-red-600 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+                    <div class="flex items-center bg-[#03050a] p-1 rounded-lg border border-slate-800 text-xs font-bold">
+                        <button id="filter-hoy" class="px-3 py-1 rounded bg-blue-600 text-white font-bold flex items-center gap-1.5 cursor-pointer">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Hoy
                         </button>
                         <button id="filter-proximos" class="px-3 py-1 rounded text-zinc-400 hover:text-white cursor-pointer">Próximos</button>
@@ -150,11 +154,11 @@
                         <button id="filter-todos" class="px-3 py-1 rounded text-zinc-400 hover:text-white cursor-pointer">Todos</button>
                     </div>
 
-                    <button id="btn-sync-cronograma" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-rotate text-red-400"></i> Revalidar
+                    <button id="btn-sync-cronograma" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-zinc-200 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate text-sky-400"></i> Revalidar
                     </button>
 
-                    <button id="btn-load-selected-to-overlay" class="px-4 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer shadow-md">
+                    <button id="btn-load-selected-to-overlay" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer shadow-md">
                         <i class="fa-solid fa-check-double"></i> <span id="btn-load-selected-text">Cargar Seleccionadas a mi OBS</span>
                     </button>
                 </div>
@@ -192,8 +196,8 @@
 
                 <!-- 1. CRONÓMETRO -->
                 <div class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
-                        <div class="flex items-center gap-2 text-red-500 font-worlds text-lg font-bold uppercase tracking-wider">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                        <div class="flex items-center gap-2 text-sky-400 font-worlds text-lg font-bold uppercase tracking-wider">
                             <i class="fa-solid fa-clock"></i> Temporizador
                         </div>
                         <div class="flex items-center gap-2">
@@ -220,7 +224,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 mb-3">
-                        <button id="btn-timer-toggle" class="py-2.5 px-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                        <button id="btn-timer-toggle" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                             <i class="fa-solid fa-play"></i> <span id="btn-timer-toggle-text">Iniciar Reloj</span>
                         </button>
                         <button id="btn-timer-reset" class="py-2.5 px-4 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
@@ -241,10 +245,10 @@
                         <button data-add-sec="-300" class="btn-quick-time py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold text-zinc-200 cursor-pointer">-5m</button>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-3 border-t border-zinc-800">
-                        <input id="input-manual-minutes" type="number" min="0" max="59" value="10" placeholder="Min (máx 59)" class="w-1/2 bg-black text-center font-bold text-white text-sm px-3 py-2 rounded-lg border border-zinc-700 focus:outline-none focus:border-red-500">
-                        <input id="input-manual-seconds" type="number" min="0" max="59" value="00" placeholder="Seg" class="w-1/2 bg-black text-center font-bold text-white text-sm px-3 py-2 rounded-lg border border-zinc-700 focus:outline-none focus:border-red-500">
-                        <button id="btn-set-manual-time" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg text-xs shrink-0 transition-colors cursor-pointer">
+                    <div class="flex items-center gap-2 pt-3 border-t border-slate-800">
+                        <input id="input-manual-minutes" type="number" min="0" max="59" value="10" placeholder="Min (máx 59)" class="w-1/2 bg-[#03050a] text-center font-bold text-white text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-blue-500">
+                        <input id="input-manual-seconds" type="number" min="0" max="59" value="00" placeholder="Seg" class="w-1/2 bg-[#03050a] text-center font-bold text-white text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-blue-500">
+                        <button id="btn-set-manual-time" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-xs shrink-0 transition-colors cursor-pointer">
                             Fijar
                         </button>
                     </div>
@@ -252,11 +256,30 @@
 
                 <!-- 2. TÍTULOS DE FASE -->
                 <div class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center gap-2 text-white font-worlds text-lg font-bold uppercase tracking-wider mb-4 pb-3 border-b border-zinc-800">
-                        <i class="fa-solid fa-trophy text-red-500"></i> Encabezado de Etapa
+                    <div class="flex items-center gap-2 text-white font-worlds text-lg font-bold uppercase tracking-wider mb-4 pb-3 border-b border-slate-800">
+                        <i class="fa-solid fa-trophy text-sky-400"></i> Encabezado y Estilo Visual del Torneo
                     </div>
 
                     <div class="space-y-4">
+                        <div class="p-3 rounded-xl bg-black/70 border border-zinc-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-xs font-bold text-zinc-300 uppercase tracking-wider">Estilo Visual en OBS:</label>
+                                <span id="theme-active-pill" class="px-2 py-0.5 text-[10px] font-black uppercase rounded bg-red-600/20 text-red-300 border border-red-500/40">Copa Legion x SC3</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-theme-sc3" type="button" class="px-3 py-2 rounded-lg border border-red-500 bg-red-600/20 text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all">
+                                    Copa Legion x SC3
+                                </button>
+                                <button id="btn-theme-lpxcbba" type="button" class="px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all">
+                                    La Paz vs Cocha
+                                </button>
+                            </div>
+                            <label id="wrap-theme-backdrop" class="hidden flex items-center gap-2 pt-1 text-xs font-semibold text-zinc-300 cursor-pointer select-none">
+                                <input id="chk-theme-backdrop" type="checkbox" class="rounded bg-black border-zinc-700 text-emerald-500 focus:ring-0 cursor-pointer">
+                                <span>Usar fondo ilustrado La Paz (Rojo) vs Cocha (Verde) en OBS</span>
+                            </label>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
                                 Título Principal:
@@ -267,21 +290,22 @@
                                 <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">SEMIFINALES</button>
                                 <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">FINAL WINNER</button>
                                 <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">SEMIS LOWER</button>
-                                <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">FINAL LOWER</button>
                                 <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">GRAN FINAL</button>
+                                <button type="button" class="btn-preset-title text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/60 border border-rose-500/30 hover:bg-rose-900/60 text-rose-200 cursor-pointer">LA PAZ VS COCHA</button>
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
-                                Subtítulo / Ribbon Rojo:
+                                Subtítulo / Barra del Header:
                             </label>
                             <input id="input-stage-subtitle" type="text" value="COPA LEGION • TORNEO SCOUTING 3" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-zinc-700 focus:outline-none focus:border-red-500">
                             <div class="flex gap-1.5 mt-2 flex-wrap">
                                 <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">BEST OF 3 (BO3)</button>
                                 <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">BEST OF 5 (BO5)</button>
                                 <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">DOBLE ELIMINACIÓN</button>
-                                <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 cursor-pointer">PLAYOFFS COPA LEGION</button>
+                                <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/60 border border-emerald-500/30 hover:bg-emerald-950/60 text-emerald-200 cursor-pointer">DOS CIUDADES • UN SOLO GANADOR</button>
+                                <button type="button" class="btn-preset-subtitle text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/60 border border-rose-500/30 hover:bg-rose-950/80 text-rose-200 cursor-pointer">AQUÍ ME QUEDO VS SMOK</button>
                             </div>
                         </div>
                     </div>
@@ -522,8 +546,8 @@
 
                 <!-- 4. BARRA INFERIOR Y SPONSORS DEL HEADER -->
                 <div class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center gap-2 text-white font-worlds text-lg font-bold uppercase tracking-wider mb-4 pb-3 border-b border-zinc-800">
-                        <i class="fa-solid fa-star text-red-500"></i> Barra Inferior & Sponsors
+                    <div class="flex items-center gap-2 text-white font-worlds text-lg font-bold uppercase tracking-wider mb-4 pb-3 border-b border-slate-800">
+                        <i class="fa-solid fa-star text-sky-400"></i> Barra Inferior &amp; Sponsors
                     </div>
 
                     <div class="space-y-4">
@@ -531,7 +555,7 @@
                             <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
                                 Modo de Barra Inferior:
                             </label>
-                            <select id="select-footer-mode" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-zinc-700 focus:outline-none focus:border-red-500">
+                            <select id="select-footer-mode" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-blue-500">
                                 <option value="spotlight">Alineación de Jugadores 5v5 (Spotlight Roster)</option>
                                 <option value="sponsors">Barra Minimalista de Sponsors Oficiales (Estilo Worlds 26)</option>
                             </select>
@@ -541,11 +565,12 @@
                             <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
                                 Sponsor Inicial en Galería Superior (Bucle 6s):
                             </label>
-                            <select id="select-secondary-sponsor" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-zinc-700 focus:outline-none focus:border-red-500">
+                            <select id="select-secondary-sponsor" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-blue-500">
                                 <option value="/assets/Logos Sponsor/LOGO_VOLT_NEW.png">VOLT Energy Drink (Logo Nuevo)</option>
                                 <option value="/assets/Logos Sponsor/iconiclogo.png">ICONIC (Nuevo Sponsor Oficial)</option>
                                 <option value="/assets/Logos Sponsor/logoLegion.png">Legion Gamer Store</option>
                                 <option value="/assets/Logos Sponsor/AQMlogo.png">AMQ Bolivia (Aquí Me Quedo)</option>
+                                <option value="/assets/Logos Sponsor/SMOK_GAME_ZONE - copia.png">SMOK LAN CENTER (Cochabamba)</option>
                             </select>
                             <p class="text-[10px] text-zinc-400 mt-1.5 leading-tight">
                                 Los logos rotan automáticamente cada 6 segundos en el header superior, dejando la barra inferior libre para la alineación 5v5.
@@ -561,10 +586,10 @@
 
                 <!-- 4 MATCHES ACTIVOS -->
                 <div class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center justify-between pb-4 border-b border-zinc-800 mb-6 flex-wrap gap-3">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-6 flex-wrap gap-3">
                         <div>
                             <h2 class="font-worlds font-black text-2xl tracking-wider text-white uppercase flex items-center gap-2">
-                                <i class="fa-solid fa-tv text-red-500"></i> Partidas en Pantalla para este Canal
+                                <i class="fa-solid fa-tv text-sky-400"></i> Partidas en Pantalla para este Canal
                             </h2>
                             <p class="text-xs text-zinc-400 font-medium">Configura los juegos activos en tu overlay (si superan 4 partidas, rotan automáticamente por páginas de 4 cada 10s).</p>
                         </div>
@@ -578,23 +603,23 @@
                     </div>
                 </div>
 
-                <!-- SPOTLIGHT DE ROSTER CON AUTO-DETECCIÓN DE NICKS DE SCOUTING 3 -->
+                <!-- SPOTLIGHT DE ROSTER CON AUTO-DETECCIÓN Y BASE DE DATOS DE JUGADORES LBL -->
                 <div class="panel-clean-surface rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800 flex-wrap gap-2">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800 flex-wrap gap-2">
                         <div class="flex items-center gap-2 text-white font-worlds text-lg font-bold uppercase tracking-wider">
-                            <i class="fa-solid fa-users text-red-500"></i> Roster del Game que va a Comenzar
+                            <i class="fa-solid fa-users text-sky-400"></i> Roster &amp; Base de Datos de Jugadores LBL
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button id="btn-detect-upcoming-roster" class="px-2.5 py-1 text-xs font-bold bg-red-600 hover:bg-red-500 text-white rounded transition-colors flex items-center gap-1 cursor-pointer">
+                            <button id="btn-detect-upcoming-roster" class="px-2.5 py-1 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors flex items-center gap-1 cursor-pointer">
                                 <i class="fa-solid fa-crosshairs"></i> Detectar Próximo
                             </button>
-                            <button id="btn-toggle-team1" class="px-2.5 py-1 text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded border border-zinc-700 cursor-pointer transition-colors">
+                            <button id="btn-toggle-team1" class="px-2.5 py-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-zinc-200 rounded border border-slate-700 cursor-pointer transition-colors">
                                 Equipo 1
                             </button>
-                            <button id="btn-toggle-team2" class="px-2.5 py-1 text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded border border-zinc-700 cursor-pointer transition-colors">
+                            <button id="btn-toggle-team2" class="px-2.5 py-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-zinc-200 rounded border border-slate-700 cursor-pointer transition-colors">
                                 Equipo 2
                             </button>
-                            <span id="roster-detect-badge" class="px-2.5 py-0.5 text-[10px] font-bold bg-zinc-900 text-zinc-400 rounded border border-zinc-700">
+                            <span id="roster-detect-badge" class="px-2.5 py-0.5 text-[10px] font-bold bg-slate-900 text-sky-300 rounded border border-blue-500/30">
                                 DETECCIÓN AUTOMÁTICA
                             </span>
                         </div>
@@ -608,9 +633,9 @@
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                         <div class="md:col-span-5">
                             <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
-                                Seleccionar Equipo de Scouting 3:
+                                Seleccionar Equipo (BD LBL):
                             </label>
-                            <select id="select-spotlight-team" class="w-full bg-black text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-zinc-700 focus:outline-none focus:border-red-500">
+                            <select id="select-spotlight-team" class="w-full bg-[#03050a] text-white font-bold text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-blue-500">
                                 <!-- Inyectado por JS -->
                             </select>
                         </div>
@@ -621,27 +646,41 @@
                             </label>
                             <div class="grid grid-cols-5 gap-1.5">
                                 <div>
-                                    <span class="block text-[10px] font-bold text-red-500 text-center">TOP</span>
-                                    <input id="spot-p-0" type="text" value="Top" class="w-full bg-black text-center text-xs font-bold py-1.5 rounded border border-zinc-700 focus:outline-none focus:border-red-500">
+                                    <span class="block text-[10px] font-bold text-sky-400 text-center">TOP</span>
+                                    <input id="spot-p-0" type="text" value="Top" class="w-full bg-[#03050a] text-center text-xs font-bold py-1.5 rounded border border-slate-700 focus:outline-none focus:border-blue-500">
                                 </div>
                                 <div>
-                                    <span class="block text-[10px] font-bold text-red-500 text-center">JGL</span>
-                                    <input id="spot-p-1" type="text" value="Jgl" class="w-full bg-black text-center text-xs font-bold py-1.5 rounded border border-zinc-700 focus:outline-none focus:border-red-500">
+                                    <span class="block text-[10px] font-bold text-sky-400 text-center">JGL</span>
+                                    <input id="spot-p-1" type="text" value="Jgl" class="w-full bg-[#03050a] text-center text-xs font-bold py-1.5 rounded border border-slate-700 focus:outline-none focus:border-blue-500">
                                 </div>
                                 <div>
-                                    <span class="block text-[10px] font-bold text-red-500 text-center">MID</span>
-                                    <input id="spot-p-2" type="text" value="Mid" class="w-full bg-black text-center text-xs font-bold py-1.5 rounded border border-zinc-700 focus:outline-none focus:border-red-500">
+                                    <span class="block text-[10px] font-bold text-sky-400 text-center">MID</span>
+                                    <input id="spot-p-2" type="text" value="Mid" class="w-full bg-[#03050a] text-center text-xs font-bold py-1.5 rounded border border-slate-700 focus:outline-none focus:border-blue-500">
                                 </div>
                                 <div>
-                                    <span class="block text-[10px] font-bold text-red-500 text-center">BOT</span>
-                                    <input id="spot-p-3" type="text" value="Bot" class="w-full bg-black text-center text-xs font-bold py-1.5 rounded border border-zinc-700 focus:outline-none focus:border-red-500">
+                                    <span class="block text-[10px] font-bold text-sky-400 text-center">BOT</span>
+                                    <input id="spot-p-3" type="text" value="Bot" class="w-full bg-[#03050a] text-center text-xs font-bold py-1.5 rounded border border-slate-700 focus:outline-none focus:border-blue-500">
                                 </div>
                                 <div>
-                                    <span class="block text-[10px] font-bold text-red-500 text-center">SUP</span>
-                                    <input id="spot-p-4" type="text" value="Sup" class="w-full bg-black text-center text-xs font-bold py-1.5 rounded border border-zinc-700 focus:outline-none focus:border-red-500">
+                                    <span class="block text-[10px] font-bold text-sky-400 text-center">SUP</span>
+                                    <input id="spot-p-4" type="text" value="Sup" class="w-full bg-[#03050a] text-center text-xs font-bold py-1.5 rounded border border-slate-700 focus:outline-none focus:border-blue-500">
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- BUSCADOR EN LA BASE DE DATOS DEL TORNEO SELECCIONADO -->
+                    <div class="mt-4 pt-4 border-t border-slate-800/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-database"></i> Buscar Jugador del Torneo (Suplentes / Titulares)
+                            </span>
+                            <span id="lbl-players-db-badge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-950/60 text-sky-300 border border-blue-500/30">
+                                Conectando BD...
+                            </span>
+                        </div>
+                        <input id="input-search-player-db" type="text" placeholder="Escribe Riot ID, nombre o TAG de equipo para asignar a TOP/JGL/MID/BOT/SUP..." class="w-full bg-[#03050a] text-white text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-blue-500 placeholder-zinc-500">
+                        <div id="player-db-results" class="hidden max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
                     </div>
                 </div>
 
@@ -655,7 +694,7 @@
     <div id="ui-toast-container" class="fixed bottom-24 right-4 sm:right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
     <!-- BARRA INFERIOR FLOTANTE DE GUARDADO Y SINCRONIZACIÓN -->
-    <footer class="fixed bottom-0 inset-x-0 bg-[#070709]/95 border-t border-red-600/40 px-4 sm:px-6 py-3.5 backdrop-blur-md z-50 shadow-2xl">
+    <footer class="fixed bottom-0 inset-x-0 bg-[#050914]/95 border-t border-blue-600/40 px-4 sm:px-6 py-3.5 backdrop-blur-md z-50 shadow-2xl">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 text-xs text-zinc-300">
                 <span id="save-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
@@ -668,7 +707,7 @@
             <div class="flex items-center gap-3 ml-auto">
                 <span id="save-status-text" class="text-xs font-bold text-zinc-400 transition-opacity"></span>
                 
-                <button id="btn-save-all" class="px-6 sm:px-8 py-2.5 sm:py-3 bg-red-600 hover:bg-red-500 text-white font-worlds font-black text-lg sm:text-xl tracking-wider uppercase rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer">
+                <button id="btn-save-all" class="px-6 sm:px-8 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-500 text-white font-worlds font-black text-lg sm:text-xl tracking-wider uppercase rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-bolt"></i> Aplicar a la Transmisión
                 </button>
             </div>
@@ -1346,6 +1385,9 @@
         ];
 
         let state = {
+            tournamentTheme: "sc3",
+            showThemeBackdrop: false,
+            activeTournamentSlug: "",
             stageTitle: "RONDA 2",
             subTitle: "COPA LEGION • TORNEO SCOUTING 3",
             headerLogo: "/assets/Logos Sponsor/logo_copa_Legion.png",
@@ -1432,6 +1474,176 @@
             }
         }
 
+        let presencialTeamsMap = {};
+        let lblPlayersDirectory = [];
+        const _lblPlayersSeen = new Set();
+        let activeDbTournamentLabel = 'Torneo';
+
+        function actualizarBadgeJugadoresBD(torneoLabel = null) {
+            if (torneoLabel) activeDbTournamentLabel = torneoLabel;
+            const b = document.getElementById('lbl-players-db-badge');
+            if (b) b.textContent = `BD ${activeDbTournamentLabel}: ${lblPlayersDirectory.length} jugadores`;
+        }
+
+        function limpiarDirectorioTorneo() {
+            lblPlayersDirectory = [];
+            _lblPlayersSeen.clear();
+            scouting3TeamsMap = {};
+            scouting3TagsMap = {};
+            presencialTeamsMap = {};
+            actualizarBadgeJugadoresBD('Torneo');
+        }
+
+        function indexarEquiposDeTorneoDoc(t, torneoTag = 'Torneo') {
+            if (!t || typeof t !== 'object') return;
+            const rawList = Array.isArray(t.equipos) ? t.equipos
+                : (Array.isArray(t.participantes) ? t.participantes
+                : (Array.isArray(t.teams) ? t.teams : []));
+            if (!rawList.length) return;
+            rawList.forEach(item => {
+                if (!item || typeof item !== 'object') return;
+                const eqObj = item.equipo && typeof item.equipo === 'object' ? item.equipo : {};
+                const name = String(eqObj.nombre || item.nombre || item.name || item.nombreEquipo || '').trim();
+                const key = name.toLowerCase();
+                if (!key) return;
+                const cleanTag = String(eqObj.tag || item.tag || name.substring(0, 3)).trim().toUpperCase();
+                const logo = String(eqObj.logo || item.logo || '').trim();
+                const titulares = Array.isArray(item.titulares) ? item.titulares
+                    : (Array.isArray(item.jugadores) ? item.jugadores : []);
+                const suplentes = Array.isArray(item.suplentes) ? item.suplentes : [];
+                const teamObj = { name, tag: cleanTag, logo, titulares, fuente: torneoTag };
+                scouting3TeamsMap[key] = teamObj;
+                scouting3TeamsMap[normalizarTextoParaMatch(name)] = teamObj;
+                scouting3TeamsMap[stemPalabras(name)] = teamObj;
+                if (cleanTag) scouting3TagsMap[cleanTag.toLowerCase()] = teamObj;
+                indexarJugadoresDeEquipo([...titulares, ...suplentes], name, cleanTag, torneoTag);
+            });
+        }
+
+        function indexarJugadoresDeEquipo(listaJugadores, equipoNombre, equipoTag, fuente) {
+            if (!Array.isArray(listaJugadores)) return;
+            listaJugadores.forEach(j => {
+                if (!j) return;
+                const riotRaw = String(j.riotIdTorneo || j.riotIdLas || j.riotId || j.lol_id || j.riotIdMain || '').trim();
+                const nickLimpio = limpiarRiotNick(riotRaw || j.nombre || '').toUpperCase();
+                if (!nickLimpio || nickLimpio.length < 2) return;
+                const key = `${nickLimpio}|${String(equipoTag || equipoNombre || '').toUpperCase()}`;
+                if (_lblPlayersSeen.has(key)) return;
+                _lblPlayersSeen.add(key);
+                lblPlayersDirectory.push({
+                    nickLimpio,
+                    riotId: riotRaw || j.nombre || nickLimpio,
+                    nombre: String(j.nombre || j.nombreCi || '').trim(),
+                    rol: String(j.rolPrincipal || j.posicion || j.rol || j.rol_seleccionado || '').toUpperCase(),
+                    equipoNombre: String(equipoNombre || '').trim(),
+                    equipoTag: String(equipoTag || '').trim().toUpperCase(),
+                    fuente
+                });
+            });
+            actualizarBadgeJugadoresBD();
+        }
+
+        async function fetchPresencialRegisteredTeams() {
+            const indexarEquiposPresencial = (lista) => {
+                if (!Array.isArray(lista)) return;
+                lista.forEach(item => {
+                    const name = String(item?.equipo?.nombre || item?.nombre || '').trim();
+                    const key = name.toLowerCase();
+                    if (!key) return;
+                    const cleanTag = String(item?.equipo?.tag || item?.tag || name.substring(0, 3)).trim().toUpperCase();
+                    const logo = String(item?.equipo?.logo || item?.logo || '').trim();
+                    const sedeDepartamento = String(item?.sedeDepartamento || '').trim();
+                    const titulares = Array.isArray(item?.titulares) ? item.titulares : [];
+                    const suplentes = Array.isArray(item?.suplentes) ? item.suplentes : [];
+                    const teamObj = { name, tag: cleanTag, logo, sedeDepartamento, titulares, fuente: 'Presencial' };
+                    presencialTeamsMap[key] = teamObj;
+                    presencialTeamsMap[normalizarTextoParaMatch(name)] = teamObj;
+                    if (cleanTag) presencialTeamsMap[cleanTag.toLowerCase()] = teamObj;
+                    scouting3TeamsMap[key] = teamObj;
+                    scouting3TeamsMap[normalizarTextoParaMatch(name)] = teamObj;
+                    scouting3TeamsMap[stemPalabras(name)] = teamObj;
+                    if (cleanTag) scouting3TagsMap[cleanTag.toLowerCase()] = teamObj;
+                    indexarJugadoresDeEquipo([...titulares, ...suplentes], name, cleanTag, 'Presencial');
+                });
+            };
+
+            try {
+                const cached = localStorage.getItem('lbl_torneo_lan_public_equipos_v1');
+                if (cached) indexarEquiposPresencial(JSON.parse(cached));
+            } catch (_) {}
+
+            try {
+                const snap = await getDoc(doc(db, "torneos_activos", "torneo_lan_amq_smok_public"));
+                if (snap.exists() && Array.isArray(snap.data()?.equiposAceptados)) {
+                    indexarEquiposPresencial(snap.data().equiposAceptados);
+                }
+            } catch (err) {
+                console.warn("[Torneo Presencial Teams] Aviso al consultar equipos:", err);
+            }
+        }
+
+        async function fetchLigaLBLRegisteredTeams(torneo = null) {
+            const torneoKeys = torneo ? [
+                String(torneo.id || '').toLowerCase(),
+                String(torneo.slug || '').toLowerCase(),
+                String(torneo.nombre || '').toLowerCase()
+            ].filter(Boolean) : [];
+
+            const indexarEquiposLiga = (lista) => {
+                if (!Array.isArray(lista)) return;
+                lista.forEach(eq => {
+                    const eqObj = eq?.equipo && typeof eq.equipo === 'object' ? eq.equipo : {};
+                    const name = String(eqObj.nombre || eq?.nombreEquipo || eq?.nombre || '').trim();
+                    const key = name.toLowerCase();
+                    if (!key) return;
+                    const cleanTag = String(eqObj.tag || eq?.tag || name.substring(0, 3)).trim().toUpperCase();
+                    const logo = String(eqObj.logo || eq?.logo || '').trim();
+                    const titulares = [];
+                    if (eq?.roster && typeof eq.roster === 'object') {
+                        ['TOP', 'JG', 'MID', 'ADC', 'SUPP'].forEach(rol => {
+                            if (eq.roster[rol]) titulares.push({ ...eq.roster[rol], rolPrincipal: rol });
+                        });
+                    } else if (Array.isArray(eq?.jugadores)) {
+                        eq.jugadores.forEach(j => titulares.push(j));
+                    }
+                    const suplentes = Array.isArray(eq?.suplentes) ? eq.suplentes : [];
+                    if (!scouting3TeamsMap[key]) {
+                        const teamObj = { name, tag: cleanTag, logo, titulares, fuente: 'Liga LBL' };
+                        scouting3TeamsMap[key] = teamObj;
+                        scouting3TeamsMap[normalizarTextoParaMatch(name)] = teamObj;
+                        scouting3TeamsMap[stemPalabras(name)] = teamObj;
+                        if (cleanTag && !scouting3TagsMap[cleanTag.toLowerCase()]) scouting3TagsMap[cleanTag.toLowerCase()] = teamObj;
+                    }
+                    indexarJugadoresDeEquipo([...titulares, ...suplentes], name, cleanTag, 'Liga LBL');
+                });
+            };
+
+            try {
+                const snap = await getDocs(collection(db, "inscripciones_pendientes"));
+                const docsLiga = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    if (String(data?.estado || '').toLowerCase() === 'rechazado') return;
+                    if (torneoKeys.length > 0) {
+                        const docTag = `${data?.torneoId || ''} ${data?.torneoSlug || ''} ${data?.torneo || ''} ${data?.tier || ''}`.trim().toLowerCase();
+                        if (docTag && !torneoKeys.some(k => docTag.includes(k) || k.includes(docTag))) return;
+                    }
+                    docsLiga.push(data);
+                });
+                if (docsLiga.length > 0) {
+                    indexarEquiposLiga(docsLiga);
+                    return;
+                }
+            } catch (err) {
+                console.warn("[Liga LBL Teams] Aviso al consultar BD de jugadores:", err);
+            }
+
+            try {
+                const cached = localStorage.getItem('lbl_equipos_aceptados_cache');
+                if (cached) indexarEquiposLiga(JSON.parse(cached));
+            } catch (_) {}
+        }
+
         function processScoutingTeams(equipos) {
             equipos.forEach(eq => {
                 const name = (eq.nombre || eq.name || '').trim();
@@ -1456,43 +1668,180 @@
                 if (key.includes('laguno')) scouting3TeamsMap[key.replace('laguno', 'lugano')] = scouting3TeamsMap[key];
                 if (key.includes('wilcard')) scouting3TeamsMap[key.replace('wilcard', 'wildcard')] = scouting3TeamsMap[key];
                 if (cleanTag) scouting3TagsMap[cleanTag.toLowerCase()] = scouting3TeamsMap[key];
-                if (false) {
-                };
+                indexarJugadoresDeEquipo([...(eq.titulares || []), ...(eq.suplentes || [])], name, cleanTag, 'Scouting 3');
             });
         }
 
-        // 2. Detectar Torneo TS3LBL desde el Gestor de Torneos (Firestore torneos_registrados)
-        async function detectActiveTournamentFromGestor() {
+        // 2. Detectar Torneos desde el Gestor de Torneos (Firestore torneos_registrados)
+        let availableTournaments = [];
+
+        function esTorneoLaPazVsCocha(t) {
+            if (!t) return false;
+            const txt = `${t.id || ''} ${t.slug || ''} ${t.nombre || ''}`.toLowerCase();
+            return txt.includes('lpxcbba') || txt.includes('la paz') || txt.includes('cocha') || txt.includes('amq') || txt.includes('smok');
+        }
+
+        function esTorneoEnCurso(t) {
+            if (!t) return false;
+            const status = String(t.estado || t.status || '').trim().toLowerCase();
+            if (status) {
+                const blocked = ['finalizado', 'finished', 'completed', 'completado', 'archivado', 'archived', 'cancelado', 'cancelled', 'cerrado', 'closed', 'borrador', 'draft'];
+                if (blocked.some(b => status.includes(b))) return false;
+                const active = ['curso', 'activo', 'active', 'live', 'vivo', 'progreso', 'inscrip', 'open', 'abierto', 'programado', 'proximo', 'próximo', 'upcoming'];
+                if (active.some(a => status.includes(a))) return true;
+            }
+            if (t.activo === false || t.isActive === false || t.finalizado === true || t.archived === true) return false;
+            return t.matchesCount > 0 || esTorneoLaPazVsCocha(t);
+        }
+
+        function aplicarEstiloVisualControl(theme, persist = false) {
+            const nextTheme = theme === 'lpxcbba' ? 'lpxcbba' : 'sc3';
+            state.tournamentTheme = nextTheme;
+
+            const hSub = document.getElementById('control-header-subtitle');
+            const pill = document.getElementById('theme-active-pill');
+            const btnSc3 = document.getElementById('btn-theme-sc3');
+            const btnLp = document.getElementById('btn-theme-lpxcbba');
+            const wrapBg = document.getElementById('wrap-theme-backdrop');
+            const chkBg = document.getElementById('chk-theme-backdrop');
+
+            if (nextTheme === 'lpxcbba') {
+                if (hSub) hSub.innerHTML = 'Control Multi-Torneo & Base LBL • Tema activo: <span class="text-rose-400 font-bold">La Paz (AMQ)</span> vs <span class="text-emerald-400 font-bold">Cocha (SMOK)</span>';
+                if (pill) {
+                    pill.textContent = 'La Paz vs Cocha';
+                    pill.className = 'px-2 py-0.5 text-[10px] font-black uppercase rounded bg-gradient-to-r from-rose-600/25 to-emerald-600/25 text-emerald-300 border border-emerald-500/40';
+                }
+                if (btnLp) btnLp.className = 'px-3 py-2 rounded-lg border border-emerald-500 bg-gradient-to-r from-rose-600/25 to-emerald-600/25 text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all';
+                if (btnSc3) btnSc3.className = 'px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all';
+                if (wrapBg) wrapBg.classList.remove('hidden');
+            } else {
+                if (hSub) hSub.innerHTML = 'Control Multi-Torneo & Base de Jugadores LBL • Tema activo: <span class="text-blue-400 font-bold">LBL Estándar</span>';
+                if (pill) {
+                    pill.textContent = 'Estándar LBL';
+                    pill.className = 'px-2 py-0.5 text-[10px] font-black uppercase rounded bg-blue-600/20 text-blue-300 border border-blue-500/40';
+                }
+                if (btnSc3) btnSc3.className = 'px-3 py-2 rounded-lg border border-blue-500 bg-blue-600/20 text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all';
+                if (btnLp) btnLp.className = 'px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-black uppercase tracking-wide cursor-pointer transition-all';
+                if (wrapBg) wrapBg.classList.add('hidden');
+            }
+
+            if (chkBg) chkBg.checked = Boolean(state.showThemeBackdrop);
+            if (persist) saveChanges(true);
+        }
+
+        async function sincronizarBaseDatosTorneoActivo(t) {
+            limpiarDirectorioTorneo();
+            if (!t) return;
+
+            const txt = `${t.id || ''} ${t.slug || ''} ${t.nombre || ''}`.toLowerCase();
+            const torneoTag = String(t.slug || t.id || t.nombre || 'Torneo').trim();
+
+            indexarEquiposDeTorneoDoc(t, torneoTag);
+
+            if (esTorneoLaPazVsCocha(t)) {
+                await fetchPresencialRegisteredTeams();
+            } else if (txt.includes('ts3') || txt.includes('scouting 3') || txt.includes('scouting3') || txt.includes('legion')) {
+                await fetchScouting3RegisteredTeams();
+            } else {
+                await fetchLigaLBLRegisteredTeams(t);
+            }
+
+            actualizarBadgeJugadoresBD(esTorneoLaPazVsCocha(t) ? 'LP vs Cbba' : torneoTag);
+            populateSpotlightDropdown();
+
+            const searchInp = document.getElementById('input-search-player-db');
+            if (searchInp && searchInp.value.trim().length >= 2) {
+                searchInp.dispatchEvent(new Event('input'));
+            } else {
+                const resBox = document.getElementById('player-db-results');
+                if (resBox) {
+                    resBox.innerHTML = '';
+                    resBox.classList.add('hidden');
+                }
+            }
+        }
+
+        async function detectActiveTournamentFromGestor(preferredSlug = null) {
             document.getElementById('detected-matches-count').textContent = "Consultando Gestor de Torneos...";
 
-            tournamentData = null;
+            const allTournaments = [];
+            const seenKeys = new Set();
+            const registerTournament = (obj) => {
+                if (!obj) return;
+                const key = String(obj.slug || obj.id || '').trim();
+                if (!key || seenKeys.has(key.toLowerCase())) return;
+                seenKeys.add(key.toLowerCase());
+                allTournaments.push(obj);
+            };
 
             // Intento A: Leer de Firestore torneos_registrados
             try {
                 const snap = await getDocs(collection(db, 'torneos_registrados'));
                 snap.forEach(docSnap => {
-                    const data = docSnap.data();
-                    const slug = String(data.slug || data.id || '').toUpperCase();
-                    const name = String(data.nombre || '').toLowerCase();
-                    const estado = String(data.estado || '').toLowerCase();
-                    if (data.activo === true || estado === 'en_curso' || estado === 'en_vivo' || estado === 'activo') {
-                        tournamentData = { ...data, id: docSnap.id };
-                    } else if (!tournamentData && (slug === 'TS3LBL' || data.challongeId === '18498275' || name.includes('scouting 3') || docSnap.id === 'scouting3')) {
-                        tournamentData = { ...data, id: docSnap.id };
-                    }
+                    registerTournament({ ...docSnap.data(), id: docSnap.id });
                 });
             } catch(e) {}
 
             // Intento B: Leer de localStorage del Gestor de Torneos (lbl_torneos_registrados_cache)
+            try {
+                const localList = localStorage.getItem('lbl_torneos_registrados_cache');
+                if (localList) {
+                    const parsed = JSON.parse(localList);
+                    if (Array.isArray(parsed)) parsed.forEach(t => registerTournament(t));
+                }
+            } catch(e) {}
+
+            // Filtrar SOLO torneos en curso (excluye finalizados/históricos innecesarios)
+            const enCurso = allTournaments.filter(esTorneoEnCurso);
+            availableTournaments = enCurso.length > 0
+                ? enCurso
+                : (allTournaments.length > 0 ? [allTournaments[0]] : []);
+
+            // Seleccionar torneo activo (preferido > LPxCbba en curso > activo === true > TS3LBL)
+            const targetKey = (preferredSlug || state.activeTournamentSlug || '').toLowerCase();
+            tournamentData = null;
+            if (targetKey) {
+                tournamentData = availableTournaments.find(t =>
+                    String(t.slug || '').toLowerCase() === targetKey ||
+                    String(t.id || '').toLowerCase() === targetKey
+                ) || null;
+            }
             if (!tournamentData) {
-                try {
-                    const localList = localStorage.getItem('lbl_torneos_registrados_cache');
-                    if (localList) {
-                        const parsed = JSON.parse(localList);
-                        const found = parsed.find(t => String(t.slug || t.id).toUpperCase() === 'TS3LBL' || String(t.challongeId) === '18498275');
-                        if (found) tournamentData = found;
-                    }
-                } catch(e) {}
+                tournamentData =
+                    availableTournaments.find(t => esTorneoLaPazVsCocha(t) && (t.activo === true || ['en_curso', 'en_vivo', 'activo'].includes(String(t.estado || '').toLowerCase()))) ||
+                    availableTournaments.find(t => t.activo === true || ['en_curso', 'en_vivo', 'activo'].includes(String(t.estado || '').toLowerCase())) ||
+                    availableTournaments.find(t => esTorneoLaPazVsCocha(t)) ||
+                    availableTournaments.find(t => String(t.slug || t.id || '').toUpperCase() === 'TS3LBL' || String(t.challongeId) === '18498275') ||
+                    availableTournaments[0] ||
+                    null;
+            }
+
+            const selEl = document.getElementById('select-cronograma-tournament');
+            if (selEl && availableTournaments.length > 0) {
+                selEl.innerHTML = availableTournaments.map(t => {
+                    const val = t.slug || t.id;
+                    const label = esTorneoLaPazVsCocha(t)
+                        ? `La Paz vs Cocha (${val})`
+                        : `${t.nombre || val} (${val})`;
+                    const isSel = tournamentData && (String(tournamentData.slug || tournamentData.id) === String(val));
+                    return `<option value="${val}" ${isSel ? 'selected' : ''}>${label}</option>`;
+                }).join('');
+            }
+
+            if (tournamentData) {
+                state.activeTournamentSlug = tournamentData.slug || tournamentData.id || '';
+                await sincronizarBaseDatosTorneoActivo(tournamentData);
+                const linkEl = document.getElementById('cronograma-gestor-link');
+                if (linkEl && state.activeTournamentSlug) {
+                    linkEl.href = `https://lbl-esports.web.app/torneos/${encodeURIComponent(state.activeTournamentSlug)}/cronograma`;
+                    linkEl.textContent = `/torneos/${state.activeTournamentSlug}/cronograma`;
+                }
+                const tTitle = document.getElementById('cronograma-tournament-title');
+                if (tTitle) {
+                    tTitle.textContent = esTorneoLaPazVsCocha(tournamentData)
+                        ? 'Cronograma Oficial (La Paz vs Cochabamba • AMQ vs SMOK)'
+                        : `Cronograma Oficial (${tournamentData.nombre || 'TS3LBL'})`;
+                }
             }
 
             // Sincronizar asignaciones persistidas desde Firestore
@@ -1941,10 +2290,10 @@
             const btnLive = document.getElementById('filter-live');
             const btnTodos = document.getElementById('filter-todos');
 
-            if (btnHoy) btnHoy.className = currentFilter === 'hoy' ? "px-3 py-1 rounded bg-red-600 text-white font-bold flex items-center gap-1.5" : "px-3 py-1 rounded text-zinc-400 hover:text-white flex items-center gap-1.5";
-            if (btnProx) btnProx.className = currentFilter === 'proximos' ? "px-3 py-1 rounded bg-red-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
-            if (btnLive) btnLive.className = currentFilter === 'live' ? "px-3 py-1 rounded bg-red-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
-            if (btnTodos) btnTodos.className = currentFilter === 'todos' ? "px-3 py-1 rounded bg-red-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
+            if (btnHoy) btnHoy.className = currentFilter === 'hoy' ? "px-3 py-1 rounded bg-blue-600 text-white font-bold flex items-center gap-1.5" : "px-3 py-1 rounded text-zinc-400 hover:text-white flex items-center gap-1.5";
+            if (btnProx) btnProx.className = currentFilter === 'proximos' ? "px-3 py-1 rounded bg-blue-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
+            if (btnLive) btnLive.className = currentFilter === 'live' ? "px-3 py-1 rounded bg-blue-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
+            if (btnTodos) btnTodos.className = currentFilter === 'todos' ? "px-3 py-1 rounded bg-blue-600 text-white font-bold" : "px-3 py-1 rounded text-zinc-400 hover:text-white";
         }
 
         // Botón Cargar Seleccionadas al Overlay de OBS (Rotación automática si son más de 4)
@@ -1997,12 +2346,12 @@
             if (btnLoad) {
                 const origHtml = btnLoad.innerHTML;
                 btnLoad.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> ¡CARGADAS EN TU OBS!';
-                btnLoad.classList.remove('bg-red-600', 'hover:bg-red-700');
+                btnLoad.classList.remove('bg-blue-600', 'hover:bg-blue-500');
                 btnLoad.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
                 setTimeout(() => {
                     btnLoad.innerHTML = origHtml;
                     btnLoad.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
-                    btnLoad.classList.add('bg-red-600', 'hover:bg-red-700');
+                    btnLoad.classList.add('bg-blue-600', 'hover:bg-blue-500');
                 }, 3000);
             } /*
             autoDetectUpcomingRoster();
@@ -2014,10 +2363,40 @@
         */ }); 
         document.getElementById('btn-sync-cronograma').addEventListener('click', async () => {
             const btn = document.getElementById('btn-sync-cronograma');
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-red-400"></i> Sincronizando...';
-            await fetchScouting3RegisteredTeams();
-            await detectActiveTournamentFromGestor();
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-red-400"></i> Revalidar';
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-sky-400"></i> Sincronizando...';
+            await detectActiveTournamentFromGestor(state.activeTournamentSlug);
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-sky-400"></i> Revalidar';
+        });
+
+        document.getElementById('select-cronograma-tournament')?.addEventListener('change', async (e) => {
+            const slug = e.target.value;
+            state.activeTournamentSlug = slug;
+            await detectActiveTournamentFromGestor(slug);
+            if (esTorneoLaPazVsCocha(tournamentData || { slug })) {
+                aplicarEstiloVisualControl('lpxcbba', false);
+                const subInp = document.getElementById('input-stage-subtitle');
+                if (subInp && subInp.value.includes('SCOUTING 3')) {
+                    subInp.value = 'LA PAZ (AMQ) VS COCHABAMBA (SMOK) • DOS CIUDADES';
+                }
+            } else {
+                aplicarEstiloVisualControl('sc3', false);
+                const subInp = document.getElementById('input-stage-subtitle');
+                if (subInp && subInp.value.includes('AMQ')) {
+                    subInp.value = 'COPA LEGION • TORNEO SCOUTING 3';
+                }
+            }
+            saveChanges(true);
+        });
+
+        document.getElementById('btn-theme-sc3')?.addEventListener('click', () => {
+            aplicarEstiloVisualControl('sc3', true);
+        });
+        document.getElementById('btn-theme-lpxcbba')?.addEventListener('click', () => {
+            aplicarEstiloVisualControl('lpxcbba', true);
+        });
+        document.getElementById('chk-theme-backdrop')?.addEventListener('change', (e) => {
+            state.showThemeBackdrop = Boolean(e.target.checked);
+            saveChanges(true);
         });
         if (false) (() => {
             detectActiveTournamentFromGestor();
@@ -2283,15 +2662,15 @@
             const mediaBadge = document.getElementById('media-active-channel-badge');
 
             if (channelName === 'darkcito') {
-                btnDark.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-red-600 text-white transition-all shadow-md cursor-pointer";
+                btnDark.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-blue-600 text-white transition-all shadow-md cursor-pointer";
                 btnLbl.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider text-zinc-400 hover:text-white transition-all cursor-pointer";
                 if (activeChannelLabel) activeChannelLabel.textContent = "@DARKCITO";
                 if (mediaBadge) {
                     mediaBadge.textContent = "@DARKCITO";
-                    mediaBadge.className = "px-2 py-0.5 text-[10px] font-black rounded bg-red-600/20 text-red-400 border border-red-500/40 uppercase tracking-wider";
+                    mediaBadge.className = "px-2 py-0.5 text-[10px] font-black rounded bg-blue-600/20 text-sky-300 border border-blue-500/40 uppercase tracking-wider";
                 }
             } else {
-                btnLbl.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-red-600 text-white transition-all shadow-md cursor-pointer";
+                btnLbl.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider bg-blue-600 text-white transition-all shadow-md cursor-pointer";
                 btnDark.className = "px-3 py-1 rounded text-xs font-black uppercase tracking-wider text-zinc-400 hover:text-white transition-all cursor-pointer";
                 if (activeChannelLabel) activeChannelLabel.textContent = "LBL ESPORTS";
                 if (mediaBadge) {
@@ -2874,6 +3253,16 @@
 
         function applyChannelData(data) {
             if (!data) return;
+            if (data.tournamentTheme) {
+                state.tournamentTheme = data.tournamentTheme;
+            }
+            if (typeof data.showThemeBackdrop === 'boolean') {
+                state.showThemeBackdrop = data.showThemeBackdrop;
+            }
+            if (data.activeTournamentSlug) {
+                state.activeTournamentSlug = data.activeTournamentSlug;
+            }
+            aplicarEstiloVisualControl(state.tournamentTheme || 'sc3', false);
             if (data.stageTitle) document.getElementById('input-stage-title').value = data.stageTitle;
             if (data.subTitle) document.getElementById('input-stage-subtitle').value = data.subTitle;
             
@@ -2959,25 +3348,94 @@
             };
         }
 
+        // Buscador rápido conectado a la BD Unificada de Jugadores LBL (Presencial + Liga + Scouting 3)
+        document.getElementById('input-search-player-db')?.addEventListener('input', (e) => {
+            const q = (e.target.value || '').trim().toLowerCase();
+            const resBox = document.getElementById('player-db-results');
+            if (!resBox) return;
+            if (q.length < 2) {
+                resBox.innerHTML = '';
+                resBox.classList.add('hidden');
+                return;
+            }
+            const matches = lblPlayersDirectory.filter(p =>
+                p.nickLimpio.toLowerCase().includes(q) ||
+                p.riotId.toLowerCase().includes(q) ||
+                p.nombre.toLowerCase().includes(q) ||
+                p.equipoNombre.toLowerCase().includes(q) ||
+                p.equipoTag.toLowerCase().includes(q)
+            ).slice(0, 8);
+
+            if (matches.length === 0) {
+                resBox.innerHTML = `<div class="px-3 py-2 rounded-lg bg-[#03050a] border border-slate-800 text-[11px] text-zinc-500">Sin jugadores en BD para "${e.target.value.trim()}".</div>`;
+                resBox.classList.remove('hidden');
+                return;
+            }
+
+            resBox.classList.remove('hidden');
+            resBox.innerHTML = matches.map((p, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#03050a] border border-slate-800 hover:border-blue-500/40 text-xs">
+                    <div class="min-w-0">
+                        <span class="font-black text-white">${p.nickLimpio}</span>
+                        <span class="text-[10px] text-sky-400 font-bold ml-1">[${p.equipoTag || p.equipoNombre || 'LBL'}]</span>
+                        <span class="text-[10px] text-zinc-500 ml-1">${p.rol || '--'} • ${p.fuente}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        ${['TOP', 'JGL', 'MID', 'BOT', 'SUP'].map((rLabel, slotIdx) => `
+                            <button type="button" data-player-nick="${p.nickLimpio.replace(/"/g, '&quot;')}" data-slot-idx="${slotIdx}" class="btn-assign-db-player px-1.5 py-0.5 rounded bg-slate-900 hover:bg-blue-600 text-zinc-300 hover:text-white border border-slate-700 text-[9px] font-black cursor-pointer transition-colors">${rLabel}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            resBox.querySelectorAll('.btn-assign-db-player').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const nick = btn.getAttribute('data-player-nick');
+                    const slotIdx = Number(btn.getAttribute('data-slot-idx'));
+                    const inp = document.getElementById(`spot-p-${slotIdx}`);
+                    if (inp && nick) {
+                        inp.value = nick;
+                        markUnsavedChanges(true);
+                        saveChanges(true);
+                    }
+                });
+            });
+        });
+
         function limpiarRiotNick(raw) {
             if (!raw || typeof raw !== 'string') return '';
             return raw.split('#')[0].trim();
         }
 
+        function extraerRoster5v5DeTitulares(titulares) {
+            if (!Array.isArray(titulares) || titulares.length === 0) return null;
+            const matchRol = (t, keys) => keys.includes(String(t?.rolPrincipal || t?.posicion || t?.rol || '').toUpperCase().trim());
+            const pickNick = (t, fallback) => {
+                const raw = t?.riotIdTorneo || t?.riotIdLas || t?.riotIdMain || t?.nombre || '';
+                const clean = limpiarRiotNick(raw).toUpperCase();
+                return clean || fallback;
+            };
+            const slots = [
+                { keys: ['TOP'], idx: 0, fb: 'TOP' },
+                { keys: ['JG', 'JUNGLE', 'JGL'], idx: 1, fb: 'JGL' },
+                { keys: ['MID'], idx: 2, fb: 'MID' },
+                { keys: ['ADC', 'BOT'], idx: 3, fb: 'BOT' },
+                { keys: ['SUPP', 'SUPPORT', 'SUP'], idx: 4, fb: 'SUP' }
+            ];
+            return slots.map(s => {
+                const found = titulares.find(t => matchRol(t, s.keys)) || titulares[s.idx];
+                return pickNick(found, s.fb);
+            });
+        }
+
         function autoFillSpotlight(teamName) {
             const s3 = resolveScouting3Team(teamName);
-            if (s3 && Array.isArray(s3.titulares) && s3.titulares.length > 0) {
-                const top = s3.titulares.find(t => String(t.posicion).toUpperCase() === 'TOP');
-                const jg = s3.titulares.find(t => String(t.posicion).toUpperCase() === 'JG' || String(t.posicion).toUpperCase() === 'JUNGLE');
-                const mid = s3.titulares.find(t => String(t.posicion).toUpperCase() === 'MID');
-                const adc = s3.titulares.find(t => String(t.posicion).toUpperCase() === 'ADC' || String(t.posicion).toUpperCase() === 'BOT');
-                const sup = s3.titulares.find(t => String(t.posicion).toUpperCase() === 'SUPP' || String(t.posicion).toUpperCase() === 'SUPPORT');
-
-                document.getElementById('spot-p-0').value = limpiarRiotNick(top?.riotIdLas || top?.riotIdMain || top?.nombre || 'Top').toUpperCase();
-                document.getElementById('spot-p-1').value = limpiarRiotNick(jg?.riotIdLas || jg?.riotIdMain || jg?.nombre || 'Jgl').toUpperCase();
-                document.getElementById('spot-p-2').value = limpiarRiotNick(mid?.riotIdLas || mid?.riotIdMain || mid?.nombre || 'Mid').toUpperCase();
-                document.getElementById('spot-p-3').value = limpiarRiotNick(adc?.riotIdLas || adc?.riotIdMain || adc?.nombre || 'Bot').toUpperCase();
-                document.getElementById('spot-p-4').value = limpiarRiotNick(sup?.riotIdLas || sup?.riotIdMain || sup?.nombre || 'Sup').toUpperCase();
+            const roster5 = extraerRoster5v5DeTitulares(s3?.titulares);
+            if (roster5) {
+                roster5.forEach((nick, i) => {
+                    const inp = document.getElementById(`spot-p-${i}`);
+                    if (inp) inp.value = nick;
+                });
 
                 document.getElementById('roster-detect-badge').textContent = `✓ ${s3.tag || teamName} (NICKS LIMPIOS)`;
                 document.getElementById('roster-detect-badge').className = "px-2.5 py-0.5 text-[10px] font-bold bg-red-950 text-red-400 rounded border border-red-500/40";
@@ -3313,9 +3771,14 @@
 
             const payload = {
                 channelId: currentChannel,
+                tournamentTheme: state.tournamentTheme || 'sc3',
+                showThemeBackdrop: Boolean(state.showThemeBackdrop),
+                activeTournamentSlug: state.activeTournamentSlug || '',
                 stageTitle: state.stageTitle,
                 subTitle: state.subTitle,
-                headerLogo: "/assets/Logos Sponsor/logo_copa_Legion.png",
+                headerLogo: state.tournamentTheme === 'lpxcbba'
+                    ? "/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png"
+                    : "/assets/Logos Sponsor/logo_copa_Legion.png",
                 timerSeconds: state.timerSeconds,
                 timerRunning: state.timerRunning,
                 timerVisible: state.timerVisible !== false,
@@ -3756,9 +4219,8 @@
                 if (cachedLib) applyMediaLibraryUpdate(JSON.parse(cachedLib));
             } catch(e) {}
 
-            await fetchScouting3RegisteredTeams();
-            await detectActiveTournamentFromGestor();
             await loadActiveChannelData(currentChannel);
+            await detectActiveTournamentFromGestor(state.activeTournamentSlug);
 
             // 1. Escuchar Biblioteca Compartida de Medios en Firestore (sincronización automática Darkcito <-> LBL)
             try {

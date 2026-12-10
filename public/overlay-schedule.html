@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Copa Legion x Scouting 3 | Broadcast Overlay OBS</title>
+    <title>LBL Esports | Broadcast Overlay OBS</title>
     
     <!-- Fuentes limpias y nítidas de alta legibilidad -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
     <!-- Tailwind Compilado de LBL -->
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
-    <link rel="stylesheet" href="/dist/output.css?v=292">
+    <link rel="stylesheet" href="/dist/output.css?v=314">
 
     <style>
         @font-face {
@@ -203,22 +203,80 @@
             will-change: opacity, transform;
             transform: translateZ(0);
         }
+
+        /* ===================================================================== */
+        /* TEMA VISUAL DUAL: LA PAZ (AMQ ROJO) vs COCHABAMBA (SMOK VERDE)        */
+        /* ===================================================================== */
+        body[data-overlay-theme="lpxcbba"] .panel-header {
+            background: linear-gradient(90deg, rgba(36, 6, 14, 0.95) 0%, rgba(10, 10, 14, 0.96) 50%, rgba(5, 30, 22, 0.95) 100%);
+            border-color: rgba(255, 255, 255, 0.14);
+            border-bottom: 2px solid transparent;
+            position: relative;
+        }
+        body[data-overlay-theme="lpxcbba"] .panel-header::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #e11d48 0%, #fb7185 35%, rgba(255, 255, 255, 0.6) 50%, #34d399 65%, #10b981 100%);
+            pointer-events: none;
+        }
+        body[data-overlay-theme="lpxcbba"] .panel-unified {
+            background: linear-gradient(135deg, rgba(22, 8, 12, 0.95) 0%, rgba(10, 10, 14, 0.96) 50%, rgba(7, 24, 17, 0.95) 100%);
+            border-top: 2px solid transparent;
+            position: relative;
+        }
+        body[data-overlay-theme="lpxcbba"] .panel-unified::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #e11d48 0%, #fb7185 35%, rgba(255, 255, 255, 0.55) 50%, #34d399 65%, #10b981 100%);
+            z-index: 25;
+            pointer-events: none;
+        }
+        body[data-overlay-theme="lpxcbba"] .ribbon-red {
+            background: linear-gradient(90deg, #4c0519 0%, #e11d48 32%, #0f172a 50%, #10b981 68%, #022c22 100%);
+            border-left: 2px solid #fb7185;
+            border-right: 2px solid #34d399;
+        }
+        body[data-overlay-theme="lpxcbba"] .match-card-slot {
+            background: linear-gradient(90deg, rgba(26, 10, 16, 0.92) 0%, rgba(14, 16, 24, 0.96) 50%, rgba(8, 26, 20, 0.92) 100%);
+            border-left: 3px solid #e11d48;
+            border-right: 3px solid #10b981;
+        }
+        body[data-overlay-theme="lpxcbba"] #jornada-accent-dot {
+            background: linear-gradient(135deg, #e11d48 0%, #10b981 100%);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+        }
+        body[data-overlay-theme="lpxcbba"] #jornada-date {
+            color: #34d399;
+        }
     </style>
 </head>
 <body>
 
     <!-- LIENZO PRINCIPAL EXACTO 1920x1080 -->
     <div id="stage-canvas" class="p-9 flex flex-col justify-between">
+        <!-- FONDO ESCENARIO OPCIONAL LA PAZ vs COCHABAMBA (SOLO SI ESTÁ ACTIVO) -->
+        <div id="lpxcbba-stage-backdrop" class="absolute inset-0 z-0 opacity-0 pointer-events-none transition-opacity duration-500 overflow-hidden">
+            <img src="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" alt="La Paz vs Cochabamba" class="w-full h-full object-cover object-center">
+            <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/80"></div>
+        </div>
 
         <!-- ====================================================================
-             1. HEADER SUPERIOR (Logo Copa Legion x Scouting 3 Alternante + Timer)
+             1. HEADER SUPERIOR (Logo Torneo Alternante + Timer)
              ==================================================================== -->
-        <header class="w-full flex flex-col">
+        <header class="w-full flex flex-col relative z-10">
             <div class="w-full h-[115px] panel-header rounded-2xl px-10 flex items-center justify-between gap-6 relative overflow-hidden">
                 
-                <!-- IZQUIERDA: Logos Oficiales Copa Legion y Scouting 3 (Alternan cada 10s con fade) -->
+                <!-- IZQUIERDA: Logos Oficiales del Torneo -->
                 <div class="flex items-center gap-8 z-10 shrink-0">
-                    <div class="relative h-20 w-[210px] flex items-center justify-center shrink-0">
+                    <div id="header-logo-cycle-sc3" class="relative h-20 w-[210px] flex items-center justify-center shrink-0">
                         <img id="header-logo-legion" 
                              src="/assets/Logos Sponsor/logo_copa_Legion.png" 
                              alt="Copa Legion" 
@@ -229,6 +287,11 @@
                              alt="Torneo Scouting 3" 
                              decoding="async"
                              class="header-cycle-logo absolute max-h-20 max-w-[200px] object-contain p-1">
+                    </div>
+                    <div id="header-logo-lpxcbba" class="hidden h-20 w-[215px] items-center justify-center gap-2.5 shrink-0">
+                        <img src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" alt="Aquí Me Quedo La Paz" class="max-h-16 max-w-[78px] object-contain drop-shadow-[0_0_16px_rgba(225,29,72,0.8)]">
+                        <span class="font-worlds font-black italic text-2xl text-white tracking-wider drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">VS</span>
+                        <img src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png" alt="SMOK Cochabamba" class="max-h-16 max-w-[78px] object-contain drop-shadow-[0_0_16px_rgba(16,185,129,0.8)]">
                     </div>
                     
                     <div id="header-timer-divider" class="h-12 w-[1px] bg-white/20 mx-1"></div>
@@ -262,14 +325,19 @@
                              src="/assets/Logos Sponsor/AQMlogo.png"
                              alt="AMQ Bolivia"
                              decoding="async"
-                             class="header-sponsor-slide absolute max-h-20 max-w-[200px] object-contain drop-shadow-[0_0_16px_rgba(6,182,212,0.7)]">
+                             class="header-sponsor-slide absolute max-h-20 max-w-[200px] object-contain drop-shadow-[0_0_16px_rgba(225,29,72,0.75)]">
+                        <img data-sponsor="smok"
+                             src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png"
+                             alt="SMOK LAN CENTER"
+                             decoding="async"
+                             class="header-sponsor-slide absolute max-h-20 max-w-[200px] object-contain drop-shadow-[0_0_16px_rgba(16,185,129,0.75)]">
                     </div>
                     <div class="h-12 w-[1px] bg-white/10 shrink-0"></div>
                 </div>
 
                 <!-- DERECHA: Título de Fase / Torneo -->
                 <div class="z-10 flex flex-col items-end shrink-0">
-                    <span class="text-sm font-black text-red-500 tracking-[0.3em] uppercase font-rajdhani">
+                    <span id="header-tournament-eyebrow" class="text-sm font-black text-red-500 tracking-[0.3em] uppercase font-rajdhani">
                         COPA LEGION • TORNEO SCOUTING 3
                     </span>
                     <h1 id="stage-title" class="font-worlds font-black text-[74px] leading-none tracking-wider uppercase text-white mt-0.5">
@@ -289,7 +357,7 @@
         <!-- ====================================================================
              2. CUERPO PRINCIPAL (Columna Partidas + Bloque Flyer Sponsors & Roster)
              ==================================================================== -->
-        <main class="w-full flex-1 flex gap-7 mt-6 min-h-0">
+        <main class="w-full flex-1 flex gap-7 mt-6 min-h-0 relative z-10">
 
             <!-- COLUMNA IZQUIERDA: LISTA DE ENFRENTAMIENTOS (45% ancho - Estilo Worlds sin "caja sobre caja") -->
             <section class="w-[45%] flex flex-col justify-between relative min-h-0">
@@ -297,7 +365,7 @@
                 <!-- Cabecera de Columna (Caja individual superior amplia, sin cajas internas) -->
                 <div class="w-full h-[72px] panel-header rounded-xl px-7 flex items-center justify-between shrink-0 shadow-xl">
                     <div class="flex items-center gap-4 min-w-0">
-                        <span class="w-3.5 h-3.5 rounded-sm bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.9)] shrink-0"></span>
+                        <span id="jornada-accent-dot" class="w-3.5 h-3.5 rounded-sm bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.9)] shrink-0"></span>
                         <span class="font-rajdhani text-2xl font-black tracking-widest text-white uppercase shrink-0">JORNADA OFICIAL</span>
                         <span class="h-6 w-[1px] bg-white/20 mx-1 shrink-0"></span>
                         <span id="jornada-date" class="font-rajdhani font-black text-2xl tracking-widest text-red-500 uppercase leading-none drop-shadow-[0_0_10px_rgba(239,68,68,0.5)] shrink-0 truncate">
@@ -366,7 +434,47 @@
 
                         <!-- 3. GALERÍA DE PARTNERS OFICIALES (FALLBACK CUANDO NO HAY MEDIA ACTIVA) -->
                         <div id="partners-gallery-container" class="w-full h-full relative rounded-xl overflow-hidden">
-                            
+
+                            <!-- SLIDE LP vs CBBA: LA PAZ (AMQ) vs COCHABAMBA (SMOK) -->
+                            <div id="partner-slide-lpxcbba" class="partner-gallery-slide rounded-xl p-6 flex flex-col justify-between relative overflow-hidden bg-black">
+                                <img src="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" alt="La Paz vs Cochabamba" class="absolute inset-0 w-full h-full object-cover opacity-55">
+                                <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/85"></div>
+                                <div class="flex items-center justify-between z-10 border-b border-white/15 pb-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-rose-500 to-emerald-500"></span>
+                                        <span class="text-sm font-black tracking-[0.2em] uppercase text-white font-rajdhani">
+                                            TORNEO PRESENCIAL • LBL ESPORTS
+                                        </span>
+                                    </div>
+                                    <span class="px-3 py-1 rounded bg-black/75 text-emerald-300 font-bold font-rajdhani text-xs tracking-widest uppercase border border-emerald-500/40">
+                                        DOS CIUDADES • UN SOLO GANADOR
+                                    </span>
+                                </div>
+
+                                <div class="my-auto z-10 flex items-center justify-between gap-8 py-4 px-4">
+                                    <div class="flex-1 flex flex-col items-center text-center gap-3">
+                                        <img src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" alt="Aquí Me Quedo La Paz" class="h-40 w-auto object-contain drop-shadow-[0_0_28px_rgba(225,29,72,0.85)]">
+                                        <span class="font-worlds font-black text-4xl text-white uppercase tracking-wider mt-1">AQUÍ ME QUEDO</span>
+                                        <span class="px-4 py-1 rounded-full bg-rose-600/30 border border-rose-500/60 text-rose-300 font-rajdhani font-black text-xs tracking-widest uppercase">SEDE LA PAZ</span>
+                                    </div>
+                                    <div class="shrink-0 flex flex-col items-center justify-center px-4">
+                                        <span class="font-worlds font-black italic text-7xl text-white tracking-wider drop-shadow-[0_8px_28px_rgba(0,0,0,0.95)] select-none">VS</span>
+                                        <span class="mt-2 px-3 py-0.5 rounded bg-black/75 border border-white/15 font-rajdhani font-bold text-[11px] tracking-[0.28em] text-zinc-300 uppercase">INTERDEPARTAMENTAL</span>
+                                    </div>
+                                    <div class="flex-1 flex flex-col items-center text-center gap-3">
+                                        <img src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png" alt="SMOK Cochabamba" class="h-40 w-auto object-contain drop-shadow-[0_0_28px_rgba(16,185,129,0.85)]">
+                                        <span class="font-worlds font-black text-4xl text-white uppercase tracking-wider mt-1">SMOK LAN CENTER</span>
+                                        <span class="px-4 py-1 rounded-full bg-emerald-600/30 border border-emerald-500/60 text-emerald-300 font-rajdhani font-black text-xs tracking-widest uppercase">SEDE COCHABAMBA</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between pt-3 border-t border-white/15 z-10 text-xs font-semibold text-zinc-300 tracking-wider">
+                                    <span class="text-rose-300 font-bold">LA PAZ • AQUÍ ME QUEDO</span>
+                                    <span class="text-white font-black tracking-widest">LA PAZ VS COCHABAMBA</span>
+                                    <span class="text-emerald-300 font-bold">COCHABAMBA • SMOK</span>
+                                </div>
+                            </div>
+
                             <!-- SLIDE 1: LEGION GAMER STORE (TIENDA DE COMPUTADORAS) -->
                             <div class="partner-gallery-slide active rounded-xl bg-gradient-to-br from-[#121216] via-[#09090b] to-[#040405] p-8 flex flex-col justify-between">
                                 <div class="flex items-center justify-between z-10 border-b border-red-950/60 pb-4">
@@ -624,7 +732,7 @@
          ==================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { initializeFirestore, doc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { initializeFirestore, doc, onSnapshot, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import {
             MEDIA_LIBRARY_COLLECTION,
             MEDIA_LIBRARY_DOC,
@@ -1106,6 +1214,77 @@
             renderMatchesPage(currentMatchPage);
         }
 
+        async function fetchPresencialRegisteredTeams() {
+            const indexar = (lista) => {
+                if (!Array.isArray(lista)) return;
+                lista.forEach(item => {
+                    const name = String(item?.equipo?.nombre || item?.nombre || '').trim();
+                    const key = name.toLowerCase();
+                    if (!key) return;
+                    const cleanTag = String(item?.equipo?.tag || item?.tag || name.substring(0, 3)).trim().toUpperCase();
+                    const logo = String(item?.equipo?.logo || item?.logo || '').trim();
+                    const titulares = Array.isArray(item?.titulares) ? item.titulares : [];
+                    const teamObj = { name, tag: cleanTag, logo, titulares };
+                    scouting3TeamsMap[key] = teamObj;
+                    if (cleanTag) scouting3TeamsMap[`tag:${cleanTag.toLowerCase()}`] = teamObj;
+                });
+            };
+            try {
+                const cached = localStorage.getItem('lbl_torneo_lan_public_equipos_v1');
+                if (cached) indexar(JSON.parse(cached));
+            } catch (_) {}
+            try {
+                const snap = await getDoc(doc(db, "torneos_activos", "torneo_lan_amq_smok_public"));
+                if (snap.exists() && Array.isArray(snap.data()?.equiposAceptados)) {
+                    indexar(snap.data().equiposAceptados);
+                }
+            } catch (err) {
+                console.warn("[Overlay Schedule] Aviso cargando equipos Presencial:", err);
+            }
+            updateSpotlightFromUpcomingMatch();
+            renderMatchesPage(currentMatchPage);
+        }
+
+        async function fetchLigaLBLRegisteredTeams() {
+            const indexar = (lista) => {
+                if (!Array.isArray(lista)) return;
+                lista.forEach(eq => {
+                    const eqObj = eq?.equipo && typeof eq.equipo === 'object' ? eq.equipo : {};
+                    const name = String(eqObj.nombre || eq?.nombreEquipo || eq?.nombre || '').trim();
+                    const key = name.toLowerCase();
+                    if (!key || scouting3TeamsMap[key]) return;
+                    const cleanTag = String(eqObj.tag || eq?.tag || name.substring(0, 3)).trim().toUpperCase();
+                    const logo = String(eqObj.logo || eq?.logo || '').trim();
+                    const titulares = [];
+                    if (eq?.roster && typeof eq.roster === 'object') {
+                        ['TOP', 'JG', 'MID', 'ADC', 'SUPP'].forEach(rol => {
+                            if (eq.roster[rol]) titulares.push({ ...eq.roster[rol], rolPrincipal: rol });
+                        });
+                    } else if (Array.isArray(eq?.jugadores)) {
+                        eq.jugadores.forEach(j => titulares.push(j));
+                    }
+                    const teamObj = { name, tag: cleanTag, logo, titulares };
+                    scouting3TeamsMap[key] = teamObj;
+                    if (cleanTag) scouting3TeamsMap[`tag:${cleanTag.toLowerCase()}`] = teamObj;
+                });
+            };
+            try {
+                const cached = localStorage.getItem('lbl_equipos_aceptados_cache');
+                if (cached) indexar(JSON.parse(cached));
+            } catch (_) {}
+            try {
+                const snap = await getDocs(collection(db, "inscripciones_pendientes"));
+                const list = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    if (String(data?.estado || '').toLowerCase() !== 'rechazado') list.push(data);
+                });
+                if (list.length > 0) indexar(list);
+            } catch (_) {}
+            updateSpotlightFromUpcomingMatch();
+            renderMatchesPage(currentMatchPage);
+        }
+
         // Formateador minimalista de horarios: HORA • DIA (ej. "17:00 • HOY", "20:30 • 31 OCT")
         function formatMinimizedTimeDisplay(raw) {
             if (!raw) return 'HORARIO TBD';
@@ -1190,6 +1369,8 @@
 
         // Partidas reales exactas del cronograma de TS3LBL (Copa Legion x Scouting 3)
         let state = {
+            tournamentTheme: "sc3",
+            showThemeBackdrop: false,
             stageTitle: "RONDA 2",
             subTitle: "COPA LEGION • TORNEO SCOUTING 3",
             headerLogo: "/assets/Logos Sponsor/logo_copa_Legion.png",
@@ -1540,24 +1721,26 @@
             const teamName = String(teamObj?.name || 'TBD').toUpperCase().trim();
             const vsName = String(vsTeamObj?.name || 'TBD').toUpperCase().trim();
 
-            const s3Data = scouting3TeamsMap[teamName.toLowerCase()] || {};
+            const s3Data = scouting3TeamsMap[teamName.toLowerCase()] || scouting3TeamsMap[`tag:${String(teamObj?.tag || '').toLowerCase()}`] || {};
             const teamTag = resolveScouting3Tag(teamName, s3Data.tag || teamObj.tag);
             const teamLogo = resolveTeamLogo(teamObj, s3Data);
 
-            // Jugadores titulares del roster de Scouting 3
+            // Jugadores titulares del roster (soporta Scouting 3 y Torneo Presencial)
             let playersList = [];
             if (Array.isArray(s3Data.titulares) && s3Data.titulares.length > 0) {
-                const top = s3Data.titulares.find(t => String(t.posicion).toUpperCase() === 'TOP');
-                const jg = s3Data.titulares.find(t => String(t.posicion).toUpperCase() === 'JG' || String(t.posicion).toUpperCase() === 'JUNGLE');
-                const mid = s3Data.titulares.find(t => String(t.posicion).toUpperCase() === 'MID');
-                const adc = s3Data.titulares.find(t => String(t.posicion).toUpperCase() === 'ADC' || String(t.posicion).toUpperCase() === 'BOT');
-                const sup = s3Data.titulares.find(t => String(t.posicion).toUpperCase() === 'SUPP' || String(t.posicion).toUpperCase() === 'SUPPORT');
+                const matchRol = (t, keys) => keys.includes(String(t?.rolPrincipal || t?.posicion || t?.rol || '').toUpperCase().trim());
+                const pickName = (t, fb) => String(t?.riotIdTorneo || t?.riotIdLas || t?.riotIdMain || t?.nombre || fb);
+                const top = s3Data.titulares.find(t => matchRol(t, ['TOP'])) || s3Data.titulares[0];
+                const jg = s3Data.titulares.find(t => matchRol(t, ['JG', 'JUNGLE', 'JGL'])) || s3Data.titulares[1];
+                const mid = s3Data.titulares.find(t => matchRol(t, ['MID'])) || s3Data.titulares[2];
+                const adc = s3Data.titulares.find(t => matchRol(t, ['ADC', 'BOT'])) || s3Data.titulares[3];
+                const sup = s3Data.titulares.find(t => matchRol(t, ['SUPP', 'SUPPORT', 'SUP'])) || s3Data.titulares[4];
                 playersList = [
-                    { name: top?.riotIdLas || top?.riotIdMain || top?.nombre || 'Top', role: 'TOP' },
-                    { name: jg?.riotIdLas || jg?.riotIdMain || jg?.nombre || 'Jgl', role: 'JUNGLE' },
-                    { name: mid?.riotIdLas || mid?.riotIdMain || mid?.nombre || 'Mid', role: 'MID' },
-                    { name: adc?.riotIdLas || adc?.riotIdMain || adc?.nombre || 'Bot', role: 'BOT' },
-                    { name: sup?.riotIdLas || sup?.riotIdMain || sup?.nombre || 'Sup', role: 'SUPPORT' }
+                    { name: pickName(top, 'Top'), role: 'TOP' },
+                    { name: pickName(jg, 'Jgl'), role: 'JUNGLE' },
+                    { name: pickName(mid, 'Mid'), role: 'MID' },
+                    { name: pickName(adc, 'Bot'), role: 'BOT' },
+                    { name: pickName(sup, 'Sup'), role: 'SUPPORT' }
                 ];
             } else if (state.spotlight && state.spotlight.players && state.spotlight.players.length > 0) {
                 playersList = state.spotlight.players;
@@ -2577,9 +2760,62 @@
         let lastSecondaryUrl = null;
         let lastStageTitle = '';
         let lastSubTitle = '';
+        let lastTheme = '';
+        let lastShowBackdrop = null;
+
+        function applyOverlayTheme(theme, showBackdrop = false) {
+            const nextTheme = theme === 'lpxcbba' ? 'lpxcbba' : 'sc3';
+            const nextBg = Boolean(showBackdrop) && nextTheme === 'lpxcbba';
+            if (nextTheme === lastTheme && nextBg === lastShowBackdrop) return;
+            lastTheme = nextTheme;
+            lastShowBackdrop = nextBg;
+            state.tournamentTheme = nextTheme;
+            state.showThemeBackdrop = Boolean(showBackdrop);
+
+            document.body.setAttribute('data-overlay-theme', nextTheme);
+
+            const cycleSc3 = document.getElementById('header-logo-cycle-sc3');
+            const logoLp = document.getElementById('header-logo-lpxcbba');
+            const eyebrow = document.getElementById('header-tournament-eyebrow');
+            const backdropEl = document.getElementById('lpxcbba-stage-backdrop');
+
+            if (nextTheme === 'lpxcbba') {
+                cycleSc3?.classList.add('hidden');
+                if (logoLp) { logoLp.classList.remove('hidden'); logoLp.classList.add('flex'); }
+                if (eyebrow) {
+                    eyebrow.className = 'text-sm font-black tracking-[0.26em] uppercase font-rajdhani';
+                    eyebrow.innerHTML = '<span class="text-rose-400">LA PAZ (AMQ)</span> <span class="text-white/70">VS</span> <span class="text-emerald-400">COCHABAMBA (SMOK)</span>';
+                }
+            } else {
+                cycleSc3?.classList.remove('hidden');
+                if (logoLp) { logoLp.classList.add('hidden'); logoLp.classList.remove('flex'); }
+                if (eyebrow) {
+                    eyebrow.className = 'text-sm font-black text-red-500 tracking-[0.3em] uppercase font-rajdhani';
+                    eyebrow.textContent = 'COPA LEGION • TORNEO SCOUTING 3';
+                }
+            }
+
+            if (backdropEl) {
+                backdropEl.classList.toggle('opacity-100', nextBg);
+                backdropEl.classList.toggle('opacity-0', !nextBg);
+            }
+
+            const lpSlide = document.getElementById('partner-slide-lpxcbba');
+            if (nextTheme === 'lpxcbba' && lpSlide) {
+                document.querySelectorAll('#partners-gallery-container .partner-gallery-slide').forEach(s => s.classList.remove('active'));
+                lpSlide.classList.add('active');
+            }
+        }
 
         function applyData(data) {
             if (!data) return;
+
+            if (data.tournamentTheme || typeof data.showThemeBackdrop === 'boolean') {
+                applyOverlayTheme(
+                    data.tournamentTheme || state.tournamentTheme || 'sc3',
+                    typeof data.showThemeBackdrop === 'boolean' ? data.showThemeBackdrop : state.showThemeBackdrop
+                );
+            }
 
             // Actualización solo en caso de cambio real
             if (data.stageTitle && data.stageTitle !== lastStageTitle) {
@@ -2781,6 +3017,9 @@
         startHeaderSponsorRotation();
         startSpotlightRotation();
         fetchScouting3RegisteredTeams();
+        fetchPresencialRegisteredTeams();
+        fetchLigaLBLRegisteredTeams();
+        applyOverlayTheme(state.tournamentTheme || 'sc3', state.showThemeBackdrop);
         setTimeout(() => refreshRecentTwitchClips(true, { backgroundWarmOnly: true }), 1200);
         setInterval(() => refreshRecentTwitchClips(false), 45000);
 
