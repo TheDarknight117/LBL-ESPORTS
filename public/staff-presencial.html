@@ -2133,6 +2133,40 @@
             return `<select id="${id}" class="w-full bg-[#0c111b] border border-gray-700 rounded-lg px-2 py-1.5 text-xs text-white">${RANGOS_SOLOQ_TORNEO_LAN.map(r => `<option value="${escapeHTML(r.value)}" ${current === r.value ? 'selected' : ''}>${escapeHTML(r.label)}</option>`).join('')}</select>`;
         }
 
+        const ROLES_SELECT_OPCIONES = [
+            { value: 'TOP', label: 'TOP (Carril Superior)' },
+            { value: 'JG', label: 'JG (Jungla)' },
+            { value: 'MID', label: 'MID (Carril Central)' },
+            { value: 'ADC', label: 'ADC (Tirador)' },
+            { value: 'SUPP', label: 'SUPP (Soporte)' },
+            { value: 'Polivalente / Comodín', label: 'Polivalente / Comodín (Fill)' }
+        ];
+
+        function normalizarValorRolSelect(raw) {
+            const val = String(raw || '').trim();
+            if (!val) return '';
+            const up = val.toUpperCase();
+            if (up === 'TOP' || up.includes('SUPERIOR')) return 'TOP';
+            if (up === 'JG' || up === 'JGL' || up.includes('JUNGLA')) return 'JG';
+            if (up === 'MID' || up.includes('MEDIO') || up.includes('CENTRAL')) return 'MID';
+            if (up === 'ADC' || up === 'BOT' || up.includes('TIRADOR')) return 'ADC';
+            if (up === 'SUP' || up === 'SUPP' || up.includes('SOPORTE') || up.includes('SUPPORT')) return 'SUPP';
+            if (up.includes('POLIVALENTE') || up.includes('COMOD') || up.includes('FILL')) return 'Polivalente / Comodín';
+            return val;
+        }
+
+        function construirSelectRolHTML(id, current, placeholder = '-- Seleccionar Rol --', incluirPolivalente = true) {
+            const norm = normalizarValorRolSelect(current);
+            const baseOpts = incluirPolivalente
+                ? ROLES_SELECT_OPCIONES
+                : ROLES_SELECT_OPCIONES.filter(o => o.value !== 'Polivalente / Comodín');
+            const exists = baseOpts.some(o => o.value.toLowerCase() === norm.toLowerCase());
+            const extraOpt = (norm && !exists)
+                ? `<option value="${escapeHTML(norm)}" selected>${escapeHTML(norm)}</option>`
+                : '';
+            return `<select id="${id}" title="${escapeHTML(placeholder)}" class="w-full bg-[#0c111b] border border-gray-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="">${escapeHTML(placeholder)}</option>${baseOpts.map(r => `<option value="${escapeHTML(r.value)}" ${norm.toLowerCase() === r.value.toLowerCase() ? 'selected' : ''}>${escapeHTML(r.label)}</option>`).join('')}${extraOpt}</select>`;
+        }
+
         function construirSelectRegionHTML(id, current) {
             const norm = normalizarRegionOpgg(current) || 'las';
             return `<select id="${id}" title="Región OP.GG de Cuenta Main" class="bg-[#0c111b] border border-gray-700 rounded-lg px-2 py-1.5 text-xs font-bold text-amber-300 shrink-0">${REGIONES_OPGG_TORNEO_LAN.map(r => `<option value="${escapeHTML(r.value)}" ${norm === r.value ? 'selected' : ''}>${escapeHTML(r.value.toUpperCase())}</option>`).join('')}</select>`;
@@ -2181,7 +2215,8 @@
                             ${construirSelectRegionHTML(`${s.prefix}_regionMain`, resolverRegionMainJugador(s.data))}
                             <input id="${s.prefix}_riotMain" value="${escapeHTML(s.data.riotIdMain || '')}" placeholder="Riot ID Main" class="flex-1 min-w-0 bg-[#0c111b] border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-purple-300">
                         </div>
-                        <input id="${s.prefix}_rolSec" value="${escapeHTML(s.data.rolSecundario || '')}" placeholder="Rol Secundario" class="bg-[#0c111b] border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        ${s.esSuplente ? construirSelectRolHTML(`${s.prefix}_rolPrincipal`, s.data.rolPrincipal || '', '-- Rol Principal --', true) : ''}
+                        ${construirSelectRolHTML(`${s.prefix}_rolSec`, s.data.rolSecundario || '', '-- Rol Secundario --', true)}
                         ${construirSelectRangoHTML(`${s.prefix}_rango`, s.data.rangoMax || '')}
                     </div>
                 </div>
@@ -2189,7 +2224,7 @@
         }
 
         window.vaciarSuplenteEditor = () => {
-            ['nombre', 'ci', 'whapp', 'discord', 'riotTorneo', 'riotMain', 'rolSec', 'rango'].forEach(k => {
+            ['nombre', 'ci', 'whapp', 'discord', 'riotTorneo', 'riotMain', 'rolPrincipal', 'rolSec', 'rango'].forEach(k => {
                 const el = document.getElementById(`E_SUP_1_${k}`);
                 if (el) el.value = '';
             });
@@ -2279,7 +2314,7 @@
                 riotIdMain: supRiotMain,
                 regionMain: supRegMain,
                 opggMain: supRiotMain ? construirUrlOpgg(supRiotMain, supRegMain) : '',
-                rolPrincipal: 'SUP',
+                rolPrincipal: document.getElementById('E_SUP_1_rolPrincipal')?.value.trim() || 'SUPP',
                 rolSecundario: document.getElementById('E_SUP_1_rolSec').value.trim(),
                 rangoMax: document.getElementById('E_SUP_1_rango').value
             }] : [];
@@ -2409,9 +2444,10 @@
             const cont = document.getElementById('c-titulares-container');
             if (!cont) return;
             cont.innerHTML = ROLES_POSICIONES.map(rol => `
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-black/50 border border-gray-800">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-black/50 border border-gray-800">
                     <input id="c-t-${rol}-nombre" placeholder="${rol}: Nombre" class="bg-[#0b121e] border border-gray-700 rounded-lg px-2.5 py-1.5 text-white">
                     <input id="c-t-${rol}-riot" placeholder="${rol}: Riot ID (ej Player#LAS)" class="bg-[#0b121e] border border-gray-700 rounded-lg px-2.5 py-1.5 text-sky-300">
+                    ${construirSelectRolHTML(`c-t-${rol}-rolsec`, 'Polivalente / Comodín', '-- Rol Secundario --', true)}
                     ${construirSelectRangoHTML(`c-t-${rol}-rango`, 'Esmeralda IV')}
                 </div>
             `).join('');
@@ -2465,7 +2501,7 @@
                     riotIdMain: '',
                     opggMain: '',
                     rolPrincipal: rol,
-                    rolSecundario: 'Polivalente',
+                    rolSecundario: document.getElementById(`c-t-${rol}-rolsec`)?.value.trim() || 'Polivalente / Comodín',
                     rangoMax: document.getElementById(`c-t-${rol}-rango`).value
                 };
             });
