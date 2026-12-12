@@ -22,7 +22,22 @@ export const STAFF_DIRECTORY = {
     "lf2018.00@gmail.com" : "LBL Luchot",
     "torricocarolina44@gmail.com": "LBL Andy",
     "yhor7788@gmail.com": "LBL Yhor",
+    "dearjoseanlog@gmail.com": "LBL Dearjoseanlog",
+    "fraaanzm@gmail.com": "LBL Fraaanzm",
+    "stiven.apaza.0105@gmail.com": "LBL Stiven",
+    "ferchobeltran16001600@gmail.com": "LBL Fercho",
 };
+
+/**
+ * Verifica estrictamente (insensible a mayúsculas) si un correo pertenece al directorio oficial de Staff.
+ * @param {string} email - Correo electrónico a validar
+ * @returns {boolean}
+ */
+export function esCorreoStaff(email) {
+    if (!email) return false;
+    const clean = email.toString().trim().toLowerCase();
+    return Boolean(Object.prototype.hasOwnProperty.call(STAFF_DIRECTORY, clean) && STAFF_DIRECTORY[clean]);
+}
 
 /**
  * Obtiene el Nick asignado a un correo del Staff.

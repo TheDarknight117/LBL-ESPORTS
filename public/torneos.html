@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=309">
+    <link rel="stylesheet" href="/dist/output.css?v=315">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -668,8 +668,8 @@
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=309";
-        import "/auth-core.js?v=262";
+        import "/app-version.js?v=316";
+        import "/auth-core.js?v=316";
 
         // ══════════════════════════════════════════════════════════════════
         //  SINCRONIZACIÓN EN TIEMPO REAL: EQUIPOS Y TAGS DE SCOUTING 3
@@ -1656,7 +1656,7 @@
         };
 
         window.obtenerRutaScoutingSegunTorneo = (torneoObjOrId) => {
-            if (!torneoObjOrId) return '/scouting?torneo=scouting3';
+            if (!torneoObjOrId) return '/scouting?torneo=lpxcbba';
             let t = null;
             if (typeof torneoObjOrId === 'object' && torneoObjOrId !== null) {
                 t = torneoObjOrId;
@@ -1690,8 +1690,12 @@
             if (allStr.includes('scouting 3') || allStr.includes('scouting3') || allStr.includes('legion') || allStr.includes('ts3lbl') || chIdStr === '18498275') {
                 return '/scouting?torneo=scouting3';
             }
+            // 5. LA PAZ VS COCHABAMBA (PRESENCIAL AMQ VS SMOK)
+            if (allStr.includes('lpxcbba') || allStr.includes('la paz') || allStr.includes('cochabamba') || allStr.includes('amq') || allStr.includes('smok') || allStr.includes('presencial')) {
+                return '/scouting?torneo=lpxcbba';
+            }
 
-            return '/scouting?torneo=scouting3';
+            return '/scouting?torneo=lpxcbba';
         };
 
         window.abrirBaseDatosJugadores = (torneoParamId = null) => {
@@ -2957,6 +2961,7 @@
                 else if (rutaBD.includes('scouting2')) labelBD = 'Base de Datos: Scouting 2';
                 else if (rutaBD.includes('qualifier')) labelBD = 'Base de Datos: Open Qualifier';
                 else if (rutaBD.includes('scouting3')) labelBD = 'Base de Datos: Scouting 3';
+                else if (rutaBD.includes('lpxcbba')) labelBD = 'Base de Datos: La Paz vs Cochabamba';
                 btnDetailBaseDatos.innerHTML = `<i class="fas fa-users text-cyan-400"></i> ${labelBD}`;
                 btnDetailBaseDatos.setAttribute('onclick', `abrirBaseDatosJugadores('${docTorneo.id}')`);
             }

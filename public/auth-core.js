@@ -41,7 +41,9 @@ import {
     updateDoc,
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js";
+import { STAFF_DIRECTORY, getStaffNick, esCorreoStaff } from "/staff-config.js?v=316";
+
+export { esCorreoStaff };
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -192,15 +194,20 @@ export async function consultarRiotApiOficial({ gameName = '', tagLine = '', puu
 try {
     const cached = localStorage.getItem(USER_CACHE_KEY);
     if (cached) {
-        currentUserProfile = JSON.parse(cached);
+        const parsedCache = JSON.parse(cached);
+        const isCachedStaff = Boolean(parsedCache && esCorreoStaff(parsedCache.email));
+        if (parsedCache) {
+            parsedCache.hasAdminClaim = false;
+            parsedCache.rol = isCachedStaff ? 'ADMIN' : 'USER';
+            if (!isCachedStaff) {
+                parsedCache.staffNick = null;
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
+            }
+        }
+        currentUserProfile = parsedCache;
     }
 } catch (e) {}
-
-export function esCorreoStaff(email) {
-    if (!email) return false;
-    const clean = email.toString().trim().toLowerCase();
-    return Boolean(STAFF_DIRECTORY[clean]);
-}
 
 export function obtenerUsuarioActual() {
     return currentUserProfile;
@@ -213,7 +220,7 @@ export function obtenerUsuarioActual() {
  */
 export function obtenerIdRegistradoUsuario(profile = currentUserProfile) {
     if (!profile) return '';
-    const isAdmin = profile.rol === 'ADMIN' || esCorreoStaff(profile.email);
+    const isAdmin = Boolean(esCorreoStaff(profile.email) || profile.hasAdminClaim === true);
     const riotSinTag = (profile.gameName && profile.gameName.trim())
         ? profile.gameName.trim()
         : (profile.connections?.riot?.gameName && profile.connections.riot.gameName.trim())
@@ -237,24 +244,37 @@ export function obtenerIdRegistradoUsuario(profile = currentUserProfile) {
 }
 
 function actualizarEstadoLocalUsuario(profile) {
-    currentUserProfile = profile;
+    const isStaffProfile = Boolean(profile && (esCorreoStaff(profile.email) || profile.hasAdminClaim === true));
+    let sanitizedProfile = null;
+    if (profile) {
+        sanitizedProfile = {
+            ...profile,
+            rol: isStaffProfile ? 'ADMIN' : 'USER',
+            staffNick: isStaffProfile ? (profile.staffNick || getStaffNick(profile.email)) : null
+        };
+    }
+    currentUserProfile = sanitizedProfile;
     try {
-        if (profile) {
-            localStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile));
-            if (profile.rol === 'ADMIN') {
+        if (sanitizedProfile) {
+            localStorage.setItem(USER_CACHE_KEY, JSON.stringify(sanitizedProfile));
+            if (isStaffProfile) {
                 localStorage.setItem('lbl_staff_logged_in', 'true');
+            } else {
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
             }
         } else {
             localStorage.removeItem(USER_CACHE_KEY);
             localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
         }
     } catch (e) {}
 
     renderizarWidgetsAuthNavbar();
-    actualizarBadgesStaffPagina(profile?.rol === 'ADMIN');
+    actualizarBadgesStaffPagina(isStaffProfile);
 
     window.dispatchEvent(new CustomEvent('lbl-auth-changed', {
-        detail: profile
+        detail: sanitizedProfile
     }));
 }
 
@@ -300,6 +320,11 @@ async function sincronizarPerfilFirestore(firebaseUser) {
     const uid = firebaseUser.uid;
     const email = (firebaseUser.email || '').toLowerCase().trim();
     const isStaffDirectory = esCorreoStaff(email);
+    let hasAdminClaim = false;
+    try {
+        const tokenRes = await firebaseUser.getIdTokenResult();
+        hasAdminClaim = tokenRes?.claims?.admin === true;
+    } catch (_) {}
     const staffNick = isStaffDirectory ? getStaffNick(email) : null;
 
     let docData = null;
@@ -311,7 +336,9 @@ async function sincronizarPerfilFirestore(firebaseUser) {
         }
     } catch (err) {}
 
-    const rolFinal = (isStaffDirectory || docData?.rol === 'ADMIN') ? 'ADMIN' : 'USER';
+    // Derivar ADMIN exclusivamente desde fuentes autoritativas (STAFF_DIRECTORY o Custom Claim), nunca desde Firestore editable
+    const isAuthorizedAdmin = isStaffDirectory || hasAdminClaim;
+    const rolFinal = isAuthorizedAdmin ? 'ADMIN' : 'USER';
 
     let localAccountData = null;
     try {
@@ -356,7 +383,8 @@ async function sincronizarPerfilFirestore(firebaseUser) {
             : (customNickGuardado || firebaseUser.displayName || ''),
         photoURL: resolvedPhotoURL,
         rol: rolFinal,
-        staffNick: staffNick || (rolFinal === 'ADMIN' ? (docData?.staffNick || 'Staff LBL') : null),
+        hasAdminClaim,
+        staffNick: staffNick || (rolFinal === 'ADMIN' ? 'Staff LBL' : null),
         riotId: riotIdGuardado,
         gameName: gameNameGuardado,
         tagLine: tagLineGuardado,
@@ -795,6 +823,9 @@ function asegurarModalLoginDOM() {
                     throw new Error('Ingresa un Nombre de Usuario de al menos 3 caracteres.');
                 }
                 const emailToCreate = await resolverCorreoDesdeUsuarioOEmail(idVal);
+                if (esCorreoStaff(emailToCreate)) {
+                    throw new Error('Este correo pertenece al Staff oficial de LBL. Usa "Iniciar Sesión" o "Continuar con Google".');
+                }
                 const cred = await createUserWithEmailAndPassword(auth, emailToCreate, passVal);
                 if (cred.user) {
                     await updateProfile(cred.user, { displayName: nickVal });
@@ -817,45 +848,7 @@ function asegurarModalLoginDOM() {
                 }
             } else {
                 const emailToLogin = await resolverCorreoDesdeUsuarioOEmail(idVal);
-                let cred = null;
-                try {
-                    cred = await signInWithEmailAndPassword(auth, emailToLogin, passVal);
-                } catch (loginErr) {
-                    // Si es una cuenta de Staff y Firebase desvinculó la contraseña al iniciar con Google o aún no tenía credencial creada
-                    if (
-                        esCorreoStaff(emailToLogin) &&
-                        (loginErr.code === 'auth/invalid-credential' || loginErr.code === 'auth/wrong-password' || loginErr.code === 'auth/user-not-found')
-                    ) {
-                        try {
-                            cred = await createUserWithEmailAndPassword(auth, emailToLogin, passVal);
-                        } catch (createErr) {
-                            if (createErr.code === 'auth/email-already-in-use') {
-                                // La cuenta existe con Google: verificamos con Google y vinculamos la contraseña para que ambas funcionen siempre
-                                mostrarToastAuth("Sincronizando credencial de Staff con tu cuenta de Google...", "info");
-                                googleProvider.setCustomParameters({ prompt: 'select_account', login_hint: emailToLogin });
-                                const gRes = await signInWithPopup(auth, googleProvider);
-                                googleProvider.setCustomParameters({ prompt: 'select_account' });
-                                if (gRes && gRes.user) {
-                                    try {
-                                        await updatePassword(gRes.user, passVal);
-                                    } catch (pwErr) {
-                                        try {
-                                            const emailCred = EmailAuthProvider.credential(emailToLogin, passVal);
-                                            await linkWithCredential(gRes.user, emailCred);
-                                        } catch (e3) {}
-                                    }
-                                    cred = gRes;
-                                } else {
-                                    throw loginErr;
-                                }
-                            } else {
-                                throw loginErr;
-                            }
-                        }
-                    } else {
-                        throw loginErr;
-                    }
-                }
+                const cred = await signInWithEmailAndPassword(auth, emailToLogin, passVal);
 
                 if (cred && cred.user) {
                     try {
@@ -1050,40 +1043,7 @@ export async function loginStaffConCredenciales(identifier, password) {
         throw new Error(`La cuenta ${emailToLogin} no pertenece al directorio oficial de Staff.`);
     }
 
-    let cred = null;
-    try {
-        cred = await signInWithEmailAndPassword(auth, emailToLogin, passVal);
-    } catch (loginErr) {
-        if (loginErr.code === 'auth/invalid-credential' || loginErr.code === 'auth/wrong-password' || loginErr.code === 'auth/user-not-found') {
-            try {
-                cred = await createUserWithEmailAndPassword(auth, emailToLogin, passVal);
-            } catch (createErr) {
-                if (createErr.code === 'auth/email-already-in-use') {
-                    // La cuenta se creó previamente con Google: pedir confirmación de Google una vez y guardar la contraseña
-                    googleProvider.setCustomParameters({ prompt: 'select_account', login_hint: emailToLogin });
-                    const gRes = await signInWithPopup(auth, googleProvider);
-                    googleProvider.setCustomParameters({ prompt: 'select_account' });
-                    if (gRes && gRes.user) {
-                        try {
-                            await updatePassword(gRes.user, passVal);
-                        } catch (pwErr) {
-                            try {
-                                const emailCred = EmailAuthProvider.credential(emailToLogin, passVal);
-                                await linkWithCredential(gRes.user, emailCred);
-                            } catch (e3) {}
-                        }
-                        cred = gRes;
-                    } else {
-                        throw loginErr;
-                    }
-                } else {
-                    throw loginErr;
-                }
-            }
-        } else {
-            throw loginErr;
-        }
-    }
+    const cred = await signInWithEmailAndPassword(auth, emailToLogin, passVal);
 
     if (cred && cred.user) {
         try {
@@ -1103,10 +1063,10 @@ export async function loginStaffConCredenciales(identifier, password) {
 export async function loginStaffConGoogle() {
     const perfil = await loginConGoogle();
     if (perfil) {
-        if (perfil.rol !== 'ADMIN') {
+        if (!esCorreoStaff(perfil.email) && perfil.hasAdminClaim !== true) {
             await signOut(auth);
             actualizarEstadoLocalUsuario(null);
-            throw new Error(`La cuenta ${perfil.email} tiene rol USER, no pertenece al Staff (ADMIN).`);
+            throw new Error(`Acceso denegado: la cuenta ${perfil.email} no pertenece al directorio oficial de Staff.`);
         }
         actualizarBadgesStaffPagina(true);
         return perfil;
@@ -1431,7 +1391,7 @@ export function renderizarWidgetsAuthNavbar() {
         return;
     }
 
-    const isAdmin = currentUserProfile.rol === 'ADMIN';
+    const isAdmin = Boolean(esCorreoStaff(currentUserProfile.email) || currentUserProfile.hasAdminClaim === true);
     const registeredId = escapeHtml(obtenerIdRegistradoUsuario(currentUserProfile));
     const avatarUrl = normalizarFotoPerfil(
         currentUserProfile.photoURL,

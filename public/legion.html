@@ -19,8 +19,8 @@
     <link rel="icon" type="image/png" href="/assets/Logos%20Sponsor/logoLegion.png">
 
     <!-- Tailwind CSS Compilado & FontAwesome -->
-    <link rel="stylesheet" href="/dist/output.css?v=303">
-    <script type="module" src="/app-version.js?v=303"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=316">
+    <script type="module" src="/app-version.js?v=316"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <style>
@@ -582,7 +582,7 @@
             onAuthStateChanged,
             signOut
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js";
+        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js?v=316";
 
         // Endpoints y claves de almacenamiento aisladas para LEGION (Exclusivo Liga LBL + Scouting Tournament 3)
         const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec";
@@ -639,12 +639,12 @@
         // ==============================================================
         // 1. AUTENTICACIÓN AISLADA + GESTOR DE CREDENCIALES FIRESTORE
         // ==============================================================
-        const CUENTAS_FALLBACK_BASE = {
-            "legion": { usuario: "legion", password: "legion2026", nombre: "Encargado Legion Store", sede: "LEGION", activo: true },
-            "legion_store": { usuario: "legion_store", password: "legion2026", nombre: "Ventas Legion Store", sede: "LEGION", activo: true },
-            "cajero_legion": { usuario: "cajero_legion", password: "legion2026", nombre: "Cajero Legion Store", sede: "LEGION", activo: true },
-            "admin_lbl": { usuario: "admin_lbl", password: "lbl2026", nombre: "Administrador LBL", sede: "TODAS", activo: true }
-        };
+        function getAuthorizedStaffNick(email) {
+            const emailLower = (email || '').toLowerCase().trim();
+            if (!emailLower) return null;
+            const match = Object.entries(STAFF_DIRECTORY).find(([mail]) => mail.toLowerCase().trim() === emailLower);
+            return match ? (match[1] || getStaffNick(emailLower)) : null;
+        }
 
         function parsearCuentasFirestoreRest(fields) {
             if (!fields || !fields.cuentas || !fields.cuentas.mapValue || !fields.cuentas.mapValue.fields) return null;
@@ -670,7 +670,7 @@
             try {
                 const snap = await getDoc(DOC_CREDENCIALES);
                 if (snap.exists() && snap.data().cuentas) {
-                    const c = { ...CUENTAS_FALLBACK_BASE, ...snap.data().cuentas };
+                    const c = snap.data().cuentas;
                     try { localStorage.setItem(STORAGE_KEY_LAN_CUENTAS, JSON.stringify(c)); } catch (_) {}
                     return c;
                 }
@@ -682,9 +682,8 @@
                     const json = await res.json();
                     const parsed = parsearCuentasFirestoreRest(json.fields);
                     if (parsed && Object.keys(parsed).length > 0) {
-                        const merged = { ...CUENTAS_FALLBACK_BASE, ...parsed };
-                        try { localStorage.setItem(STORAGE_KEY_LAN_CUENTAS, JSON.stringify(merged)); } catch (_) {}
-                        return merged;
+                        try { localStorage.setItem(STORAGE_KEY_LAN_CUENTAS, JSON.stringify(parsed)); } catch (_) {}
+                        return parsed;
                     }
                 }
             } catch (_) {}
@@ -693,13 +692,13 @@
                 const cached = localStorage.getItem(STORAGE_KEY_LAN_CUENTAS);
                 if (cached) {
                     const parsed = JSON.parse(cached);
-                    if (parsed && typeof parsed === 'object') {
-                        return { ...CUENTAS_FALLBACK_BASE, ...parsed };
+                    if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                        return parsed;
                     }
                 }
             } catch (_) {}
 
-            return { ...CUENTAS_FALLBACK_BASE };
+            return null;
         }
 
         window.procesarLoginLAN = async function() {
@@ -734,34 +733,24 @@
                     try {
                         const userCred = await signInWithEmailAndPassword(auth, emailToTest, passInput);
                         if (userCred && userCred.user) {
-                            const mailClean = (userCred.user.email || '').toLowerCase().trim();
-                            const uid = userCred.user.uid;
-                            if (STAFF_DIRECTORY[mailClean] || STAFF_DIRECTORY[uid]) {
-                                const nick = getStaffNick(mailClean) || userCred.user.displayName || 'Staff LBL';
-                                localStorage.setItem('lbl_staff_logged_in', 'true');
-                                localStorage.setItem('lbl_staff_nick', nick);
-                                desbloquearPanel(`Staff LBL (${nick})`, true);
+                            const staffNick = getAuthorizedStaffNick(userCred.user.email);
+                            if (staffNick) {
+                                desbloquearPanel(`Staff LBL (${staffNick})`, true);
                                 return;
                             }
+                            localStorage.removeItem('lbl_staff_logged_in');
+                            localStorage.removeItem('lbl_staff_nick');
+                            try { await signOut(auth); } catch (_) {}
                         }
                     } catch (_) {}
                 }
 
-                // B) PINs Maestros de Staff LBL
-                const staffPins = ['lbl2026', 'darkcito2026', 'staff2026', 'scouting3', 'legion2026', 'leyu123'];
-                if (staffPins.includes(passInput)) {
-                    if (STAFF_DIRECTORY[usuarioInput] || usuarioInput.includes('staff') || usuarioInput.includes('admin') || usuarioInput.includes('darkcito') || usuarioInput.includes('jhonatan')) {
-                        const nick = STAFF_DIRECTORY[usuarioInput] || 'elDarkcito';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`, true);
-                        return;
-                    }
-                }
-
-                // C) Cuentas en Firestore (torneos_activos/lan_credenciales)
+                // B) Cuentas en Firestore (torneos_activos/legion_credenciales)
                 const cuentas = await obtenerCredencialesFirestore();
-                const tieneCuenta = cuentas && Object.prototype.hasOwnProperty.call(cuentas, usuarioInput);
+                if (!cuentas || Object.keys(cuentas).length === 0) {
+                    throw new Error("No se pudieron cargar las credenciales desde Firestore. Verifica tu conexión.");
+                }
+                const tieneCuenta = Object.prototype.hasOwnProperty.call(cuentas, usuarioInput);
                 const cuenta = tieneCuenta ? cuentas[usuarioInput] : null;
 
                 if (!cuenta) {
@@ -775,12 +764,12 @@
                 if (sedeUser !== 'LEGION' && sedeUser !== 'TODAS' && sedeUser !== 'AMBAS') {
                     throw new Error("Esta credencial no tiene permisos para acceder al portal de Legion Store.");
                 }
-                if (String(cuenta.password).trim() !== passInput) {
+                if (!cuenta.password || String(cuenta.password).trim() !== passInput) {
                     throw new Error("Usuario o contraseña incorrectos.");
                 }
 
                 const nombreFinal = cuenta.nombre || cuenta.usuario;
-                const esAdmin = sedeUser === 'TODAS' || usuarioInput === 'admin_lbl';
+                const esAdmin = sedeUser === 'TODAS';
                 localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({
                     usuario: cuenta.usuario,
                     nombre: nombreFinal,
@@ -814,15 +803,14 @@
                 const res = await signInWithPopup(auth, provider);
                 if (res && res.user) {
                     const mail = (res.user.email || '').toLowerCase().trim();
-                    const uid = res.user.uid;
-                    const esStaff = Boolean(STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]);
-                    if (!esStaff) {
+                    const staffNick = getAuthorizedStaffNick(mail);
+                    if (!staffNick) {
+                        localStorage.removeItem('lbl_staff_logged_in');
+                        localStorage.removeItem('lbl_staff_nick');
+                        try { await signOut(auth); } catch (_) {}
                         throw new Error(`La cuenta ${mail} no pertenece al Directorio Oficial de Staff LBL.`);
                     }
-                    const nick = getStaffNick(mail) || res.user.displayName || 'Staff LBL';
-                    localStorage.setItem('lbl_staff_logged_in', 'true');
-                    localStorage.setItem('lbl_staff_nick', nick);
-                    desbloquearPanel(`Staff LBL (${nick})`, true);
+                    desbloquearPanel(`Staff LBL (${staffNick})`, true);
                 }
             } catch (err) {
                 if (err.code !== 'auth/popup-closed-by-user') {
@@ -837,13 +825,18 @@
             }
         };
 
+        let appIniciada = false;
+
         function desbloquearPanel(nombreEncargado, esAdmin = false) {
             encargadoActual = nombreEncargado;
             esSesionStaffAdmin = Boolean(esAdmin || String(nombreEncargado).includes('Staff LBL'));
             const displayEl = document.getElementById('display-encargado');
             if (displayEl) displayEl.textContent = encargadoActual;
             document.getElementById('auth-screen').classList.add('hidden');
-            iniciarApp();
+            if (!appIniciada) {
+                appIniciada = true;
+                iniciarApp();
+            }
         }
 
         window.cerrarSesion = async function() {
@@ -870,20 +863,23 @@
                     document.getElementById('auth-screen').classList.remove('hidden');
                     return;
                 }
-                if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-                    const nick = localStorage.getItem('lbl_staff_nick') || 'Staff LBL';
-                    desbloquearPanel(`Staff LBL (${nick})`, true);
-                    return;
-                }
                 const sesion = localStorage.getItem(STORAGE_KEY_AUTH);
                 if (sesion) {
                     const data = JSON.parse(sesion);
-                    const MAX_SESSION_HOURS = 14;
-                    if (data && data.loginAt && (Date.now() - data.loginAt > MAX_SESSION_HOURS * 3600 * 1000)) {
+                    const esStaffGuardado = data && (
+                        data.usuario === 'staff_lbl' ||
+                        String(data.nombre || data.usuario || '').startsWith('Staff LBL')
+                    );
+                    if (esStaffGuardado) {
                         localStorage.removeItem(STORAGE_KEY_AUTH);
-                    } else if (data && data.nombre) {
-                        desbloquearPanel(data.nombre, Boolean(data.esAdmin));
-                        return;
+                    } else {
+                        const MAX_SESSION_HOURS = 14;
+                        if (data && data.loginAt && (Date.now() - data.loginAt > MAX_SESSION_HOURS * 3600 * 1000)) {
+                            localStorage.removeItem(STORAGE_KEY_AUTH);
+                        } else if (data && data.nombre) {
+                            desbloquearPanel(data.nombre, Boolean(data.esAdmin));
+                            return;
+                        }
                     }
                 }
             } catch (_) {}
@@ -892,16 +888,13 @@
 
         if (auth) {
             onAuthStateChanged(auth, (user) => {
-                if (user && sessionStorage.getItem('lbl_lan_manual_signout') !== 'true') {
-                    const mail = (user.email || '').toLowerCase().trim();
-                    const uid = user.uid;
-                    if (STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]) {
-                        const nick = getStaffNick(mail) || user.displayName || 'Staff LBL';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`, true);
-                    }
+                const staffNick = user ? getAuthorizedStaffNick(user.email) : null;
+                if (user && staffNick && sessionStorage.getItem('lbl_lan_manual_signout') !== 'true') {
+                    desbloquearPanel(`Staff LBL (${staffNick})`, true);
+                    return;
                 }
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
             });
         }
 

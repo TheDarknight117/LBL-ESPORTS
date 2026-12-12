@@ -732,7 +732,7 @@
          ==================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { initializeFirestore, doc, onSnapshot, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { initializeFirestore, doc, onSnapshot, getDoc, getDocs, collection, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import {
             MEDIA_LIBRARY_COLLECTION,
             MEDIA_LIBRARY_DOC,
@@ -1273,7 +1273,7 @@
                 if (cached) indexar(JSON.parse(cached));
             } catch (_) {}
             try {
-                const snap = await getDocs(collection(db, "inscripciones_pendientes"));
+                const snap = await getDocs(query(collection(db, "inscripciones_pendientes"), where("estado", "==", "Aceptado")));
                 const list = [];
                 snap.forEach(d => {
                     const data = d.data();

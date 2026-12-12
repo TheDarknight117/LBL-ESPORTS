@@ -19,7 +19,7 @@
     <link rel="icon" type="image/png" href="/assets/Logos%20Sponsor/SMOK_GAME_ZONE.png">
     
     <!-- Tailwind CSS Compilado & FontAwesome -->
-    <link rel="stylesheet" href="/dist/output.css?v=221">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <style>
@@ -513,7 +513,7 @@
             onAuthStateChanged,
             signOut
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js";
+        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js?v=316";
 
         // Configuración y Constantes
         const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec";
@@ -606,15 +606,14 @@
                 }
             } catch(e){}
 
-            // 4. Fallback base integrado
-            return {
-                "smoklancenter": { usuario: "smoklancenter", password: "smok2026", nombre: "Encargado SMOK", sede: "SMOK", activo: true },
-                "smoklan": { usuario: "smoklan", password: "smok2026", nombre: "Cajero SMOK", sede: "SMOK", activo: true },
-                "aquimequedo": { usuario: "aquimequedo", password: "amq2026", nombre: "Encargado AMQ", sede: "AMQ", activo: true },
-                "cajero_smok": { usuario: "cajero_smok", password: "smok2026", nombre: "Cajero Principal SMOK", sede: "SMOK", activo: true },
-                "cajero_amq": { usuario: "cajero_amq", password: "amq2026", nombre: "Cajero Principal AMQ", sede: "AMQ", activo: true },
-                "admin_lbl": { usuario: "admin_lbl", password: "lbl2026", nombre: "Administrador LBL", sede: "TODAS", activo: true }
-            };
+            return null;
+        }
+
+        function getAuthorizedStaffNick(email) {
+            const emailLower = (email || '').toLowerCase().trim();
+            if (!emailLower) return null;
+            const match = Object.entries(STAFF_DIRECTORY).find(([mail]) => mail.toLowerCase().trim() === emailLower);
+            return match ? (match[1] || getStaffNick(emailLower)) : null;
         }
 
         window.procesarLoginLAN = async function() {
@@ -649,45 +648,30 @@
                     try {
                         const userCred = await signInWithEmailAndPassword(auth, emailToTest, passInput);
                         if (userCred && userCred.user) {
-                            const mailClean = (userCred.user.email || '').toLowerCase().trim();
-                            const uid = userCred.user.uid;
-                            const isStaff = Boolean(STAFF_DIRECTORY[mailClean] || STAFF_DIRECTORY[uid]);
-                            if (isStaff) {
-                                const nick = getStaffNick(mailClean) || userCred.user.displayName || 'Staff LBL';
-                                localStorage.setItem('lbl_staff_logged_in', 'true');
-                                localStorage.setItem('lbl_staff_nick', nick);
-                                desbloquearPanel(`Staff LBL (${nick})`);
+                            const staffNick = getAuthorizedStaffNick(userCred.user.email);
+                            if (staffNick) {
+                                desbloquearPanel(`Staff LBL (${staffNick})`);
                                 return;
                             }
+                            localStorage.removeItem('lbl_staff_logged_in');
+                            localStorage.removeItem('lbl_staff_nick');
+                            try { await signOut(auth); } catch (_) {}
                         }
                     } catch (fbErr) {
                         console.warn("Intento Firebase Auth Staff no coincidió:", fbErr.code);
                     }
                 }
 
-                // B) Fallback directo para credenciales maestras y PINs de Staff
-                const staffPins = ['lbl2026', 'darkcito2026', 'staff2026', 'scouting3', 'smok2026', 'leyu123'];
-                if (staffPins.includes(passInput)) {
-                    if (STAFF_DIRECTORY[usuarioInput] || usuarioInput.includes('staff') || usuarioInput.includes('admin') || usuarioInput.includes('darkcito') || usuarioInput.includes('jhonatan') || usuarioInput.includes('cajero')) {
-                        const nick = STAFF_DIRECTORY[usuarioInput] || 'elDarkcito';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`);
-                        return;
-                    }
-                }
-
-                // C) Consulta de cuentas autorizadas en Firestore (Previene Prototype Pollution)
+                // B) Consulta de cuentas autorizadas en Firestore (Previene Prototype Pollution)
                 const cuentas = await obtenerCredencialesFirestore();
-                const tieneCuenta = cuentas && Object.prototype.hasOwnProperty.call(cuentas, usuarioInput);
+                if (!cuentas || Object.keys(cuentas).length === 0) {
+                    throw new Error("No se pudieron cargar las credenciales de sede desde Firestore. Verifica tu conexión.");
+                }
+                const tieneCuenta = Object.prototype.hasOwnProperty.call(cuentas, usuarioInput);
                 const cuenta = tieneCuenta ? cuentas[usuarioInput] : null;
 
                 // Estandarización de error OWASP ASVS (Evita enumeración de usuarios)
                 if (!cuenta) {
-                    if (usuarioInput === 'cajero_smok' && passInput === 'smok2026') {
-                        desbloquearPanel("Cajero SMOK (Local)");
-                        return;
-                    }
                     throw new Error("Usuario o contraseña incorrectos. Si eres miembro del Staff, puedes usar tu correo oficial de LBL o el botón de Google.");
                 }
 
@@ -700,7 +684,7 @@
                     throw new Error(`Esta credencial no tiene permisos para operar en la sede Cochabamba (SMOK).`);
                 }
 
-                if (String(cuenta.password).trim() !== passInput) {
+                if (!cuenta.password || String(cuenta.password).trim() !== passInput) {
                     throw new Error("Usuario o contraseña incorrectos.");
                 }
 
@@ -739,15 +723,14 @@
                 const res = await signInWithPopup(auth, provider);
                 if (res && res.user) {
                     const mail = (res.user.email || '').toLowerCase().trim();
-                    const uid = res.user.uid;
-                    const esStaff = Boolean(STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]);
-                    if (!esStaff) {
+                    const staffNick = getAuthorizedStaffNick(mail);
+                    if (!staffNick) {
+                        localStorage.removeItem('lbl_staff_logged_in');
+                        localStorage.removeItem('lbl_staff_nick');
+                        try { await signOut(auth); } catch (_) {}
                         throw new Error(`La cuenta ${mail} no pertenece al Directorio Oficial de Staff LBL.`);
                     }
-                    const nick = getStaffNick(mail) || res.user.displayName || 'Staff LBL';
-                    localStorage.setItem('lbl_staff_logged_in', 'true');
-                    localStorage.setItem('lbl_staff_nick', nick);
-                    desbloquearPanel(`Staff LBL (${nick})`);
+                    desbloquearPanel(`Staff LBL (${staffNick})`);
                     return;
                 }
             } catch (err) {
@@ -763,12 +746,17 @@
             }
         };
 
+        let appIniciada = false;
+
         function desbloquearPanel(nombreEncargado) {
             encargadoActual = nombreEncargado;
             const displayEl = document.getElementById('display-encargado');
             if (displayEl) displayEl.textContent = encargadoActual;
             document.getElementById('auth-screen').classList.add('hidden');
-            iniciarApp();
+            if (!appIniciada) {
+                appIniciada = true;
+                iniciarApp();
+            }
         }
 
         window.cerrarSesion = async function() {
@@ -802,23 +790,25 @@
                     document.getElementById('auth-screen').classList.remove('hidden');
                     return;
                 }
-                // 1. Acceso Staff: si ya tiene sesión activa en este navegador
-                if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-                    const nick = localStorage.getItem('lbl_staff_nick') || 'Staff LBL';
-                    desbloquearPanel(`Staff LBL (${nick})`);
-                    return;
-                }
-                // 2. Sesión LAN del encargado (Vigencia máxima: 14 horas por turno)
+                // Sesión LAN del encargado/cajero de tienda (Vigencia máxima: 14 horas por turno)
                 const sesion = localStorage.getItem(STORAGE_KEY_AUTH);
                 if (sesion) {
                     const data = JSON.parse(sesion);
-                    const MAX_SESSION_HOURS = 14;
-                    if (data && data.loginAt && (Date.now() - data.loginAt > MAX_SESSION_HOURS * 3600 * 1000)) {
-                        console.warn("Turno LAN vencido (>14h). Cerrando sesión automáticamente.");
+                    const esStaffGuardado = data && (
+                        data.usuario === 'staff_lbl' ||
+                        String(data.nombre || data.usuario || '').startsWith('Staff LBL')
+                    );
+                    if (esStaffGuardado) {
                         localStorage.removeItem(STORAGE_KEY_AUTH);
-                    } else if (data && data.nombre) {
-                        desbloquearPanel(data.nombre);
-                        return;
+                    } else {
+                        const MAX_SESSION_HOURS = 14;
+                        if (data && data.loginAt && (Date.now() - data.loginAt > MAX_SESSION_HOURS * 3600 * 1000)) {
+                            console.warn("Turno LAN vencido (>14h). Cerrando sesión automáticamente.");
+                            localStorage.removeItem(STORAGE_KEY_AUTH);
+                        } else if (data && data.nombre) {
+                            desbloquearPanel(data.nombre);
+                            return;
+                        }
                     }
                 }
             } catch (e) {}
@@ -828,19 +818,17 @@
         // 3. Listener reactivo de Firebase Auth para miembros de Staff ya autenticados
         if (auth) {
             onAuthStateChanged(auth, (user) => {
-                if (user) {
+                const staffNick = user ? getAuthorizedStaffNick(user.email) : null;
+                if (user && staffNick) {
                     if (sessionStorage.getItem('lbl_lan_manual_signout') === 'true') {
                         return;
                     }
-                    const mail = (user.email || '').toLowerCase().trim();
-                    const uid = user.uid;
-                    if (STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]) {
-                        const nick = getStaffNick(mail) || user.displayName || 'Staff LBL';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`);
-                    }
+                    desbloquearPanel(`Staff LBL (${staffNick})`);
+                    return;
                 }
+                // Nunca desbloquear con usuario normal no-Staff ni confiar en lbl_staff_logged_in
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
             });
         }
 

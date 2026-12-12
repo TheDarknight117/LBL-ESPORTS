@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#0f172a">
 
-    <link rel="stylesheet" href="/dist/output.css?v=314">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background-color: #030712; color: #e5e7eb; }
@@ -132,20 +132,20 @@
             </div>
             <div>
                 <h2 class="text-base font-black text-white uppercase tracking-wider">Acceso Control Jackpot</h2>
-                <p class="text-xs text-gray-400 mt-1">Inicia sesión con Firebase o ingresa el PIN de Staff para controlar el sorteo en OBS.</p>
+                <p class="text-xs text-gray-400 mt-1">Panel restringido. Inicia sesión en Firebase Auth con una cuenta autorizada del directorio de Staff LBL.</p>
             </div>
-            <input type="password" id="input-pin-staff-jackpot" placeholder="PIN de Staff (ej: lbl2026)" class="w-full bg-black/70 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white text-center outline-none focus:border-amber-500" onkeydown="if(event.key==='Enter') window.verificarPinStaffJackpot()">
-            <p id="pin-error-jackpot" class="hidden text-xs text-rose-400 font-bold">PIN incorrecto.</p>
-            <button type="button" onclick="window.verificarPinStaffJackpot()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs uppercase tracking-wider transition-all cursor-pointer">
-                <i class="fas fa-key mr-1.5"></i> Desbloquear Panel
-            </button>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-jackpot'" class="py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-300 font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer">
-                    <i class="fas fa-sign-in-alt mr-1"></i> Login Firebase
+            <div id="jackpot-auth-denied" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-bold">
+                <i class="fas fa-ban text-rose-400 mr-1"></i>
+                <span id="jackpot-denied-text">Cuenta no autorizada como Staff</span>
+            </div>
+            <div class="space-y-2.5">
+                <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-jackpot'" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-in-alt mr-1.5"></i> Iniciar Sesión Staff (/dashboard)
                 </button>
-                <button type="button" onclick="window.desbloquearPanelJackpot('Staff Dev')" class="py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer">
-                    <i class="fas fa-bolt mr-1"></i> Entrar (Dev)
+                <button type="button" id="btn-jackpot-signout" onclick="window.cerrarSesionStaff()" class="hidden w-full py-2 rounded-xl bg-gray-900 hover:bg-red-950/60 border border-red-500/40 text-red-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-out-alt mr-1.5"></i> Cerrar Sesión Actual
                 </button>
+                <div id="jackpot-dev-container" class="hidden pt-2 border-t border-gray-800"></div>
             </div>
         </div>
     </div>
@@ -185,6 +185,9 @@
                     <a href="/staff-asistencia" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-bold text-xs uppercase flex items-center gap-1.5 transition-all">
                         <i class="fas fa-users"></i> <span>Registro Asistencia</span>
                     </a>
+                    <button type="button" onclick="window.cerrarSesionStaff()" class="border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer" title="Cerrar Sesión">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
                 </div>
             </div>
         </header>
@@ -333,8 +336,11 @@
 
     <script type="module">
         import { db, auth } from "/firebase-config.js";
-        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getStaffNick } from "/staff-config.js?v=316";
+        import { esCorreoStaff } from "/auth-core.js?v=316";
+        import "/app-version.js?v=316";
 
         const ASISTENCIA_DOC_PATH = ["torneos_activos", "asistencia_amq_smok_v1"];
         const MAX_COFRES_POR_SEDE = 5;
@@ -344,6 +350,7 @@
         };
 
         let moduloYaIniciado = false;
+        let hasFirebaseAuth = false;
         let isSpinning = false;
         let holdWinningReel = false;
         let soundEnabled = true;
@@ -421,51 +428,94 @@
             if (icon) icon.className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute text-gray-500';
         };
 
-        // Autenticación Staff
+        // Autenticación Staff obligatoria vía Firebase Auth + STAFF_DIRECTORY
+        const esEntornoLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        let cerrandoSesionManual = false;
+
+        if (esEntornoLocal) {
+            const devContainer = document.getElementById('jackpot-dev-container');
+            if (devContainer) {
+                const devBtn = document.createElement('button');
+                devBtn.type = 'button';
+                devBtn.id = 'btn-jackpot-dev-login';
+                devBtn.className = 'w-full py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer';
+                devBtn.innerHTML = '<i class="fas fa-bolt mr-1"></i> Entrar (Dev)';
+                devBtn.onclick = () => window.desbloquearPanelJackpot('Staff Local (Dev)');
+                devContainer.appendChild(devBtn);
+                devContainer.classList.remove('hidden');
+            }
+        }
+
         window.desbloquearPanelJackpot = function(nick) {
+            if ((!hasFirebaseAuth || nick === 'Staff Local (Dev)' || nick === 'Staff Dev') && !esEntornoLocal) {
+                console.warn("Acceso Staff no autorizado fuera de entorno local.");
+                window.location.replace('/dashboard?redirect=/staff-jackpot');
+                return;
+            }
             if (moduloYaIniciado) return;
             moduloYaIniciado = true;
             document.getElementById('jackpot-auth-loading')?.remove();
             document.getElementById('dashboard-content')?.classList.remove('hidden');
             const ud = document.getElementById('user-display');
             if (ud) ud.textContent = `Sesión: ${nick || 'Staff LBL'}`;
-            localStorage.setItem('lbl_staff_logged_in', 'true');
-            localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+            if (hasFirebaseAuth) {
+                localStorage.setItem('lbl_staff_logged_in', 'true');
+                localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+            }
             inicializarControlJackpot();
         };
-
-        window.verificarPinStaffJackpot = function() {
-            const pin = (document.getElementById('input-pin-staff-jackpot')?.value || '').trim().toLowerCase();
-            const err = document.getElementById('pin-error-jackpot');
-            if (['lbl2026', 'darkcito2026', 'staff2026', 'darkcito', 'scouting3'].includes(pin)) {
-                err?.classList.add('hidden');
-                window.desbloquearPanelJackpot('Staff LBL');
-            } else {
-                err?.classList.remove('hidden');
-            }
-        };
-
-        if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-            setTimeout(() => window.desbloquearPanelJackpot(localStorage.getItem('lbl_staff_nick') || 'Staff LBL'), 0);
-        }
 
         setTimeout(() => {
             if (!moduloYaIniciado) {
                 document.getElementById('jackpot-spinner-block')?.classList.add('hidden');
                 document.getElementById('jackpot-login-fallback')?.classList.remove('hidden');
             }
-        }, 1600);
+        }, 2500);
 
         try {
             onAuthStateChanged(auth, (user) => {
-                if (user) {
-                    window.desbloquearPanelJackpot(user.displayName || user.email || 'Staff LBL');
-                } else if (!moduloYaIniciado) {
-                    document.getElementById('jackpot-spinner-block')?.classList.add('hidden');
-                    document.getElementById('jackpot-login-fallback')?.classList.remove('hidden');
+                const spinnerBlock = document.getElementById('jackpot-spinner-block');
+                const loginFallback = document.getElementById('jackpot-login-fallback');
+                const deniedBox = document.getElementById('jackpot-auth-denied');
+                const deniedText = document.getElementById('jackpot-denied-text');
+                const btnSignOut = document.getElementById('btn-jackpot-signout');
+
+                if (user && esCorreoStaff(user.email)) {
+                    hasFirebaseAuth = true;
+                    deniedBox?.classList.add('hidden');
+                    btnSignOut?.classList.add('hidden');
+                    window.desbloquearPanelJackpot(getStaffNick(user.email || user.displayName));
+                } else {
+                    hasFirebaseAuth = false;
+                    localStorage.removeItem('lbl_staff_logged_in');
+                    localStorage.removeItem('lbl_staff_nick');
+                    if (moduloYaIniciado && !esEntornoLocal && !cerrandoSesionManual) {
+                        window.location.replace('/dashboard?redirect=/staff-jackpot');
+                        return;
+                    }
+                    if (!moduloYaIniciado) {
+                        spinnerBlock?.classList.add('hidden');
+                        loginFallback?.classList.remove('hidden');
+                        if (user) {
+                            if (deniedText) deniedText.textContent = `Cuenta ${user.email || 'actual'} no autorizada como Staff`;
+                            deniedBox?.classList.remove('hidden');
+                            btnSignOut?.classList.remove('hidden');
+                        } else {
+                            deniedBox?.classList.add('hidden');
+                            btnSignOut?.classList.add('hidden');
+                        }
+                    }
                 }
             });
         } catch (_) {}
+
+        window.cerrarSesionStaff = async () => {
+            cerrandoSesionManual = true;
+            localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
+            try { await signOut(auth); } catch (_) {}
+            window.location.replace('/dashboard?redirect=/staff-jackpot');
+        };
 
         async function persistirCambios(extraFields = {}) {
             const payload = {

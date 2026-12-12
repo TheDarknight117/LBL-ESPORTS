@@ -22,7 +22,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#10b981">
 
-    <link rel="stylesheet" href="/dist/output.css?v=243">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <script src="/sc3-logos.js?v=243"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
@@ -99,39 +99,31 @@
             </p>
         </div>
 
-        <!-- Bloque 2: Login Fallback / Acceso Directo de Staff (Evita Bloqueos) -->
+        <!-- Bloque 2: Auth Gate Firebase Staff -->
         <div id="scouting-login-fallback" class="hidden max-w-sm w-full bg-[#0a0f16] border border-emerald-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl text-center space-y-4">
             <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-950/80 border border-emerald-500/50 flex items-center justify-center text-emerald-400 text-xl shadow-lg">
                 <i class="fas fa-user-shield"></i>
             </div>
             <div>
                 <h3 class="text-lg font-black uppercase text-white tracking-tight">Acceso Staff Scouting 3</h3>
-                <p class="text-xs text-gray-400 mt-1">Ingresa tu clave de Staff o accede directamente en entorno local.</p>
+                <p class="text-xs text-gray-400 mt-1">Panel restringido. Inicia sesión en Firebase Auth con una cuenta autorizada del directorio de Staff LBL.</p>
             </div>
 
-            <div class="space-y-3 pt-1">
-                <div class="relative">
-                    <input type="password" id="input-pin-staff-scouting" placeholder="PIN de Staff (ej: lbl2026)" 
-                        onkeydown="if(event.key==='Enter') verificarPinStaffScouting();"
-                        class="w-full bg-black/80 border border-gray-800 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-gray-500 font-mono text-center outline-none">
-                </div>
-                <div id="pin-error-staff" class="hidden text-[11px] text-rose-400 font-bold">
-                    <i class="fas fa-exclamation-circle mr-1"></i> Clave incorrecta.
-                </div>
-                <button type="button" onclick="verificarPinStaffScouting()" 
+            <div id="scouting-auth-denied" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-bold">
+                <i class="fas fa-ban text-rose-400 mr-1"></i>
+                <span id="scouting-denied-text">Cuenta no autorizada como Staff</span>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+                <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-scouting'" 
                     class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-black font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer">
-                    <i class="fas fa-key mr-1"></i> Desbloquear Panel
+                    <i class="fas fa-arrow-right-to-bracket mr-1.5"></i> Iniciar Sesión Staff (/dashboard)
                 </button>
-                <div class="flex items-center gap-2 pt-2 border-t border-gray-800">
-                    <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-scouting'" 
-                        class="flex-1 py-2 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 font-bold text-[11px] uppercase transition-all cursor-pointer">
-                        <i class="fas fa-arrow-right-to-bracket mr-1"></i> Login Firebase
-                    </button>
-                    <button type="button" id="btn-scouting-dev-login" onclick="desbloquearPanelStaff('Staff Local (Dev)')" 
-                        class="flex-1 py-2 px-3 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase transition-all cursor-pointer" title="Entrar directo en modo desarrollo">
-                        <i class="fas fa-bolt text-yellow-400 mr-1"></i> Entrar (Dev)
-                    </button>
-                </div>
+                <button type="button" id="btn-scouting-signout" onclick="cerrarSesionStaff()" 
+                    class="hidden w-full py-2 px-4 rounded-xl bg-gray-900 hover:bg-red-950/60 border border-red-500/40 text-red-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-out-alt mr-1.5"></i> Cerrar Sesión Actual
+                </button>
+                <div id="scouting-dev-container" class="hidden pt-2 border-t border-gray-800"></div>
             </div>
         </div>
     </div>
@@ -1885,8 +1877,9 @@
         import { db, auth } from "/firebase-config.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { collection, query, where, getDocs, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { getStaffNick } from "/staff-config.js";
-        import "/app-version.js?v=243";
+        import { getStaffNick } from "/staff-config.js?v=316";
+        import { esCorreoStaff } from "/auth-core.js?v=316";
+        import "/app-version.js?v=316";
 
         // ==============================================================
         // CONFIGURACIÓN OFICIAL INMUTABLE: GOOGLE APPS SCRIPT (SCOUTING T3)
@@ -2420,16 +2413,27 @@
         const dashboardContent = document.getElementById('dashboard-content');
         const authLoading = document.getElementById('scouting-auth-loading');
         let moduloYaIniciado = false;
+        let hasFirebaseAuth = false;
+        let cerrandoSesionManual = false;
         const esEntornoLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
-        // En entornos de producción eliminar inmediatamente el botón de bypass dev
-        if (!esEntornoLocal) {
-            const devBtn = document.getElementById('btn-scouting-dev-login');
-            if (devBtn) devBtn.remove();
+        if (esEntornoLocal) {
+            const devContainer = document.getElementById('scouting-dev-container');
+            if (devContainer) {
+                const devBtn = document.createElement('button');
+                devBtn.type = 'button';
+                devBtn.id = 'btn-scouting-dev-login';
+                devBtn.className = 'w-full py-2 px-3 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase transition-all cursor-pointer';
+                devBtn.title = 'Entrar directo en modo desarrollo';
+                devBtn.innerHTML = '<i class="fas fa-bolt text-yellow-400 mr-1"></i> Entrar (Dev)';
+                devBtn.onclick = () => window.desbloquearPanelStaff('Staff Local (Dev)');
+                devContainer.appendChild(devBtn);
+                devContainer.classList.remove('hidden');
+            }
         }
 
         window.desbloquearPanelStaff = function(nick = "Staff LBL") {
-            if (nick === 'Staff Local (Dev)' && !esEntornoLocal) {
+            if ((!hasFirebaseAuth || nick === 'Staff Local (Dev)') && !esEntornoLocal) {
                 console.warn("Bypass de desarrollo no disponible en producción.");
                 window.location.replace('/dashboard?redirect=/staff-scouting');
                 return;
@@ -2441,32 +2445,14 @@
             staffNickActual = nick;
             const userDisp = document.getElementById('user-display');
             if (userDisp) userDisp.textContent = `Sesión: ${staffNickActual}`;
-            localStorage.setItem('lbl_staff_logged_in', 'true');
-            localStorage.setItem('lbl_staff_nick', staffNickActual);
+            if (hasFirebaseAuth) {
+                localStorage.setItem('lbl_staff_logged_in', 'true');
+                localStorage.setItem('lbl_staff_nick', staffNickActual);
+            }
             inicializarModulo();
         };
 
-        window.verificarPinStaffScouting = function() {
-            const input = document.getElementById('input-pin-staff-scouting');
-            const err = document.getElementById('pin-error-staff');
-            const pin = (input ? input.value : '').trim().toLowerCase();
-            if (pin === 'lbl2026' || pin === 'darkcito2026' || pin === 'staff2026' || pin === 'darkcito' || pin === 'scouting3') {
-                if (err) err.classList.add('hidden');
-                window.desbloquearPanelStaff('Staff LBL');
-            } else {
-                if (err) err.classList.remove('hidden');
-            }
-        };
-
-        // Si ya tenía sesión previa recordada en este navegador, dar acceso inmediato sin congelamientos (diferido al siguiente ciclo para garantizar inicialización de todos los módulos)
-        if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-            const savedNick = localStorage.getItem('lbl_staff_nick') || 'Staff LBL';
-            setTimeout(() => {
-                window.desbloquearPanelStaff(savedNick);
-            }, 0);
-        }
-
-        // Timer de seguridad: si Firebase Auth tarda más de 1.8 segundos, no dejar al usuario congelado en pantalla negra
+        // Timer de seguridad: si Firebase Auth tarda más de 2.5 segundos, mostrar pantalla de acceso Staff
         setTimeout(() => {
             if (!moduloYaIniciado) {
                 const spinnerBlock = document.getElementById('scouting-spinner-block');
@@ -2476,19 +2462,43 @@
                     loginFallbackBlock.classList.remove('hidden');
                 }
             }
-        }, 1800);
+        }, 2500);
 
         try {
             onAuthStateChanged(auth, (user) => {
-                if (user) {
+                const spinnerBlock = document.getElementById('scouting-spinner-block');
+                const loginFallbackBlock = document.getElementById('scouting-login-fallback');
+                const deniedBox = document.getElementById('scouting-auth-denied');
+                const deniedText = document.getElementById('scouting-denied-text');
+                const btnSignOut = document.getElementById('btn-scouting-signout');
+
+                if (user && esCorreoStaff(user.email)) {
+                    hasFirebaseAuth = true;
+                    deniedBox?.classList.add('hidden');
+                    btnSignOut?.classList.add('hidden');
                     const nick = getStaffNick(user.email || user.displayName);
                     window.desbloquearPanelStaff(nick);
-                } else if (!moduloYaIniciado) {
-                    const spinnerBlock = document.getElementById('scouting-spinner-block');
-                    const loginFallbackBlock = document.getElementById('scouting-login-fallback');
-                    if (spinnerBlock && loginFallbackBlock) {
-                        spinnerBlock.classList.add('hidden');
-                        loginFallbackBlock.classList.remove('hidden');
+                } else {
+                    hasFirebaseAuth = false;
+                    localStorage.removeItem('lbl_staff_logged_in');
+                    localStorage.removeItem('lbl_staff_nick');
+                    if (moduloYaIniciado && !esEntornoLocal && !cerrandoSesionManual) {
+                        window.location.replace('/dashboard?redirect=/staff-scouting');
+                        return;
+                    }
+                    if (!moduloYaIniciado) {
+                        if (spinnerBlock && loginFallbackBlock) {
+                            spinnerBlock.classList.add('hidden');
+                            loginFallbackBlock.classList.remove('hidden');
+                        }
+                        if (user) {
+                            if (deniedText) deniedText.textContent = `Cuenta ${user.email || 'actual'} no autorizada como Staff`;
+                            deniedBox?.classList.remove('hidden');
+                            btnSignOut?.classList.remove('hidden');
+                        } else {
+                            deniedBox?.classList.add('hidden');
+                            btnSignOut?.classList.add('hidden');
+                        }
                     }
                 }
             });
@@ -2505,6 +2515,7 @@
         }
 
         window.cerrarSesionStaff = async () => {
+            cerrandoSesionManual = true;
             localStorage.removeItem('lbl_staff_logged_in');
             localStorage.removeItem('lbl_staff_nick');
             try {
@@ -2512,7 +2523,7 @@
             } catch (err) {
                 console.error("Error cerrando sesión:", err);
             }
-            window.location.replace('/dashboard');
+            window.location.replace('/dashboard?redirect=/staff-scouting');
         };
 
         // 2. Inicialización
@@ -2581,8 +2592,10 @@
                         riotIdMain: rMain,
                         opggMain: String(p.opggMain || '').trim(),
                         rangoSoloQ: String(p.rangoSoloQ || 'UNRANKED').trim(),
-                        rolSecundario: String(p.rolSecundario || '').trim()
-                        // CERO datos críticos: sin nombreCi, sin ci, sin telefono personal, sin ciudad
+                        rolSecundario: String(p.rolSecundario || '').trim(),
+                        telefono: String(p.telefono || p.phone || '').trim(),
+                        discord: String(p.discord || '').trim()
+                        // Sin nombreCi ni ci: solo nicks competitivos y contacto de jugadores
                     };
                 };
                 return {

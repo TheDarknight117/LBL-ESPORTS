@@ -19,7 +19,7 @@
     <link rel="icon" type="image/png" href="/assets/Logos%20Sponsor/AQMlogo.png">
     
     <!-- Tailwind CSS Compilado & FontAwesome -->
-    <link rel="stylesheet" href="/dist/output.css?v=283">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <style>
@@ -640,8 +640,8 @@
             onAuthStateChanged,
             signOut
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js";
-        import "/app-version.js?v=283";
+        import { STAFF_DIRECTORY, getStaffNick } from "/staff-config.js?v=316";
+        import "/app-version.js?v=316";
 
         // Configuración y Constantes
         const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec";
@@ -743,13 +743,14 @@
                 }
             } catch(e){}
 
-            // 4. Fallback base integrado
-            return {
-                "aquimequedo": { usuario: "aquimequedo", password: "amq2026", nombre: "Encargado AMQ", sede: "AMQ", activo: true },
-                "cajero_amq": { usuario: "cajero_amq", password: "amq2026", nombre: "Cajero Principal AMQ", sede: "AMQ", activo: true },
-                "cajero_aqm": { usuario: "cajero_aqm", password: "amq2026", nombre: "Cajero Principal AMQ", sede: "AMQ", activo: true },
-                "admin_lbl": { usuario: "admin_lbl", password: "lbl2026", nombre: "Administrador LBL", sede: "TODAS", activo: true }
-            };
+            return null;
+        }
+
+        function getAuthorizedStaffNick(email) {
+            const emailLower = (email || '').toLowerCase().trim();
+            if (!emailLower) return null;
+            const match = Object.entries(STAFF_DIRECTORY).find(([mail]) => mail.toLowerCase().trim() === emailLower);
+            return match ? (match[1] || getStaffNick(emailLower)) : null;
         }
 
         window.procesarLoginLAN = async function() {
@@ -759,6 +760,12 @@
             const errBox = document.getElementById('login-error');
             const errMsg = document.getElementById('login-error-msg');
             const btn = document.getElementById('btn-login');
+
+            if (!usuarioInput || !passInput) {
+                errMsg.textContent = "Ingresa usuario y contraseña.";
+                errBox.classList.remove('hidden');
+                return;
+            }
 
             errBox.classList.add('hidden');
             btn.disabled = true;
@@ -778,50 +785,33 @@
                     try {
                         const userCred = await signInWithEmailAndPassword(auth, emailToTest, passInput);
                         if (userCred && userCred.user) {
-                            const mailClean = (userCred.user.email || '').toLowerCase().trim();
-                            const uid = userCred.user.uid;
-                            const isStaff = Boolean(STAFF_DIRECTORY[mailClean] || STAFF_DIRECTORY[uid]);
-                            if (isStaff) {
-                                const nick = getStaffNick(mailClean) || userCred.user.displayName || 'Staff LBL';
-                                localStorage.setItem('lbl_staff_logged_in', 'true');
-                                localStorage.setItem('lbl_staff_nick', nick);
-                                desbloquearPanel(`Staff LBL (${nick})`);
+                            const staffNick = getAuthorizedStaffNick(userCred.user.email);
+                            if (staffNick) {
+                                desbloquearPanel(`Staff LBL (${staffNick})`, {
+                                    usuario: 'staff_lbl',
+                                    nombre: `Staff LBL (${staffNick})`,
+                                    sede: 'TODAS',
+                                    esStaff: true
+                                });
                                 return;
                             }
+                            localStorage.removeItem('lbl_staff_logged_in');
+                            localStorage.removeItem('lbl_staff_nick');
+                            try { await signOut(auth); } catch (_) {}
                         }
                     } catch (fbErr) {
                         console.warn("Intento Firebase Auth Staff no coincidió:", fbErr.code);
                     }
                 }
 
-                // B) Fallback directo para credenciales maestras y PINs de Staff
-                const staffPins = ['lbl2026', 'darkcito2026', 'staff2026', 'scouting3', 'amq2026', 'aqm2026', 'leyu123'];
-                if (staffPins.includes(passInput)) {
-                    if (STAFF_DIRECTORY[usuarioInput] || usuarioInput.includes('staff') || usuarioInput.includes('admin') || usuarioInput.includes('darkcito') || usuarioInput.includes('jhonatan') || usuarioInput.includes('cajero')) {
-                        const nick = STAFF_DIRECTORY[usuarioInput] || 'elDarkcito';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`);
-                        return;
-                    }
-                }
-
-                // C) Verificación contra la base de datos de credenciales LAN en Firestore
+                // B) Verificación contra la base de datos de credenciales LAN en Firestore
                 const cuentas = await obtenerCredencialesFirestore();
-                let cuenta = null;
-                if (cuentas && Object.prototype.hasOwnProperty.call(cuentas, usuarioInput)) {
-                    cuenta = cuentas[usuarioInput];
+                if (!cuentas || Object.keys(cuentas).length === 0) {
+                    throw new Error("No se pudieron cargar las credenciales de sede desde Firestore. Verifica tu conexión.");
                 }
-                
-                // Fallback de compatibilidad cajero_amq / cajero_aqm
-                if (!cuenta && (usuarioInput === 'cajero_amq' || usuarioInput === 'cajero_aqm')) {
-                    if (passInput === 'amq2026' || passInput === 'aqm2026') {
-                        desbloquearPanel("Cajero AMQ (Local)");
-                        return;
-                    }
-                }
+                const cuenta = Object.prototype.hasOwnProperty.call(cuentas, usuarioInput) ? cuentas[usuarioInput] : null;
 
-                if (!cuenta || !cuenta.activo || cuenta.password !== passInput) {
+                if (!cuenta || cuenta.activo === false || !cuenta.password || String(cuenta.password).trim() !== passInput) {
                     throw new Error("Usuario o contraseña incorrectos. Si eres miembro de Staff LBL, ingresa con tu correo oficial o usa el botón de Google.");
                 }
 
@@ -856,15 +846,19 @@
                 const res = await signInWithPopup(auth, provider);
                 if (res && res.user) {
                     const mail = (res.user.email || '').toLowerCase().trim();
-                    const uid = res.user.uid;
-                    const esStaff = Boolean(STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]);
-                    if (!esStaff) {
+                    const staffNick = getAuthorizedStaffNick(mail);
+                    if (!staffNick) {
+                        localStorage.removeItem('lbl_staff_logged_in');
+                        localStorage.removeItem('lbl_staff_nick');
+                        try { await signOut(auth); } catch (_) {}
                         throw new Error(`La cuenta ${mail} no pertenece al Directorio Oficial de Staff LBL.`);
                     }
-                    const nick = getStaffNick(mail) || res.user.displayName || 'Staff LBL';
-                    localStorage.setItem('lbl_staff_logged_in', 'true');
-                    localStorage.setItem('lbl_staff_nick', nick);
-                    desbloquearPanel(`Staff LBL (${nick})`, { usuario: 'staff_lbl', nombre: `Staff LBL (${nick})`, sede: 'TODAS' });
+                    desbloquearPanel(`Staff LBL (${staffNick})`, {
+                        usuario: 'staff_lbl',
+                        nombre: `Staff LBL (${staffNick})`,
+                        sede: 'TODAS',
+                        esStaff: true
+                    });
                     return;
                 }
             } catch (err) {
@@ -930,19 +924,22 @@
             actualizarMetricas();
         };
 
+        let appIniciada = false;
+
         function desbloquearPanel(nombreEncargado, cuentaObj = null) {
             encargadoActual = nombreEncargado || "Encargado AMQ";
             let loginUser = cuentaObj?.usuario || '';
             let suc = 'Miraflores';
+            const esStaffCuenta = Boolean(cuentaObj?.esStaff || loginUser === 'staff_lbl' || String(nombreEncargado || '').startsWith('Staff LBL'));
 
-            if (cuentaObj) {
-                loginUser = cuentaObj.usuario || '';
-                suc = normalizarSucursal(cuentaObj.sucursal, cuentaObj.usuario, cuentaObj.nombre);
-                esStaffOSedeGeneral = (loginUser === 'aquimequedo' || loginUser === 'admin_lbl' || (cuentaObj.sede || '').toUpperCase() === 'TODAS');
-            } else if (nombreEncargado && nombreEncargado.includes('Staff')) {
+            if (esStaffCuenta) {
                 loginUser = 'staff_lbl';
                 suc = localStorage.getItem('amq_sucursal_activa') || 'Miraflores';
                 esStaffOSedeGeneral = true;
+            } else if (cuentaObj) {
+                loginUser = cuentaObj.usuario || '';
+                suc = normalizarSucursal(cuentaObj.sucursal, cuentaObj.usuario, cuentaObj.nombre);
+                esStaffOSedeGeneral = (loginUser === 'aquimequedo' || (cuentaObj.sede || '').toUpperCase() === 'TODAS');
             } else {
                 suc = normalizarSucursal('', loginUser, nombreEncargado);
                 esStaffOSedeGeneral = (loginUser === 'aquimequedo' || loginUser === 'cajero_amq' || loginUser === 'cajero_aqm');
@@ -957,22 +954,28 @@
             sucursalActual = suc;
             usuarioLoginActual = loginUser || 'amq_cajero';
 
-            const sesion = {
-                usuario: encargadoActual,
-                usuarioLogin: usuarioLoginActual,
-                sucursal: sucursalActual,
-                esAdmin: esStaffOSedeGeneral,
-                timestamp: Date.now(),
-                activo: true
-            };
-            localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(sesion));
+            // Persistir sesión LAN solo para cajeros/encargados de sede; Staff se valida siempre vía Firebase Auth
+            if (!esStaffCuenta) {
+                const sesion = {
+                    usuario: encargadoActual,
+                    usuarioLogin: usuarioLoginActual,
+                    sucursal: sucursalActual,
+                    esAdmin: esStaffOSedeGeneral,
+                    timestamp: Date.now(),
+                    activo: true
+                };
+                localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(sesion));
+            }
             localStorage.setItem('amq_sucursal_activa', sucursalActual);
 
             document.getElementById('auth-screen').classList.add('hidden');
             const displayEncargado = document.getElementById('display-encargado');
             if (displayEncargado) displayEncargado.textContent = encargadoActual;
             actualizarBadgeSucursalUI();
-            iniciarApp();
+            if (!appIniciada) {
+                appIniciada = true;
+                iniciarApp();
+            }
         }
 
         window.cerrarSesion = async function() {
@@ -1000,7 +1003,7 @@
         };
 
         // ==============================================================
-        // 2. VERIFICACIÓN DE SESIÓN PERSISTENTE (STAFF Y CAJEROS)
+        // 2. VERIFICACIÓN DE SESIÓN PERSISTENTE (CAJEROS LAN; STAFF SOLO VÍA FIREBASE AUTH)
         // ==============================================================
         function verificarSesionPrevia() {
             try {
@@ -1009,25 +1012,29 @@
                     document.getElementById('auth-screen').classList.remove('hidden');
                     return;
                 }
-                // 1. Acceso Staff previo en este navegador
-                if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-                    const nick = localStorage.getItem('lbl_staff_nick') || 'Staff LBL';
-                    desbloquearPanel(`Staff LBL (${nick})`);
-                    return;
-                }
-                // 2. Sesión LAN del encargado (Vigencia máxima: 14 horas por turno)
+                // Sesión LAN del encargado/cajero de tienda (Vigencia máxima: 14 horas por turno)
                 const s = localStorage.getItem(STORAGE_KEY_AUTH);
                 if (s) {
                     const data = JSON.parse(s);
-                    const catorceHoras = 14 * 60 * 60 * 1000;
-                    if (data && data.activo && (Date.now() - (data.timestamp || 0)) < catorceHoras) {
-                        desbloquearPanel(data.usuario || data.nombre, {
-                            usuario: data.usuarioLogin || data.usuario,
-                            nombre: data.usuario || data.nombre,
-                            sucursal: data.sucursal,
-                            sede: data.esAdmin ? 'TODAS' : 'AMQ'
-                        });
-                        return;
+                    const esStaffGuardado = data && (
+                        data.usuarioLogin === 'staff_lbl' ||
+                        data.usuario === 'staff_lbl' ||
+                        data.esStaff === true ||
+                        String(data.usuario || data.nombre || '').startsWith('Staff LBL')
+                    );
+                    if (esStaffGuardado) {
+                        localStorage.removeItem(STORAGE_KEY_AUTH);
+                    } else {
+                        const catorceHoras = 14 * 60 * 60 * 1000;
+                        if (data && data.activo && (Date.now() - (data.timestamp || 0)) < catorceHoras) {
+                            desbloquearPanel(data.usuario || data.nombre, {
+                                usuario: data.usuarioLogin || data.usuario,
+                                nombre: data.usuario || data.nombre,
+                                sucursal: data.sucursal,
+                                sede: data.esAdmin ? 'TODAS' : 'AMQ'
+                            });
+                            return;
+                        }
                     }
                 }
             } catch (e) {}
@@ -1037,19 +1044,22 @@
         // 3. Listener reactivo de Firebase Auth para miembros de Staff ya autenticados
         if (auth) {
             onAuthStateChanged(auth, (user) => {
-                if (user) {
+                const staffNick = user ? getAuthorizedStaffNick(user.email) : null;
+                if (user && staffNick) {
                     if (sessionStorage.getItem('lbl_lan_manual_signout') === 'true') {
                         return;
                     }
-                    const mail = (user.email || '').toLowerCase().trim();
-                    const uid = user.uid;
-                    if (STAFF_DIRECTORY[mail] || STAFF_DIRECTORY[uid]) {
-                        const nick = getStaffNick(mail) || user.displayName || 'Staff LBL';
-                        localStorage.setItem('lbl_staff_logged_in', 'true');
-                        localStorage.setItem('lbl_staff_nick', nick);
-                        desbloquearPanel(`Staff LBL (${nick})`);
-                    }
+                    desbloquearPanel(`Staff LBL (${staffNick})`, {
+                        usuario: 'staff_lbl',
+                        nombre: `Staff LBL (${staffNick})`,
+                        sede: 'TODAS',
+                        esStaff: true
+                    });
+                    return;
                 }
+                // Nunca desbloquear con usuario normal no-Staff ni confiar en lbl_staff_logged_in
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
             });
         }
 

@@ -52,8 +52,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=287">
-    <script type="module" src="/app-version.js?v=288"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=317">
+    <script type="module" src="/app-version.js?v=317"></script>
     <script src="/sc3-logos.js?v=243"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
@@ -379,6 +379,9 @@
             cursor: pointer;
             user-select: none;
         }
+        .chip-filter.hidden {
+            display: none !important;
+        }
         .chip-filter:hover {
             border-color: #06b6d4;
             color: #ffffff;
@@ -485,14 +488,8 @@
                 Accede a la información de nuestros torneos oficiales y scouting en tiempo real
             </p>
             
-            <!-- Selector de Torneo (Botones con Logos Normalizados) -->
-            <div id="tournament-selector" class="flex flex-row overflow-x-auto md:overflow-x-visible justify-start md:justify-center items-center gap-2.5 sm:gap-3 md:gap-4 max-w-4xl mx-auto mb-6 sm:mb-8 no-scrollbar pt-3 pb-2 px-3 sm:px-4 w-full snap-x snap-mandatory">
-                <button id="btn-scouting3" onclick="cambiarTorneo(4)" class="group relative flex items-center justify-center rounded-xl border border-emerald-500 bg-[#070707]/90 shadow-[0_0_18px_rgba(16,185,129,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-36 sm:w-44 md:w-52 h-12 md:h-16 shrink-0 px-3 cursor-pointer snap-start">
-                    <span class="absolute -top-2.5 right-1 sm:-right-2 px-2 py-0.5 rounded-full bg-emerald-500 text-black font-black text-[8px] sm:text-[9px] uppercase tracking-wider sm:tracking-widest shadow-[0_0_10px_rgba(16,185,129,0.8)] flex items-center gap-1 z-10">
-                        <span class="w-1.5 h-1.5 rounded-full bg-black animate-ping"></span> EN CURSO
-                    </span>
-                    <img src="/assets/LEGION_X_SC3.png" loading="lazy" decoding="async" alt="Copa Legion X Scouting 3" class="max-h-8 md:max-h-11 max-w-[90%] w-auto object-contain transition-transform duration-300 group-hover:scale-105">
-                </button>
+            <!-- Selector de Torneo (Botones con Logos Normalizados: SC1, SC2, Open Qualifier, SC3 y La Paz VS Cochabamba) -->
+            <div id="tournament-selector" class="flex flex-row overflow-x-auto lg:overflow-x-visible justify-start lg:justify-center items-center gap-2.5 sm:gap-3 md:gap-4 max-w-6xl mx-auto mb-6 sm:mb-8 no-scrollbar pt-3 pb-2 px-3 sm:px-4 w-full snap-x snap-mandatory">
                 <button id="btn-scouting1" onclick="cambiarTorneo(1)" class="group relative flex items-center justify-center rounded-xl border border-white/5 bg-black/40 hover:bg-[#070707]/60 hover:border-cyan-500/30 transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shadow-md shrink-0 px-2 cursor-pointer snap-start">
                     <img src="assets/scouting1.webp" loading="lazy" decoding="async" onerror="this.src='assets/scouting1.png'" alt="Scouting Tournament 1" class="max-h-7 md:max-h-9 max-w-[85%] w-auto object-contain transition-transform duration-300 group-hover:scale-105">
                 </button>
@@ -502,23 +499,42 @@
                 <button id="btn-qualifier" onclick="cambiarTorneo(3)" class="group relative flex items-center justify-center rounded-xl border border-white/5 bg-black/40 hover:bg-[#070707]/60 hover:border-cyan-500/30 transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shadow-md shrink-0 px-2 cursor-pointer snap-start">
                     <img src="assets/open_qualifier.webp" loading="lazy" decoding="async" onerror="this.src='assets/open_qualifier.png'" alt="Open Qualifier" class="max-h-7 md:max-h-9 max-w-[85%] w-auto object-contain transition-transform duration-300 group-hover:scale-105">
                 </button>
+                <button id="btn-scouting3" onclick="cambiarTorneo(4)" class="group relative flex items-center justify-center rounded-xl border border-white/5 bg-black/40 hover:bg-[#070707]/60 hover:border-cyan-500/30 transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shadow-md shrink-0 px-3 cursor-pointer snap-start">
+                    <img src="/assets/LEGION_X_SC3.png" loading="lazy" decoding="async" alt="Copa Legion X Scouting 3" class="max-h-8 md:max-h-10 max-w-[90%] w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+                </button>
+                <button id="btn-lpxcbba" onclick="cambiarTorneo(5)" class="group relative flex items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-[#070707]/90 shadow-[0_0_18px_rgba(16,185,129,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-40 sm:w-48 md:w-56 h-12 md:h-16 shrink-0 px-3 cursor-pointer snap-start" title="Torneo Presencial: La Paz vs Cochabamba">
+                    <span class="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-emerald-500 text-black font-black text-[8px] sm:text-[9px] uppercase tracking-wider sm:tracking-widest shadow-[0_0_10px_rgba(16,185,129,0.8)] flex items-center gap-1 z-10 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-black animate-ping"></span> EN CURSO
+                    </span>
+                    <img src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" loading="lazy" decoding="async" alt="Aquí Me Quedo La Paz" class="max-h-7 md:max-h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_0_8px_rgba(244,63,94,0.45)]">
+                    <span class="font-black italic text-xs md:text-sm text-white tracking-wider">VS</span>
+                    <img src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png" loading="lazy" decoding="async" alt="SMOK Cochabamba" class="max-h-7 md:max-h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_0_8px_rgba(16,185,129,0.45)]">
+                </button>
             </div>
         </div>
 
         <!-- Sección de Descripción del Torneo Activo (Con Marco de Logo Normalizado e Indexador de Equipos) -->
         <div id="tournament-description-box" class="flex flex-col md:flex-row items-center gap-4 sm:gap-6 md:gap-8 max-w-7xl mx-auto mb-6 sm:mb-8 glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-white/5 shadow-lg w-full">
             <div id="td-logo-container" class="flex items-center justify-center shrink-0 w-full md:w-72 lg:w-80 h-16 sm:h-20 md:h-24">
-                <img id="td-logo" src="/assets/LEGION_X_SC3.png" loading="lazy" decoding="async" alt="Torneo Logo" class="max-h-14 sm:max-h-16 md:max-h-20 max-w-[240px] sm:max-w-[270px] md:max-w-[290px] w-auto h-auto object-contain drop-shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all duration-300">
+                <img id="td-logo" src="/assets/LEGION_X_SC3.png" loading="lazy" decoding="async" alt="Torneo Logo" class="hidden max-h-14 sm:max-h-16 md:max-h-20 max-w-[240px] sm:max-w-[270px] md:max-w-[290px] w-auto h-auto object-contain drop-shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all duration-300">
+                <div id="td-logo-lpxcbba" class="flex flex-col items-center justify-center gap-1 transition-all duration-300">
+                    <div class="flex items-center justify-center gap-3 sm:gap-4">
+                        <img src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" loading="lazy" decoding="async" alt="Aquí Me Quedo La Paz" class="h-11 sm:h-14 md:h-16 w-auto object-contain drop-shadow-[0_0_14px_rgba(244,63,94,0.45)]">
+                        <span class="font-black italic text-lg sm:text-xl md:text-2xl text-white tracking-wider">VS</span>
+                        <img src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png" loading="lazy" decoding="async" alt="SMOK Cochabamba" class="h-11 sm:h-14 md:h-16 w-auto object-contain drop-shadow-[0_0_14px_rgba(16,185,129,0.45)]">
+                    </div>
+                    <span class="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">La Paz • Cochabamba</span>
+                </div>
             </div>
             <div class="text-left w-full space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between md:justify-start gap-2 sm:gap-3">
-                    <h2 id="td-title" class="text-lg sm:text-xl md:text-2xl font-black uppercase italic tracking-tight text-white leading-tight">Copa Legion x Torneo Scouting 3</h2>
+                    <h2 id="td-title" class="text-lg sm:text-xl md:text-2xl font-black uppercase italic tracking-tight text-white leading-tight">Torneo Presencial: La Paz vs Cochabamba</h2>
                     <span id="td-badge" class="px-2.5 sm:px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 font-black text-[11px] sm:text-xs uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.25)] self-start sm:self-auto shrink-0">
                         <i class="fas fa-users text-[11px]"></i> <span id="td-count-text">Cargando Equipos...</span>
                     </span>
                 </div>
                 <p id="td-text" class="text-gray-300 text-xs sm:text-sm md:text-base leading-relaxed font-normal sm:font-medium">
-                    Base de datos pública oficial en tiempo real de la Copa Legion x Torneo Scouting 3. Consulta los logos oficiales, nicks de cuenta LAS y cuenta MAIN (OP.GG), junto al contacto directo del representante de cada equipo. Si detectas alguna irregularidad en un OP.GG o cambio de nick, puedes enviar una nota directa al Staff desde la ficha del equipo.
+                    Base de datos pública oficial en tiempo real del Torneo Presencial La Paz (Aquí Me Quedo) vs Cochabamba (SMOK LAN CENTER). Consulta los equipos confirmados, sedes, rosters verificados, rangos SoloQ y perfiles OP.GG oficiales.
                 </p>
             </div>
         </div>
@@ -540,12 +556,18 @@
             <input type="text" id="searchInput" class="search-box !pl-12 text-sm sm:text-base py-2.5 sm:py-3" placeholder="Buscar por equipo, TAG, nick o rango...">
         </div>
 
-        <!-- Indicadores Esenciales: High Elo, Notas/Observaciones y Jugadores Baneados -->
+        <!-- Indicadores Esenciales: Sede Presencial, High Elo, Notas/Observaciones y Jugadores Baneados -->
         <div id="filter-chips-container" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-2xl mx-auto mb-4 px-1 sm:px-2">
+            <button type="button" id="chip-sede-lp" class="hidden chip-filter" onclick="toggleFiltro('sede_lp')" title="Filtrar equipos de Sede La Paz (Aquí Me Quedo)">
+                <span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5 inline-block"></span> La Paz • AMQ <span class="chip-count" id="count-chip-lp">0</span>
+            </button>
+            <button type="button" id="chip-sede-cbba" class="hidden chip-filter" onclick="toggleFiltro('sede_cbba')" title="Filtrar equipos de Sede Cochabamba (SMOK)">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 inline-block"></span> Cochabamba • SMOK <span class="chip-count" id="count-chip-cbba">0</span>
+            </button>
             <button type="button" id="chip-high-elo" class="chip-filter filter-toprank" onclick="toggleFiltro('high_elo')" title="Filtrar por equipos con talentos de alto elo">
                 <i class="fas fa-crown mr-1 sm:mr-1.5 text-[10px]"></i> High Elo <span class="chip-count" id="count-chip-top">0</span>
             </button>
-            <button type="button" id="chip-notas" class="chip-filter" onclick="toggleFiltro('notas')" title="Filtrar por equipos con notas o reportes de revisión activos">
+            <button type="button" id="chip-notas" class="hidden chip-filter" onclick="toggleFiltro('notas')" title="Filtrar por equipos con notas o reportes de revisión activos">
                 <i class="fas fa-flag mr-1 sm:mr-1.5 text-[10px] text-amber-400"></i> Notas / Reportes <span class="chip-count" id="count-chip-notas">0</span>
             </button>
             <button type="button" id="chip-banned" class="chip-filter filter-banned" onclick="toggleFiltro('banned')" title="Ver equipos con jugadores o sanciones oficiales">
@@ -747,19 +769,31 @@
     </div>
 
     <script type="module">
-        import { db } from "/firebase-config.js";
-        import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { db, auth } from "/firebase-config.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { esCorreoStaff } from "/auth-core.js?v=316";
+        import {
+            TORNEO_LAN_ID,
+            TORNEO_LAN_COLLECTION,
+            TORNEO_LAN_PUBLIC_DOC,
+            sanitizarEquipoTorneoLanPublico
+        } from "/anti-smurf-core.js?v=315";
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzxu9funupVszSkq-kR3czuW_uTDKUjO13-jY3NtQluWG4y7XAeOh5T6qed6YJL5dGL3w/exec";
         const SCOUTING3_API_URL = "https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec";
-        const S3_STORAGE_KEY = 'lbl_scouting3_public_sanitized_v288';
+        const S3_STORAGE_KEY = 'lbl_scouting3_public_sanitized_v317';
+        const LPXCBBA_STORAGE_KEY = 'lbl_lpxcbba_public_sanitized_v317';
+        let isStaffSessionVerified = false;
 
-        let activeTournament = 4; // Por defecto mostrar Scouting 3 (Copa Legion x Torneo Scouting 3)
+        let activeTournament = 5; // Por defecto mostrar el torneo en curso: La Paz vs Cochabamba
         let scoutingTeams = [];
         let scouting1Teams = [];
         let scouting2Teams = [];
         let qualifierTeams = [];
         let scouting3Teams = [];
+        let scouting3ApiTeams = [];
+        let presencialTeams = [];
         let currentModalTeamObj = null;
         let reportesComunidadActivos = []; // Reportes activos desde Firestore torneos_activos/scouting3_reportes
         let lastFirestoreSyncTimestamp = 0;
@@ -962,8 +996,24 @@
             return true;
         }
 
-        // Convierte un equipo crudo de Scouting 3 (Google Sheets o Firestore) a un objeto público 100% sanitizado
-        // CERO información crítica: sin nombres reales, sin C.I./DNI, sin teléfonos personales de jugadores, sin ciudades ni pagos.
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function esValorContactoValido(val) {
+            const s = String(val || '').trim();
+            if (!s || s === '.' || s === '-' || s === '--') return false;
+            const lower = s.toLowerCase();
+            return !['no', 'n/a', 'na', 'ninguno', 'ninguna', 'sin numero', 'sin número', 'no tiene'].includes(lower);
+        }
+
+        // Convierte un equipo crudo de Scouting 3 (Google Sheets o Firestore) a un objeto público
+        // Incluye nicks competitivos, OP.GG y números de contacto / Discord de jugadores y representantes (cero C.I. ni nombres reales).
         function sanitizarEquipoScouting3(rawEq, idx = 0) {
             if (!rawEq) return null;
             const estadoEq = String(rawEq.estado || 'Pendiente').trim();
@@ -990,6 +1040,9 @@
                     opggMain = `https://${opggMain}`;
                 }
 
+                const rawPhone = String(j.telefono || j.phone || '').trim();
+                const rawDiscord = String(j.discord || '').trim();
+
                 return {
                     isScouting3: true,
                     role: String(j.posicion || j.rolPrincipal || j.role || rolDefault).toUpperCase(),
@@ -1000,8 +1053,8 @@
                     opggMain: opggMain,
                     rank: String(j.rangoSoloQ || j.rank || 'UNRANKED').trim(),
                     sec_role: String(j.rolSecundario || j.sec_role || '').trim(),
-                    phone: '', // Oculto por privacidad en jugadores individuales
-                    discord: '' // Solo se expone el contacto del representante
+                    phone: esValorContactoValido(rawPhone) ? rawPhone : '',
+                    discord: esValorContactoValido(rawDiscord) ? rawDiscord : ''
                 };
             };
 
@@ -1030,8 +1083,11 @@
             const nombreEquipo = String(rawEq.nombre || rawEq.name || 'Equipo Scouting 3').trim();
             const tagEquipo = String(rawEq.tag || '').trim();
             const rawLogo = String(rawEq.logoRaw || rawEq.logo || '').trim();
-            const notasStaffStr = String(rawEq.notasStaff || rawEq.staffNotes || '').trim();
             const localLogo = (typeof window.findLocalSc3Logo === 'function') ? window.findLocalSc3Logo(nombreEquipo, tagEquipo) : null;
+            const repPhoneRaw = String(rawEq.capitan?.telefono || rawEq.repPhone || '').trim();
+            const repDiscordRaw = String(rawEq.capitan?.discord || rawEq.repDiscord || '').trim();
+            const subPhoneRaw = String(rawEq.subcapitan?.telefono || rawEq.subPhone || '').trim();
+            const subDiscordRaw = String(rawEq.subcapitan?.discord || rawEq.subDiscord || '').trim();
 
             return {
                 id: rawEq.rowId || rawEq.id || (idx + 1),
@@ -1043,12 +1099,124 @@
                 logoModal: localLogo || normalizarUrlDriveImagen(rawLogo, 's400'),
                 logoRaw: rawLogo,
                 estado: estadoEq,
-                repPhone: String(rawEq.capitan?.telefono || rawEq.repPhone || '').trim(),
+                repPhone: esValorContactoValido(repPhoneRaw) ? repPhoneRaw : '',
+                repDiscord: esValorContactoValido(repDiscordRaw) ? repDiscordRaw : '',
+                subPhone: esValorContactoValido(subPhoneRaw) ? subPhoneRaw : '',
+                subDiscord: esValorContactoValido(subDiscordRaw) ? subDiscordRaw : '',
                 top,
                 jg,
                 mid,
                 adc,
                 supp,
+                subs
+            };
+        }
+
+        function fusionarContactosScouting3(listaDestino, listaFuente) {
+            if (!Array.isArray(listaDestino) || !Array.isArray(listaFuente) || listaFuente.length === 0) return listaDestino;
+            return listaDestino.map(eq => {
+                const match = listaFuente.find(f =>
+                    (eq.rowId && f.rowId && String(f.rowId) === String(eq.rowId)) ||
+                    (eq.name && f.name && f.name.toLowerCase().trim() === eq.name.toLowerCase().trim())
+                );
+                if (!match) return eq;
+
+                const jugadoresFuente = [match.top, match.jg, match.mid, match.adc, match.supp, ...(match.subs || [])].filter(Boolean);
+                const enrichPlayer = (p, roleKey) => {
+                    if (!p) return p;
+                    if (p.phone && p.discord) return p;
+                    const pNick = String(p.lol_id || p.name || '').toLowerCase().trim();
+                    const foundP = jugadoresFuente.find(fp => {
+                        const fpNick = String(fp.lol_id || fp.name || '').toLowerCase().trim();
+                        return (pNick && fpNick === pNick) || (roleKey && String(fp.role || '').toUpperCase() === roleKey);
+                    });
+                    if (!foundP) return p;
+                    return {
+                        ...p,
+                        phone: p.phone || foundP.phone || '',
+                        discord: p.discord || foundP.discord || ''
+                    };
+                };
+
+                return {
+                    ...eq,
+                    repPhone: eq.repPhone || match.repPhone || '',
+                    repDiscord: eq.repDiscord || match.repDiscord || '',
+                    subPhone: eq.subPhone || match.subPhone || '',
+                    subDiscord: eq.subDiscord || match.subDiscord || '',
+                    top: enrichPlayer(eq.top, 'TOP'),
+                    jg: enrichPlayer(eq.jg, 'JG'),
+                    mid: enrichPlayer(eq.mid, 'MID'),
+                    adc: enrichPlayer(eq.adc, 'ADC'),
+                    supp: enrichPlayer(eq.supp, 'SUPP'),
+                    subs: Array.isArray(eq.subs) ? eq.subs.map(s => enrichPlayer(s, '')) : []
+                };
+            });
+        }
+
+        function equipoSc3TieneTelefonosJugadores(lista) {
+            if (!Array.isArray(lista)) return false;
+            return lista.some(eq => [eq.top, eq.jg, eq.mid, eq.adc, eq.supp, ...(eq.subs || [])].some(p => p && p.phone));
+        }
+
+        function convertirEquipoPresencialParaScouting(rawLan, idx = 0) {
+            if (!rawLan) return null;
+            const mapJug = (j, fallbackPos) => {
+                if (!j) return null;
+                const rTorneo = String(j.riotIdTorneo || j.lol_id || j.name || '').trim();
+                if (!rTorneo) return null;
+                const rawPhone = String(j.phone || j.whapp || j.telefono || '').trim();
+                const rawDiscord = String(j.discord || '').trim();
+                return {
+                    isPresencial: true,
+                    role: String(j.rolPrincipal || j.role || fallbackPos).toUpperCase(),
+                    name: rTorneo,
+                    lol_id: rTorneo,
+                    opgg: String(j.opggTorneo || j.opgg || '').trim(),
+                    riotIdMain: String(j.riotIdMain || '').trim(),
+                    regionMain: String(j.regionMain || '').trim(),
+                    opggMain: String(j.opggMain || '').trim(),
+                    rank: String(j.rangoMax || j.rank || 'Esmeralda 1').trim(),
+                    sec_role: String(j.rolSecundario || j.sec_role || '').trim(),
+                    esCapitan: Boolean(j.esCapitan),
+                    phone: esValorContactoValido(rawPhone) ? rawPhone : '',
+                    discord: esValorContactoValido(rawDiscord) ? rawDiscord : ''
+                };
+            };
+
+            const tits = Array.isArray(rawLan.titulares) ? rawLan.titulares : [];
+            const findSlot = (posKey, fallbackIdx) => {
+                const found = tits.find(t => t && String(t.rolPrincipal || '').toUpperCase().includes(posKey));
+                return mapJug(found || tits[fallbackIdx], posKey);
+            };
+            const subs = (Array.isArray(rawLan.suplentes) ? rawLan.suplentes : []).map(s => mapJug(s, 'SUB')).filter(Boolean);
+            const logoUrl = String(rawLan.equipo?.logo || '/assets/logo.webp').trim();
+            const sedeRaw = String(rawLan.sedeDepartamento || 'La Paz').trim();
+            const sedeNormalizada = sedeRaw.toLowerCase().includes('cocha') ? 'Cochabamba' : 'La Paz';
+            const repPhoneRaw = String(rawLan.repPhone || rawLan.capitanContacto?.whapp || '').trim();
+            const repDiscordRaw = String(rawLan.repDiscord || rawLan.capitanContacto?.discord || '').trim();
+            const subPhoneRaw = String(rawLan.subPhone || rawLan.subcapitanContacto?.whapp || '').trim();
+            const subDiscordRaw = String(rawLan.subDiscord || rawLan.subcapitanContacto?.discord || '').trim();
+
+            return {
+                id: rawLan.id || `lan_${idx + 1}`,
+                isPresencial: true,
+                sedeDepartamento: sedeNormalizada,
+                sedeSponsor: sedeNormalizada === 'Cochabamba' ? 'SMOK LAN CENTER' : 'Aquí Me Quedo',
+                name: String(rawLan.equipo?.nombre || 'Equipo Confirmado').trim(),
+                tag: String(rawLan.equipo?.tag || 'LBL').trim().toUpperCase(),
+                logo: logoUrl,
+                logoModal: logoUrl,
+                estado: 'Aceptado',
+                repPhone: esValorContactoValido(repPhoneRaw) ? repPhoneRaw : '',
+                repDiscord: esValorContactoValido(repDiscordRaw) ? repDiscordRaw : '',
+                subPhone: esValorContactoValido(subPhoneRaw) ? subPhoneRaw : '',
+                subDiscord: esValorContactoValido(subDiscordRaw) ? subDiscordRaw : '',
+                top: findSlot('TOP', 0),
+                jg: findSlot('JG', 1),
+                mid: findSlot('MID', 2),
+                adc: findSlot('ADC', 3),
+                supp: findSlot('SUP', 4),
                 subs
             };
         }
@@ -1089,10 +1257,14 @@
             const tdCount = document.getElementById('td-count-text');
             const tdBadge = document.getElementById('td-badge');
             
-            if (activeTournament === 4) {
-                if (tdTitle) tdTitle.textContent = "Copa Legion x Torneo Scouting 3";
-                if (tdCount) tdCount.textContent = `${scouting3Teams.length} Equipos en Competencia`;
+            if (activeTournament === 5) {
+                if (tdTitle) tdTitle.textContent = "Torneo Presencial: La Paz vs Cochabamba";
+                if (tdCount) tdCount.textContent = `${presencialTeams.length} Equipos Confirmados`;
                 if (tdBadge) tdBadge.className = "px-2.5 sm:px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 font-black text-[11px] sm:text-xs uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.25)] self-start sm:self-auto shrink-0";
+            } else if (activeTournament === 4) {
+                if (tdTitle) tdTitle.textContent = "Copa Legion x Torneo Scouting 3";
+                if (tdCount) tdCount.textContent = `${scouting3Teams.length} Equipos Registrados`;
+                if (tdBadge) tdBadge.className = "px-2.5 sm:px-3 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/40 text-cyan-400 font-black text-[11px] sm:text-xs uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_0_12px_rgba(6,182,212,0.25)] self-start sm:self-auto shrink-0";
             } else if (activeTournament === 1) {
                 if (tdTitle) tdTitle.textContent = "Scouting Tournament 1";
                 if (tdCount) tdCount.textContent = `${scouting1Teams.length} Equipos Registrados`;
@@ -1106,6 +1278,100 @@
                 if (tdCount) tdCount.textContent = `${qualifierTeams.length} Equipos Registrados`;
                 if (tdBadge) tdBadge.className = "px-2.5 sm:px-3 py-1 rounded-full bg-rose-950/70 border border-rose-500/40 text-rose-400 font-black text-[11px] sm:text-xs uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_0_12px_rgba(244,63,94,0.25)] self-start sm:self-auto shrink-0";
             }
+        }
+
+        let lastPresencialDataHash = '';
+        function refrescarVistaPresencialViva() {
+            actualizarIndexadorTorneo();
+            if (activeTournament === 5) {
+                ocultarSkeletonYMostrarGrilla();
+                scoutingTeams = presencialTeams;
+                actualizarContadoresIndicadores(scoutingTeams);
+                ejecutarFiltro();
+            }
+        }
+
+        function iniciarListenersTiempoRealPresencial() {
+            let recibioColeccionDirecta = false;
+            try {
+                onSnapshot(doc(db, 'torneos_activos', TORNEO_LAN_PUBLIC_DOC), (snap) => {
+                    if (snap.exists() && !recibioColeccionDirecta) {
+                        const data = snap.data();
+                        if (Array.isArray(data.equiposAceptados)) {
+                            const lista = ordenarEquiposAlfabeticamente(
+                                data.equiposAceptados.map((e, idx) => convertirEquipoPresencialParaScouting(e, idx)).filter(Boolean)
+                            );
+                            const hash = JSON.stringify(lista.map(e => `${e.id}_${e.name}_${e.tag}_${e.sedeDepartamento}`));
+                            if (hash !== lastPresencialDataHash) {
+                                lastPresencialDataHash = hash;
+                                presencialTeams = lista;
+                                try { localStorage.setItem(LPXCBBA_STORAGE_KEY, JSON.stringify(lista)); } catch (_) {}
+                                refrescarVistaPresencialViva();
+                            }
+                        }
+                    }
+                }, () => {});
+            } catch (_) {}
+
+            try {
+                const qAceptados = query(collection(db, TORNEO_LAN_COLLECTION), where('estado', '==', 'Aceptado'));
+                onSnapshot(qAceptados, (snap) => {
+                    const adjuntarContactosJugador = (sanitizado, rawLista = [], idx = 0) => {
+                        if (!sanitizado) return null;
+                        const rNick = String(sanitizado.riotIdTorneo || '').toLowerCase().trim();
+                        const listArr = Array.isArray(rawLista) ? rawLista : [];
+                        const rawMatch = listArr.find(rj => {
+                            if (!rj) return false;
+                            const jNick = String(rj.riotIdTorneo || rj.riotId || '').toLowerCase().trim();
+                            return jNick && jNick === rNick;
+                        }) || listArr[idx];
+                        const rawPhone = rawMatch ? String(rawMatch.whapp || rawMatch.telefono || rawMatch.phone || '').trim() : '';
+                        const rawDiscord = rawMatch ? String(rawMatch.discord || '').trim() : '';
+                        const rawSecRole = rawMatch ? String(rawMatch.rolSecundario || rawMatch.sec_role || '').trim() : '';
+                        return {
+                            ...sanitizado,
+                            rolSecundario: rawSecRole || sanitizado.rolSecundario || '',
+                            phone: esValorContactoValido(rawPhone) ? rawPhone : '',
+                            discord: esValorContactoValido(rawDiscord) ? rawDiscord : ''
+                        };
+                    };
+
+                    const listaRaw = [];
+                    snap.forEach(d => {
+                        const raw = { id: d.id, ...d.data() };
+                        if (!raw.torneoId || raw.torneoId === TORNEO_LAN_ID) {
+                            const clean = sanitizarEquipoTorneoLanPublico(raw);
+                            if (clean) {
+                                clean.titulares = (clean.titulares || []).map((t, i) => adjuntarContactosJugador(t, raw.titulares, i)).filter(Boolean);
+                                clean.suplentes = (clean.suplentes || []).map((s, i) => adjuntarContactosJugador(s, raw.suplentes, i)).filter(Boolean);
+                                const capPhoneRaw = String(raw.capitanContacto?.whapp || '').trim();
+                                const capDiscordRaw = String(raw.capitanContacto?.discord || '').trim();
+                                const subPhoneRaw = String(raw.subcapitanContacto?.whapp || '').trim();
+                                const subDiscordRaw = String(raw.subcapitanContacto?.discord || '').trim();
+                                const capJugador = clean.titulares.find(j => j.esCapitan);
+                                clean.repPhone = esValorContactoValido(capPhoneRaw) ? capPhoneRaw : (capJugador?.phone || '');
+                                clean.repDiscord = esValorContactoValido(capDiscordRaw) ? capDiscordRaw : (capJugador?.discord || '');
+                                clean.subPhone = esValorContactoValido(subPhoneRaw) ? subPhoneRaw : '';
+                                clean.subDiscord = esValorContactoValido(subDiscordRaw) ? subDiscordRaw : '';
+                                listaRaw.push(clean);
+                            }
+                        }
+                    });
+                    if (listaRaw.length > 0 || presencialTeams.length === 0) {
+                        recibioColeccionDirecta = true;
+                        const lista = ordenarEquiposAlfabeticamente(
+                            listaRaw.map((e, idx) => convertirEquipoPresencialParaScouting(e, idx)).filter(Boolean)
+                        );
+                        const hash = JSON.stringify(lista.map(e => `${e.id}_${e.name}_${e.tag}_${e.sedeDepartamento}_${e.logo}_${e.repPhone}_${e.subPhone}_${e.top?.phone}_${e.jg?.phone}_${e.mid?.phone}_${e.adc?.phone}_${e.supp?.phone}`));
+                        if (hash !== lastPresencialDataHash || activeTournament === 5) {
+                            lastPresencialDataHash = hash;
+                            presencialTeams = lista;
+                            try { localStorage.setItem(LPXCBBA_STORAGE_KEY, JSON.stringify(lista)); } catch (_) {}
+                            refrescarVistaPresencialViva();
+                        }
+                    }
+                }, () => {});
+            } catch (_) {}
         }
 
         let sc3RefreshTimer = null;
@@ -1137,7 +1403,7 @@
 
         function generarHashEquiposScouting3(lista) {
             if (!Array.isArray(lista)) return '';
-            return lista.map(e => `${e.rowId || e.id}_${e.name}_${e.tag}_${e.logoRaw || e.logo}_${e.repPhone}_${e.top?.name}_${e.jg?.name}_${e.mid?.name}_${e.adc?.name}_${e.supp?.name}`).join('|');
+            return lista.map(e => `${e.rowId || e.id}_${e.name}_${e.tag}_${e.logoRaw || e.logo}_${e.repPhone}_${e.subPhone}_${e.top?.name}_${e.top?.phone}_${e.jg?.name}_${e.jg?.phone}_${e.mid?.name}_${e.mid?.phone}_${e.adc?.name}_${e.adc?.phone}_${e.supp?.name}_${e.supp?.phone}`).join('|');
         }
 
         async function revalidarScouting3EnVivo() {
@@ -1147,20 +1413,26 @@
                 if (res.ok) {
                     const json = await res.json();
                     if (json && json.success && Array.isArray(json.equipos)) {
-                        if (Date.now() - lastFirestoreSyncTimestamp < 15000 && scouting3Teams.length > 0) {
-                            return;
-                        }
                         const sanitized = ordenarEquiposAlfabeticamente(
                             json.equipos.map((eq, i) => sanitizarEquipoScouting3(eq, i)).filter(Boolean)
                         );
+                        scouting3ApiTeams = sanitized;
+
+                        if (Date.now() - lastFirestoreSyncTimestamp < 15000 && equipoSc3TieneTelefonosJugadores(scouting3Teams)) {
+                            return;
+                        }
                         if (sanitized.length > 0) {
-                            const nuevoHash = generarHashEquiposScouting3(sanitized);
+                            const merged = fusionarContactosScouting3(
+                                (Date.now() - lastFirestoreSyncTimestamp < 15000 && scouting3Teams.length > 0) ? scouting3Teams : sanitized,
+                                sanitized
+                            );
+                            const nuevoHash = generarHashEquiposScouting3(merged);
                             if (nuevoHash === lastScouting3DataHash) {
                                 return; // Mismos datos: cero parpadeo
                             }
                             lastScouting3DataHash = nuevoHash;
-                            scouting3Teams = sanitized;
-                            try { localStorage.setItem(S3_STORAGE_KEY, JSON.stringify(sanitized)); } catch (e) {}
+                            scouting3Teams = merged;
+                            try { localStorage.setItem(S3_STORAGE_KEY, JSON.stringify(merged)); } catch (e) {}
                             programarRefrescoScouting3();
                         }
                     }
@@ -1177,9 +1449,11 @@
                         const data = snap.data();
                         if (Array.isArray(data.equipos) && data.equipos.length > 0) {
                             lastFirestoreSyncTimestamp = Date.now();
-                            const sanitized = ordenarEquiposAlfabeticamente(
+                            let sanitized = ordenarEquiposAlfabeticamente(
                                 data.equipos.map((eq, i) => sanitizarEquipoScouting3(eq, i)).filter(Boolean)
                             );
+                            const fuenteContactos = scouting3ApiTeams.length > 0 ? scouting3ApiTeams : scouting3Teams;
+                            sanitized = fusionarContactosScouting3(sanitized, fuenteContactos);
                             if (sanitized.length > 0) {
                                 const nuevoHash = generarHashEquiposScouting3(sanitized);
                                 if (nuevoHash === lastScouting3DataHash) {
@@ -1246,6 +1520,14 @@
 
         async function fetchScoutingData() {
             try {
+                const cachedLp = localStorage.getItem(LPXCBBA_STORAGE_KEY);
+                if (cachedLp) {
+                    const parsedLp = JSON.parse(cachedLp);
+                    if (Array.isArray(parsedLp) && parsedLp.length > 0) {
+                        presencialTeams = ordenarEquiposAlfabeticamente(parsedLp);
+                        lastPresencialDataHash = JSON.stringify(presencialTeams.map(e => `${e.id}_${e.name}_${e.tag}_${e.sedeDepartamento}`));
+                    }
+                }
                 const cachedS3 = localStorage.getItem(S3_STORAGE_KEY);
                 if (cachedS3) {
                     const parsedS3 = JSON.parse(cachedS3);
@@ -1265,6 +1547,7 @@
                 console.warn("Caché local no disponible:", err);
             }
 
+            iniciarListenersTiempoRealPresencial();
             iniciarListenersTiempoRealScouting3();
 
             try {
@@ -1288,7 +1571,7 @@
             }
 
             const urlParams = new URLSearchParams(window.location.search);
-            const torneoParam = urlParams.get('torneo');
+            const torneoParam = (urlParams.get('torneo') || '').toLowerCase().trim();
             if (torneoParam === 'scouting1') {
                 ocultarSkeletonYMostrarGrilla();
                 cambiarTorneo(1);
@@ -1298,11 +1581,16 @@
             } else if (torneoParam === 'qualifier') {
                 ocultarSkeletonYMostrarGrilla();
                 cambiarTorneo(3);
-            } else {
+            } else if (torneoParam === 'scouting3' || torneoParam === 'sc3') {
                 if (scouting3Teams.length > 0) {
                     ocultarSkeletonYMostrarGrilla();
                 }
                 cambiarTorneo(4);
+            } else {
+                if (presencialTeams.length > 0) {
+                    ocultarSkeletonYMostrarGrilla();
+                }
+                cambiarTorneo(5);
             }
 
             await revalidarScouting3EnVivo();
@@ -1318,45 +1606,65 @@
 
         window.cambiarTorneo = (torneoId) => {
             activeTournament = torneoId;
-            const btn3 = document.getElementById('btn-scouting3');
             const btn1 = document.getElementById('btn-scouting1');
             const btn2 = document.getElementById('btn-scouting2');
             const btnQual = document.getElementById('btn-qualifier');
+            const btn3 = document.getElementById('btn-scouting3');
+            const btnLp = document.getElementById('btn-lpxcbba');
             const searchContainer = document.getElementById('search-bar-container') || document.getElementById('searchInput').parentElement;
             const chipsContainer = document.getElementById('filter-chips-container');
             const chipNotas = document.getElementById('chip-notas');
+            const chipLp = document.getElementById('chip-sede-lp');
+            const chipCbba = document.getElementById('chip-sede-cbba');
+            const chipHigh = document.getElementById('chip-high-elo');
             const resultsBar = document.getElementById('results-bar');
             const qualifierPlaceholder = document.getElementById('qualifier-placeholder');
             
             document.getElementById('searchInput').value = '';
             
             activeFiltro = null;
-            const btnHigh = document.getElementById('chip-high-elo');
             const btnBanned = document.getElementById('chip-banned');
-            if (btnHigh) btnHigh.classList.remove('active');
+            if (chipHigh) {
+                chipHigh.classList.remove('active');
+                chipHigh.classList.toggle('hidden', torneoId === 5);
+            }
             if (btnBanned) btnBanned.classList.remove('active');
             if (chipNotas) {
                 chipNotas.classList.remove('active');
                 chipNotas.classList.toggle('hidden', torneoId !== 4);
             }
+            if (chipLp) {
+                chipLp.classList.remove('active');
+                chipLp.classList.toggle('hidden', torneoId !== 5);
+            }
+            if (chipCbba) {
+                chipCbba.classList.remove('active');
+                chipCbba.classList.toggle('hidden', torneoId !== 5);
+            }
 
             const normalClass = "group relative flex items-center justify-center rounded-xl border border-white/5 bg-black/40 hover:bg-[#070707]/60 hover:border-cyan-500/30 transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shadow-md shrink-0 px-2 cursor-pointer snap-start";
             const activeClass = "group relative flex items-center justify-center rounded-xl border border-cyan-500 bg-[#070707]/80 shadow-[0_0_16px_rgba(6,182,212,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shrink-0 px-2 cursor-pointer snap-start";
             const activeQualClass = "group relative flex items-center justify-center rounded-xl border border-rose-500 bg-[#070707]/80 shadow-[0_0_16px_rgba(244,63,94,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-28 sm:w-36 md:w-44 h-12 md:h-16 shrink-0 px-2 cursor-pointer snap-start";
-            const normalS3Class = "group relative flex items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-black/40 hover:bg-[#070707]/70 hover:border-emerald-500/50 transition-all duration-300 w-36 sm:w-44 md:w-52 h-12 md:h-16 shadow-md shrink-0 px-3 cursor-pointer snap-start";
-            const activeS3Class = "group relative flex items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-[#070707]/90 shadow-[0_0_18px_rgba(16,185,129,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-36 sm:w-44 md:w-52 h-12 md:h-16 shrink-0 px-3 cursor-pointer snap-start";
+            const normalLpClass = "group relative flex items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-black/40 hover:bg-[#070707]/70 hover:border-emerald-500/50 transition-all duration-300 w-40 sm:w-48 md:w-56 h-12 md:h-16 shadow-md shrink-0 px-3 cursor-pointer snap-start";
+            const activeLpClass = "group relative flex items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-[#070707]/90 shadow-[0_0_18px_rgba(16,185,129,0.35)] scale-[1.02] sm:scale-[1.03] transition-all duration-300 w-40 sm:w-48 md:w-56 h-12 md:h-16 shrink-0 px-3 cursor-pointer snap-start";
 
-            if (btn3) btn3.className = normalS3Class;
             if (btn1) btn1.className = normalClass;
             if (btn2) btn2.className = normalClass;
             if (btnQual) btnQual.className = normalClass;
+            if (btn3) btn3.className = normalClass;
+            if (btnLp) btnLp.className = normalLpClass;
 
             const descripciones = {
+                5: {
+                    logo: "",
+                    isDualLogo: true,
+                    text: "Base de datos pública oficial en tiempo real del Torneo Presencial La Paz (Aquí Me Quedo) vs Cochabamba (SMOK LAN CENTER). Consulta los equipos confirmados, sedes, rosters verificados, rangos SoloQ y perfiles OP.GG oficiales."
+                },
                 4: {
                     logo: "/assets/LEGION_X_SC3.png",
                     imgClass: "max-h-14 sm:max-h-16 md:max-h-20 max-w-[220px] sm:max-w-[250px] md:max-w-[270px] w-auto h-auto object-contain",
-                    shadow: "drop-shadow-[0_0_18px_rgba(16,185,129,0.35)]",
-                    text: "Base de datos pública oficial en tiempo real de la Copa Legion x Torneo Scouting 3. Consulta los logos oficiales, nicks de cuenta LAS y cuenta MAIN (OP.GG), junto al contacto directo del representante de cada equipo. Si detectas alguna irregularidad en un OP.GG o cambio de nick, puedes enviar una nota directa al Staff desde la ficha del equipo."
+                    shadow: "drop-shadow-[0_0_18px_rgba(6,182,212,0.28)]",
+                    text: "Base de datos pública oficial de la Copa Legion x Torneo Scouting 3. Consulta los logos oficiales, nicks de cuenta LAS y cuenta MAIN (OP.GG), junto a los números de contacto de jugadores y representantes de cada equipo. Si detectas alguna irregularidad en un OP.GG o cambio de nick, puedes enviar una nota directa al Staff desde la ficha del equipo."
                 },
                 1: {
                     logo: "assets/scouting1.webp",
@@ -1379,11 +1687,18 @@
             };
 
             const tdLogo = document.getElementById('td-logo');
+            const tdLogoLp = document.getElementById('td-logo-lpxcbba');
             const tdText = document.getElementById('td-text');
             if (tdLogo && tdText) {
-                const desc = descripciones[torneoId] || descripciones[4];
-                tdLogo.src = desc.logo;
-                tdLogo.className = `${desc.imgClass} ${desc.shadow} transition-all duration-300`;
+                const desc = descripciones[torneoId] || descripciones[5];
+                if (desc.isDualLogo) {
+                    tdLogo.classList.add('hidden');
+                    if (tdLogoLp) tdLogoLp.classList.remove('hidden');
+                } else {
+                    if (tdLogoLp) tdLogoLp.classList.add('hidden');
+                    tdLogo.src = desc.logo;
+                    tdLogo.className = `${desc.imgClass} ${desc.shadow} transition-all duration-300`;
+                }
                 tdText.innerText = desc.text;
             }
 
@@ -1394,8 +1709,12 @@
             if (chipsContainer) chipsContainer.classList.remove('hidden');
             if (resultsBar) resultsBar.classList.remove('hidden');
 
-            if (torneoId === 4) {
-                if (btn3) btn3.className = activeS3Class;
+            if (torneoId === 5) {
+                if (btnLp) btnLp.className = activeLpClass;
+                scoutingTeams = ordenarEquiposAlfabeticamente(presencialTeams);
+                window.history.replaceState(null, '', '?torneo=lpxcbba');
+            } else if (torneoId === 4) {
+                if (btn3) btn3.className = activeClass;
                 scoutingTeams = ordenarEquiposAlfabeticamente(scouting3Teams);
                 window.history.replaceState(null, '', '?torneo=scouting3');
             } else if (torneoId === 1) {
@@ -1417,24 +1736,34 @@
             ejecutarFiltro();
         };
 
-        // 2. ACTUALIZACIÓN DE CONTADORES PARA INDICADORES (High Elo, Notas y Sancionados)
+        // 2. ACTUALIZACIÓN DE CONTADORES PARA INDICADORES (Sede Presencial, High Elo, Notas y Sancionados)
         function actualizarContadoresIndicadores(listaEquipos) {
             let bannedCount = 0;
             let topCount = 0;
             let notasCount = 0;
+            let lpCount = 0;
+            let cbbaCount = 0;
 
             listaEquipos.forEach(eq => {
                 if (equipoTieneSancion(eq)) bannedCount++;
                 if (equipoTieneTopElo(eq)) topCount++;
                 if (equipoTieneNotasActivas(eq)) notasCount++;
+                if (eq.isPresencial) {
+                    if (eq.sedeDepartamento === 'Cochabamba') cbbaCount++;
+                    else lpCount++;
+                }
             });
 
             const elTop = document.getElementById('count-chip-top');
             const elBanned = document.getElementById('count-chip-banned');
             const elNotas = document.getElementById('count-chip-notas');
+            const elLp = document.getElementById('count-chip-lp');
+            const elCbba = document.getElementById('count-chip-cbba');
             if (elTop) elTop.textContent = topCount;
             if (elBanned) elBanned.textContent = bannedCount;
             if (elNotas) elNotas.textContent = notasCount;
+            if (elLp) elLp.textContent = lpCount;
+            if (elCbba) elCbba.textContent = cbbaCount;
         }
 
         window.toggleFiltro = (tipo) => {
@@ -1447,9 +1776,13 @@
             const btnHigh = document.getElementById('chip-high-elo');
             const btnBanned = document.getElementById('chip-banned');
             const btnNotas = document.getElementById('chip-notas');
+            const btnLp = document.getElementById('chip-sede-lp');
+            const btnCbba = document.getElementById('chip-sede-cbba');
             if (btnHigh) btnHigh.classList.toggle('active', activeFiltro === 'high_elo');
             if (btnBanned) btnBanned.classList.toggle('active', activeFiltro === 'banned');
             if (btnNotas) btnNotas.classList.toggle('active', activeFiltro === 'notas');
+            if (btnLp) btnLp.classList.toggle('active', activeFiltro === 'sede_lp');
+            if (btnCbba) btnCbba.classList.toggle('active', activeFiltro === 'sede_cbba');
 
             ejecutarFiltro();
         };
@@ -1465,6 +1798,10 @@
                 base = base.filter(eq => equipoTieneSancion(eq));
             } else if (activeFiltro === 'notas') {
                 base = base.filter(eq => equipoTieneNotasActivas(eq));
+            } else if (activeFiltro === 'sede_lp') {
+                base = base.filter(eq => eq.isPresencial && eq.sedeDepartamento === 'La Paz');
+            } else if (activeFiltro === 'sede_cbba') {
+                base = base.filter(eq => eq.isPresencial && eq.sedeDepartamento === 'Cochabamba');
             }
 
             if (rawTerm) {
@@ -1482,8 +1819,12 @@
 
                     if (t.name && t.name.toLowerCase().includes(rawTerm)) return true;
                     if (t.tag && t.tag.toLowerCase().includes(rawTerm)) return true;
+                    if (t.sedeDepartamento && t.sedeDepartamento.toLowerCase().includes(rawTerm)) return true;
+                    if (t.sedeSponsor && t.sedeSponsor.toLowerCase().includes(rawTerm)) return true;
                     if (t.repDiscord && t.repDiscord.toLowerCase().includes(rawTerm)) return true;
                     if (t.repPhone && t.repPhone.toLowerCase().includes(rawTerm)) return true;
+                    if (t.subPhone && t.subPhone.toLowerCase().includes(rawTerm)) return true;
+                    if (t.subDiscord && t.subDiscord.toLowerCase().includes(rawTerm)) return true;
                     
                     return allPlayers.some(p => {
                         if (!p) return false;
@@ -1492,6 +1833,7 @@
                         if (p.riotIdMain && p.riotIdMain.toLowerCase().includes(rawTerm)) return true;
                         if (p.rank && (p.rank.toLowerCase().includes(rawTerm) || limpiarPeakElo(p.rank).toLowerCase().includes(rawTerm))) return true;
                         if (p.discord && p.discord.toLowerCase().includes(rawTerm)) return true;
+                        if (p.phone && p.phone.toLowerCase().includes(rawTerm)) return true;
                         return false;
                     });
                 });
@@ -1500,7 +1842,7 @@
             renderizarGrilla(base);
         }
 
-        // 4. RENDERIZAR TARJETAS (Logo Oficial en Scouting 3, Escudo TAG, Sanciones, Indicador de Notas y Orden A-Z)
+        // 4. RENDERIZAR TARJETAS (Estilo cyan uniforme SC1/SC2, sin números de teléfono en tarjetas)
         function renderizarGrilla(data) {
             const sortedData = ordenarEquiposAlfabeticamente(data);
             const grid = document.getElementById('teams-grid');
@@ -1531,6 +1873,8 @@
                 const tieneJugadorBaneado = !esBaneado && allPlayers.some(p => esJugadorBaneado(p));
                 const numTitulares = [eq.top, eq.jg, eq.mid, eq.adc, eq.supp].filter(p => p && (p.lol_id || p.name)).length;
                 const totalPlayersCount = (numTitulares || 5) + (eq.subs ? eq.subs.length : 0);
+                const esPresencial = activeTournament === 5 || Boolean(eq.isPresencial);
+                const esCocha = esPresencial && eq.sedeDepartamento === 'Cochabamba';
 
                 const reportesEquipo = activeTournament === 4 ? obtenerReportesDeEquipo(eq) : [];
                 const totalNotasActivas = reportesEquipo.length;
@@ -1543,20 +1887,22 @@
                     card.className = "scouting-card-panel rounded-2xl p-4 sm:p-5 text-left group cursor-pointer hover:-translate-y-1 sm:hover:-translate-y-2 transition-all duration-300 relative overflow-hidden team-card-anim warning-card-glow bg-gradient-to-b from-amber-950/25 to-black/95";
                 } else if (totalNotasActivas > 0) {
                     card.className = "scouting-card-panel rounded-2xl p-4 sm:p-5 text-left group cursor-pointer hover:-translate-y-1 sm:hover:-translate-y-2 transition-all duration-300 relative overflow-hidden team-card-anim border-amber-500/45 hover:border-amber-400 bg-gradient-to-b from-amber-950/15 to-black/95";
-                } else if (activeTournament === 4) {
-                    card.className = "scouting-card-panel rounded-2xl p-4 sm:p-5 text-left group cursor-pointer hover:-translate-y-1 sm:hover:-translate-y-2 hover:border-emerald-500/50 transition-all duration-300 relative overflow-hidden team-card-anim";
                 } else {
                     card.className = "scouting-card-panel rounded-2xl p-4 sm:p-5 text-left group cursor-pointer hover:-translate-y-1 sm:hover:-translate-y-2 hover:border-cyan-500/50 transition-all duration-300 relative overflow-hidden team-card-anim";
                 }
                 
                 card.onclick = () => abrirModalSeguro(eq);
 
-                const hasValidLogo = activeTournament === 4 && eq.logo && (String(eq.logo).startsWith('http') || String(eq.logo).startsWith('/'));
+                const hasValidLogo = (activeTournament === 4 || esPresencial) && eq.logo && (String(eq.logo).startsWith('http') || String(eq.logo).startsWith('/') || String(eq.logo).startsWith('data:'));
+
+                const shieldBorderClass = totalNotasActivas > 0
+                    ? 'border-amber-500/60'
+                    : 'border-cyan-500/40 group-hover:border-cyan-400';
 
                 const shieldHTML = hasValidLogo
-                    ? `<div class="w-14 h-14 rounded-2xl bg-[#040812] border ${totalNotasActivas > 0 ? 'border-amber-500/60' : 'border-emerald-500/40 group-hover:border-emerald-400'} flex items-center justify-center shrink-0 overflow-hidden shadow-[0_0_18px_rgba(16,185,129,0.18)] relative">
+                    ? `<div class="w-14 h-14 rounded-2xl bg-[#040812] border ${shieldBorderClass} flex items-center justify-center shrink-0 overflow-hidden shadow-[0_0_18px_rgba(6,182,212,0.14)] relative">
                             <img src="${eq.logo}" alt="${displayTag}" loading="lazy" decoding="async" class="w-full h-full object-contain p-1 transition-transform duration-300 group-hover:scale-110" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');">
-                            <div class="hidden w-full h-full items-center justify-center text-emerald-400 font-black text-base italic">${displayTag}</div>
+                            <div class="hidden w-full h-full items-center justify-center text-cyan-400 font-black text-base italic">${displayTag}</div>
                        </div>`
                     : (esBaneado
                         ? `<div class="tag-shield-banned w-14 h-14 rounded-xl flex items-center justify-center font-black text-lg italic shrink-0">
@@ -1566,7 +1912,7 @@
                             ? `<div class="tag-shield-warning w-14 h-14 rounded-xl flex items-center justify-center font-black text-lg italic shrink-0">
                                     ${displayTag}
                                </div>`
-                            : `<div class="tag-shield w-14 h-14 rounded-xl flex items-center justify-center ${activeTournament === 4 ? 'text-emerald-400 border-emerald-500/40 group-hover:bg-emerald-500' : 'text-cyan-400 group-hover:bg-cyan-500'} font-black text-lg italic shrink-0 group-hover:text-black transition-all duration-300">
+                            : `<div class="tag-shield w-14 h-14 rounded-xl flex items-center justify-center text-cyan-400 group-hover:bg-cyan-500 font-black text-lg italic shrink-0 group-hover:text-black transition-all duration-300">
                                     ${displayTag}
                                </div>`));
 
@@ -1576,15 +1922,23 @@
                        </span>`
                     : '';
 
+                const sedePillHTML = esPresencial
+                    ? `<span class="text-[9px] font-black px-2 py-0.5 rounded-full border uppercase tracking-wider inline-flex items-center gap-1 ${esCocha ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/15 text-rose-300 border-rose-500/40'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${esCocha ? 'bg-emerald-400' : 'bg-rose-400'}"></span> ${esCocha ? 'Cochabamba • SMOK' : 'La Paz • AMQ'}
+                       </span>`
+                    : '';
+
                 const badgeStatusHTML = esBaneado
                     ? `<span class="badge-banned text-[9px] font-black px-2.5 py-0.5 rounded uppercase tracking-widest inline-flex items-center gap-1.5 animate-pulse"><i class="fas fa-ban text-[8px]"></i> Sancionado</span>`
                     : (tieneJugadorBaneado
                         ? `<span class="badge-warning-lbl text-[9px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider inline-flex items-center gap-1.5"><i class="fas fa-exclamation-triangle text-[8px]"></i> Jugador Sancionado</span>`
                         : `<div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <span class="text-[10px] ${activeTournament === 4 ? 'text-emerald-400 border-emerald-500/30 bg-emerald-950/30' : 'text-gray-400 border-gray-700 bg-gray-900'} font-mono font-bold px-2 py-0.5 rounded border">${eq.tag ? '['+eq.tag+']' : 'Sin Tag'}</span>
+                                <span class="text-[10px] text-gray-400 border-gray-700 bg-gray-900 font-mono font-bold px-2 py-0.5 rounded border">${eq.tag ? '['+escapeHTML(eq.tag)+']' : 'Sin Tag'}</span>
+                                ${sedePillHTML}
                                 ${notaPillHTML}
                            </div>`);
 
+                const btnLabel = (activeTournament === 4 || esPresencial) ? 'Ver Roster' : 'Ver Talentos';
                 const btnActionHTML = esBaneado
                     ? `<button class="btn-banned text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded inline-flex items-center gap-1.5">
                             <i class="fas fa-ban"></i> Sancionado <i class="fas fa-chevron-right ml-0.5"></i>
@@ -1593,23 +1947,19 @@
                         ? `<button class="btn-warning-lbl text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded inline-flex items-center gap-1.5">
                                 Ver Alerta <i class="fas fa-chevron-right ml-0.5"></i>
                            </button>`
-                        : (activeTournament === 4
-                            ? `<button class="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 group-hover:bg-emerald-500 group-hover:text-black transition-all">
-                                    Ver Roster <i class="fas fa-chevron-right ml-0.5"></i>
-                               </button>`
-                            : `<button class="btn-cyan-lbl text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded inline-flex items-center gap-1.5">
-                                    Ver Talentos <i class="fas fa-chevron-right ml-0.5"></i>
-                               </button>`));
+                        : `<button class="btn-cyan-lbl text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded inline-flex items-center gap-1.5">
+                                ${btnLabel} <i class="fas fa-chevron-right ml-0.5"></i>
+                           </button>`);
 
                 card.innerHTML = `
-                    <div class="flex items-center gap-3.5 mb-4">
+                    <div class="flex items-center gap-3.5 mb-3">
                         ${shieldHTML}
                         <div class="overflow-hidden min-w-0 flex-grow">
-                            <h3 class="text-base sm:text-lg font-black uppercase tracking-tight line-clamp-2 leading-snug break-words ${esBaneado ? 'text-red-400' : 'text-white'}">${eq.name}</h3>
+                            <h3 class="text-base sm:text-lg font-black uppercase tracking-tight line-clamp-2 leading-snug break-words ${esBaneado ? 'text-red-400' : 'text-white'}">${escapeHTML(eq.name)}</h3>
                             ${badgeStatusHTML}
                         </div>
                     </div>
-                    <div class="flex justify-between items-center border-t border-gray-800/90 pt-3">
+                    <div class="flex justify-between items-center border-t border-gray-800/90 pt-3 mt-2">
                         <span class="text-xs ${esBaneado ? 'text-red-400' : (tieneJugadorBaneado ? 'text-amber-400' : 'text-gray-400')} font-bold"><i class="fas fa-users mr-1 text-gray-500"></i> ${totalPlayersCount} Jugadores</span>
                         ${btnActionHTML}
                     </div>
@@ -1670,17 +2020,21 @@
             return `https://www.op.gg/summoners/${regionDefault}/${encodeURIComponent(gameName.trim())}-${encodeURIComponent(tagLine.trim())}`;
         }
 
-        // 4. GENERADOR DE JUGADORES A PRUEBA DE FALLOS (CON CERO INFO CRÍTICA EN SCOUTING 3: SOLO NICKS LAS/MAIN + OP.GG + NOTAS)
+        // 4. GENERADOR UNIFICADO DE JUGADORES (MISMO ESTILO, ORDEN Y BOTONES SC1/SC2 PARA TODOS LOS TORNEOS)
         function crearFilaScouting(rolNombre, iconKey, j, equipoRef = null) {
             if (!j) return '';
             const nickPrincipal = String(j.lol_id || j.name || '').trim();
             if (!nickPrincipal) return '';
 
+            const esPresencial = activeTournament === 5 || Boolean(j.isPresencial);
+            const esScouting3 = activeTournament === 4 || Boolean(j.isScouting3);
+            const displayName = String(j.lol_id || j.name || 'Invocador').trim();
+
             const esBaneado = esJugadorBaneado(j);
             const esHighElo = !esBaneado && esJugadorHighElo(j);
 
-            let iconHTML = `<img src="${iconKey}" class="w-7 h-7 object-contain ${esBaneado ? 'opacity-100 filter drop-shadow-[0_0_6px_rgba(239,68,68,0.9)]' : (esHighElo ? 'opacity-100 filter drop-shadow-[0_0_8px_rgba(192,132,252,0.95)]' : 'opacity-85 drop-shadow-md')}" alt="${rolNombre}">`;
-            
+            let iconHTML = `<img src="${iconKey}" class="w-7 h-7 object-contain ${esBaneado ? 'opacity-100 filter drop-shadow-[0_0_6px_rgba(239,68,68,0.9)]' : (esHighElo ? 'opacity-100 filter drop-shadow-[0_0_8px_rgba(192,132,252,0.95)]' : 'opacity-85 drop-shadow-md')}" alt="${escapeHTML(rolNombre)}">`;
+
             if (rolNombre.toUpperCase().startsWith('SUPLENTE') || iconKey === roleIcons['SUB']) {
                 iconHTML = `<div class="w-7 h-7 flex items-center justify-center ${esBaneado ? 'text-red-500 drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]' : (esHighElo ? 'text-purple-300 drop-shadow-[0_0_8px_rgba(192,132,252,0.95)]' : 'text-cyan-400 opacity-90 drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]')}"><i class="fas fa-users-cog text-2xl"></i></div>`;
             }
@@ -1692,164 +2046,33 @@
                 rankDisplay = `<span class="rank-badge text-gray-500 border-gray-700 whitespace-nowrap shrink-0">UNRANKED</span>`;
             } else if (esHighElo) {
                 let rankTrunc = cleanRank.length > 18 ? cleanRank.substring(0, 16) + '...' : cleanRank;
-                rankDisplay = `<span class="rank-badge-highelo whitespace-nowrap shrink-0" title="Talento High Elo: ${cleanRank}"><i class="fas fa-crown text-[9px] mr-1"></i>${rankTrunc}</span>`;
+                rankDisplay = `<span class="rank-badge-highelo whitespace-nowrap shrink-0" title="Talento High Elo: ${escapeHTML(cleanRank)}"><i class="fas fa-crown text-[9px] mr-1"></i>${escapeHTML(rankTrunc)}</span>`;
             } else {
                 let rankTrunc = cleanRank.length > 18 ? cleanRank.substring(0, 16) + '...' : cleanRank;
-                rankDisplay = `<span class="rank-badge whitespace-nowrap shrink-0" title="${cleanRank}">${rankTrunc}</span>`;
+                rankDisplay = `<span class="rank-badge whitespace-nowrap shrink-0" title="${escapeHTML(cleanRank)}">${escapeHTML(rankTrunc)}</span>`;
             }
 
-            // MODO ESPECIAL SCOUTING 3: CERO INFORMACIÓN CRÍTICA, SOLO CUENTA LAS, CUENTA MAIN, OP.GG E INDICADOR DE NOTAS
-            if (activeTournament === 4 || j.isScouting3) {
-                const cuentaLas = String(j.lol_id || nickPrincipal).trim();
-                const cuentaMain = esCuentaExtDistinta(j.riotIdMain, cuentaLas) ? String(j.riotIdMain).trim() : '';
+            const cuentaMain = esPresencial
+                ? String(j.riotIdMain || '').trim()
+                : (esScouting3 && esCuentaExtDistinta(j.riotIdMain, displayName) ? String(j.riotIdMain).trim() : '');
+            const regionMainLabel = j.regionMain ? String(j.regionMain).toUpperCase() : '';
 
-                let opggLasUrl = String(j.opgg || '').trim();
-                if (opggLasUrl && !opggLasUrl.startsWith('http://') && !opggLasUrl.startsWith('https://')) {
-                    opggLasUrl = 'https://' + opggLasUrl;
-                }
-                if (!opggLasUrl || (!opggLasUrl.includes('op.gg') && !opggLasUrl.includes('leagueofgraphs') && !opggLasUrl.includes('ugg') && !opggLasUrl.includes('deeplol'))) {
-                    opggLasUrl = construirOpggFallback(cuentaLas, 'las');
-                }
+            const reportesDeEsteJugador = (esScouting3 && equipoRef)
+                ? obtenerReportesDeEquipo(equipoRef).filter(r => {
+                    const target = String(r.jugadorNick || '').toLowerCase();
+                    return target && (target.includes(displayName.toLowerCase()) || (cuentaMain && target.includes(cuentaMain.toLowerCase())));
+                })
+                : [];
 
-                let opggMainUrl = String(j.opggMain || '').trim();
-                if (opggMainUrl && !opggMainUrl.startsWith('http://') && !opggMainUrl.startsWith('https://')) {
-                    opggMainUrl = 'https://' + opggMainUrl;
-                }
-                if (cuentaMain && (!opggMainUrl || (!opggMainUrl.includes('op.gg') && !opggMainUrl.includes('leagueofgraphs')))) {
-                    opggMainUrl = construirOpggFallback(cuentaMain, 'br');
-                }
-
-                const reportesDeEsteJugador = equipoRef
-                    ? obtenerReportesDeEquipo(equipoRef).filter(r => {
-                        const target = String(r.jugadorNick || '').toLowerCase();
-                        return target && (target.includes(cuentaLas.toLowerCase()) || (cuentaMain && target.includes(cuentaMain.toLowerCase())));
-                    })
-                    : [];
-
-                const notaJugadorBadge = reportesDeEsteJugador.length > 0
-                    ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 animate-pulse" title="Observación reportada: ${reportesDeEsteJugador[0].categoria}">
-                            <i class="fas fa-exclamation-circle text-amber-400"></i> Nota en Revisión (${reportesDeEsteJugador[0].categoria})
-                       </span>`
-                    : '';
-
-                const mainAccountBlock = cuentaMain
-                    ? `<div class="mt-1.5 inline-flex flex-wrap items-center gap-2 bg-amber-950/30 border border-amber-500/35 px-2.5 py-1 rounded-lg">
-                            <span class="text-[9px] font-black uppercase tracking-wider text-amber-400"><i class="fas fa-globe-americas mr-1"></i>Cuenta Main / Ext:</span>
-                            <span class="text-xs font-mono font-black text-amber-200">${cuentaMain}</span>
-                            ${opggMainUrl ? `<a href="${opggMainUrl}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-black uppercase text-amber-300 hover:text-white underline inline-flex items-center gap-1 ml-1" title="Abrir OP.GG Cuenta Main"><i class="fas fa-external-link-alt text-[9px]"></i> OP.GG Main</a>` : ''}
-                       </div>`
-                    : `<div class="mt-1 text-[10px] text-gray-500 font-semibold flex items-center gap-1.5">
-                            <i class="fas fa-check-circle text-emerald-500/80 text-[10px]"></i>
-                            <span>Cuenta Principal en Servidor LAS</span>
-                       </div>`;
-
-                const btnOpggLas = opggLasUrl
-                    ? `<a href="${opggLasUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-opgg px-3 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-8" title="Ver OP.GG LAS de ${cuentaLas}">
-                            <i class="fas fa-external-link-alt text-[10px]"></i> <span>OP.GG LAS</span>
-                       </a>`
-                    : '';
-
-                const btnOpggMain = (cuentaMain && opggMainUrl)
-                    ? `<a href="${opggMainUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-8 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/45 transition-all" title="Ver OP.GG Cuenta Main (${cuentaMain})">
-                            <i class="fas fa-globe text-[10px]"></i> <span>OP.GG MAIN</span>
-                       </a>`
-                    : '';
-
-                const safeNickAttr = cuentaLas.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                const safeRolAttr = rolNombre.replace(/'/g, "\\'");
-
-                const btnReportarJugador = `<button type="button" onclick="abrirModalReporteJugador('${safeNickAttr}', '${safeRolAttr}')" class="px-2.5 py-1.5 rounded-xl bg-gray-900/90 hover:bg-amber-500/20 text-gray-400 hover:text-amber-300 border border-gray-800 hover:border-amber-500/50 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0 h-8 transition-all cursor-pointer" title="Reportar nota si el OP.GG o Nick de ${cuentaLas} tiene alguna irregularidad">
-                        <i class="fas fa-flag text-amber-400/90 text-[10px]"></i> <span>Nota</span>
-                    </button>`;
-
-                const rowClassSc3 = esBaneado
-                    ? "flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all gap-3 sm:gap-4 shadow-sm banned-player-row"
-                    : (reportesDeEsteJugador.length > 0
-                        ? "flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-amber-950/15 rounded-2xl border border-amber-500/45 hover:border-amber-400 transition-all gap-3 sm:gap-4 shadow-sm"
-                        : (esHighElo
-                            ? "flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all gap-3 sm:gap-4 shadow-sm highelo-player-row"
-                            : "flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-[#080d18] rounded-2xl border border-gray-800/80 hover:border-emerald-500/50 transition-all gap-3 sm:gap-4 shadow-sm"));
-
-                const banBadgeHTML = esBaneado
-                    ? `<span class="badge-banned px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest inline-flex items-center gap-1 animate-pulse"><i class="fas fa-ban text-[8px]"></i> SANCIONADO</span>`
-                    : (esHighElo
-                        ? `<span class="badge-highelo px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1"><i class="fas fa-crown text-[8px]"></i> HIGH ELO</span>`
-                        : '');
-
-                return `
-                    <div class="${rowClassSc3}">
-                        <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-grow">
-                            <div class="role-icon-box p-2 rounded-xl shrink-0 w-11 h-11 flex items-center justify-center mt-0.5 sm:mt-0" style="${esBaneado ? 'background: rgba(127, 29, 29, 0.3) !important; border: 1px solid #ef4444 !important;' : (esHighElo ? 'background: rgba(88, 28, 135, 0.35) !important; border: 1px solid #c084fc !important;' : '')}">
-                                ${iconHTML}
-                            </div>
-                            <div class="min-w-0 flex-grow">
-                                <div class="flex items-center gap-2 mb-1 flex-wrap">
-                                    <span class="text-[10px] ${esBaneado ? 'text-red-400' : (esHighElo ? 'text-purple-300' : 'text-emerald-400')} font-black tracking-widest uppercase shrink-0">${rolNombre}</span>
-                                    ${rankDisplay}
-                                    ${banBadgeHTML}
-                                    ${notaJugadorBadge}
-                                </div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-cyan-950/70 text-cyan-300 border border-cyan-500/30 tracking-wider">LAS</span>
-                                    <h4 class="${esBaneado ? 'text-red-400' : (esHighElo ? 'text-purple-200' : 'text-white')} font-mono font-black text-sm sm:text-base leading-tight truncate max-w-[230px] sm:max-w-[320px]" title="Cuenta LAS: ${cuentaLas}">
-                                        ${cuentaLas}
-                                    </h4>
-                                </div>
-                                ${mainAccountBlock}
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-start sm:justify-end gap-2 shrink-0 sm:ml-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-800/60 w-full sm:w-auto flex-wrap">
-                            ${btnOpggLas}
-                            ${btnOpggMain}
-                            ${btnReportarJugador}
-                        </div>
-                    </div>
-                `;
-            }
-
-            // MODO LEGACY (Scouting 1, Scouting 2 y Open Qualifier)
-            const rawSecRole = String(j.sec_role || '').trim();
-            let cleanSecRole = rawSecRole;
-            if (cleanSecRole.toLowerCase().includes('comodín') || cleanSecRole.toLowerCase().includes('comodin')) {
-                cleanSecRole = 'Comodín';
-            } else if (cleanSecRole.length > 18) {
-                cleanSecRole = cleanSecRole.substring(0, 16) + '...';
-            }
-            const secRoleDisplay = rawSecRole 
-                ? `<span class="text-[10px] text-gray-500 font-bold ml-1.5 whitespace-nowrap shrink-0 hidden sm:inline-block" title="2do Rol: ${rawSecRole}">2do: ${cleanSecRole}</span>` 
-                : '';
-            
-            const jPhone = String(j.phone || '');
-            const jDiscord = String(j.discord || '').trim();
-            const jOpgg = String(j.opgg || '').trim();
-            const displayName = j.lol_id || j.name || 'Invocador';
-
-            const waUrl = formatearWhatsAppUrl(jPhone);
-            const btnWapp = waUrl 
-                ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-whatsapp px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Contactar por WhatsApp"><i class="fab fa-whatsapp text-xs"></i> <span>Chat</span></a>` 
+            const notaJugadorBadge = reportesDeEsteJugador.length > 0
+                ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 animate-pulse" title="Observación reportada: ${escapeHTML(reportesDeEsteJugador[0].categoria)}">
+                        <i class="fas fa-exclamation-circle text-amber-400"></i> Nota en Revisión
+                   </span>`
                 : '';
 
-            const isDiscordValid = jDiscord.length > 2 && jDiscord !== '-' && jDiscord.toLowerCase() !== 'no' && jDiscord.toLowerCase() !== 'ninguno';
-            const cleanDiscord = jDiscord.replace(/'/g, "\\'");
-            const shortDiscord = cleanDiscord.split('#')[0];
-            const btnDisc = isDiscordValid 
-                ? `<button type="button" onclick="copiarDiscord(this, '${cleanDiscord}')" class="btn-app-discord px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Discord: ${cleanDiscord} (Clic para copiar)"><i class="fab fa-discord text-xs"></i> <span class="discord-tag max-w-[75px] sm:max-w-[95px] md:max-w-[115px] truncate text-left">${shortDiscord}</span></button>` 
+            const capitanBadge = (esPresencial && j.esCapitan)
+                ? `<span class="px-2 py-0.5 rounded bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider"><i class="fas fa-crown mr-1"></i>Capitán</span>`
                 : '';
-
-            let opggUrl = jOpgg;
-            if (opggUrl && !opggUrl.startsWith('http://') && !opggUrl.startsWith('https://')) {
-                opggUrl = 'https://' + opggUrl;
-            }
-            const isOpggValid = opggUrl.length > 10 && (opggUrl.includes('op.gg') || opggUrl.includes('leagueofgraphs'));
-            const btnOpgg = isOpggValid 
-                ? `<a href="${opggUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-opgg px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Ver perfil en OP.GG"><i class="fas fa-external-link-alt text-xs"></i> <span>OP.GG</span></a>` 
-                : '';
-
-            const isStaff = localStorage.getItem('lbl_staff_logged_in') === 'true';
-            const nameDisplayHTML = isStaff
-                ? `<button type="button" class="cursor-pointer select-none ${esBaneado ? 'bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-500' : (esHighElo ? 'bg-purple-950/60 hover:bg-purple-900/70 text-purple-300 border border-purple-500' : 'bg-gray-900/80 hover:bg-gray-800 text-gray-400 hover:text-cyan-400 border border-gray-800')} text-[10px] px-2 py-0.5 rounded transition-colors uppercase tracking-widest font-black whitespace-nowrap inline-flex items-center shrink-0" onclick="toggleNombre(this, '${String(j.name || '').replace(/'/g, "\\'")}')" data-visible="false"><i class="fas fa-eye mr-1"></i> Mostrar Nombre</button>`
-                : `<span class="text-[10px] ${esBaneado ? 'text-red-400 font-bold' : (esHighElo ? 'text-purple-400 font-bold' : 'text-gray-600 font-bold')} uppercase tracking-widest select-none whitespace-nowrap inline-flex items-center shrink-0" title="Oculto por privacidad"><i class="fas fa-user-slash mr-1"></i> Nombre Privado</span>`;
 
             const banBadgeHTML = esBaneado
                 ? `<span class="badge-banned px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest inline-flex items-center gap-1 animate-pulse"><i class="fas fa-ban text-[8px]"></i> JUGADOR BANEADO</span>`
@@ -1857,8 +2080,73 @@
                     ? `<span class="badge-highelo px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 shadow-[0_0_8px_rgba(168,85,247,0.35)]"><i class="fas fa-crown text-[8px]"></i> HIGH ELO</span>`
                     : '');
 
+            const rawSecRole = String(j.sec_role || '').trim();
+            let cleanSecRole = rawSecRole;
+            if (cleanSecRole.toLowerCase().includes('comodín') || cleanSecRole.toLowerCase().includes('comodin')) {
+                cleanSecRole = 'Comodín';
+            } else if (cleanSecRole.length > 18) {
+                cleanSecRole = cleanSecRole.substring(0, 16) + '...';
+            }
+            const secRoleDisplay = rawSecRole
+                ? `<span class="text-[10px] text-gray-500 font-bold whitespace-nowrap shrink-0" title="2do Rol: ${escapeHTML(rawSecRole)}">2do: ${escapeHTML(cleanSecRole)}</span>`
+                : '';
+
+            const canRevealRealName = isStaffSessionVerified && !esScouting3 && !esPresencial && j.name && String(j.name).trim() !== displayName;
+            const nameDisplayHTML = canRevealRealName
+                ? `<button type="button" class="cursor-pointer select-none ${esBaneado ? 'bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-500' : (esHighElo ? 'bg-purple-950/60 hover:bg-purple-900/70 text-purple-300 border border-purple-500' : 'bg-gray-900/80 hover:bg-gray-800 text-gray-400 hover:text-cyan-400 border border-gray-800')} text-[10px] px-2 py-0.5 rounded transition-colors uppercase tracking-widest font-black whitespace-nowrap inline-flex items-center shrink-0" onclick="toggleNombre(this, '${String(j.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" data-visible="false"><i class="fas fa-eye mr-1"></i> Mostrar Nombre</button>`
+                : `<span class="text-[10px] ${esBaneado ? 'text-red-400 font-bold' : (esHighElo ? 'text-purple-400 font-bold' : 'text-gray-600 font-bold')} uppercase tracking-widest select-none whitespace-nowrap inline-flex items-center shrink-0" title="Oculto por privacidad"><i class="fas fa-user-slash mr-1"></i> Nombre Privado</span>`;
+
+            const rawPhone = esValorContactoValido(j.phone) ? String(j.phone).trim() : '';
+            const waUrl = rawPhone ? formatearWhatsAppUrl(rawPhone) : null;
+
+            const mainInlinePillHTML = cuentaMain
+                ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950/35 border border-purple-500/35 text-purple-200 inline-flex items-center gap-1">
+                        <span class="text-purple-400 font-black uppercase">Main${regionMainLabel ? ` [${escapeHTML(regionMainLabel)}]` : ''}:</span> ${escapeHTML(cuentaMain)}
+                   </span>`
+                : '';
+
+            const rawDiscord = esValorContactoValido(j.discord) ? String(j.discord).trim() : '';
+            const cleanDiscord = rawDiscord.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const shortDiscord = rawDiscord.split('#')[0];
+
+            let opggUrl = String(j.opgg || '').trim();
+            if (opggUrl && !opggUrl.startsWith('http://') && !opggUrl.startsWith('https://')) {
+                opggUrl = 'https://' + opggUrl;
+            }
+            if ((esScouting3 || esPresencial) && (!opggUrl || (!opggUrl.includes('op.gg') && !opggUrl.includes('leagueofgraphs') && !opggUrl.includes('ugg') && !opggUrl.includes('deeplol')))) {
+                opggUrl = construirOpggFallback(displayName, 'las');
+            }
+            const isOpggValid = (esScouting3 || esPresencial)
+                ? Boolean(opggUrl)
+                : (opggUrl.length > 10 && (opggUrl.includes('op.gg') || opggUrl.includes('leagueofgraphs')));
+
+            let opggMainUrl = cuentaMain ? String(j.opggMain || '').trim() : '';
+            if (opggMainUrl && !opggMainUrl.startsWith('http://') && !opggMainUrl.startsWith('https://')) {
+                opggMainUrl = 'https://' + opggMainUrl;
+            }
+            if (cuentaMain && (!opggMainUrl || (!opggMainUrl.includes('op.gg') && !opggMainUrl.includes('leagueofgraphs') && !opggMainUrl.includes('ugg') && !opggMainUrl.includes('deeplol')))) {
+                opggMainUrl = construirOpggFallback(cuentaMain, (j.regionMain || (esScouting3 ? 'br' : 'lan')).toLowerCase());
+            }
+
             const noRecruitBadge = esBaneado
-                ? `<span class="badge-banned text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-flex items-center gap-1 shrink-0 whitespace-nowrap"><i class="fas fa-user-times"></i> No Reclutar</span>`
+                ? `<span class="badge-banned text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-7"><i class="fas fa-user-times"></i> No Reclutar</span>`
+                : '';
+            const btnDisc = rawDiscord
+                ? `<button type="button" onclick="copiarDiscord(this, '${cleanDiscord}')" class="btn-app-discord px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Discord: ${escapeHTML(rawDiscord)} (Clic para copiar)"><i class="fab fa-discord text-xs"></i> <span class="discord-tag max-w-[75px] sm:max-w-[95px] md:max-w-[115px] truncate text-left">${escapeHTML(shortDiscord)}</span></button>`
+                : '';
+            const btnWapp = waUrl
+                ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-whatsapp px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Contactar por WhatsApp"><i class="fab fa-whatsapp text-xs"></i> <span>Chat</span></a>`
+                : '';
+            const btnOpgg = isOpggValid
+                ? `<a href="${opggUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-opgg px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7" title="Ver perfil en OP.GG"><i class="fas fa-external-link-alt text-xs"></i> <span>OP.GG</span></a>`
+                : '';
+            const btnOpggMain = (cuentaMain && opggMainUrl)
+                ? `<a href="${opggMainUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7 bg-purple-500/15 hover:bg-purple-500 text-purple-300 hover:text-white border border-purple-500/45 transition-all" title="Ver OP.GG Cuenta Main (${escapeHTML(cuentaMain)})"><i class="fas fa-globe text-xs"></i> <span>OP.GG Main</span></a>`
+                : '';
+            const safeNickAttr = displayName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeRolAttr = rolNombre.replace(/'/g, "\\'");
+            const btnReportarJugador = esScouting3
+                ? `<button type="button" onclick="abrirModalReporteJugador('${safeNickAttr}', '${safeRolAttr}')" class="px-2.5 py-1 rounded-lg bg-gray-900/90 hover:bg-amber-500/20 text-gray-400 hover:text-amber-300 border border-gray-800 hover:border-amber-500/50 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7 transition-all cursor-pointer" title="Reportar nota si el OP.GG o Nick de ${escapeHTML(displayName)} tiene alguna irregularidad"><i class="fas fa-flag text-amber-400/90 text-[10px]"></i> <span>Nota</span></button>`
                 : '';
 
             const rowClass = esBaneado
@@ -1877,27 +2165,32 @@
                         </div>
                         <div class="min-w-0 flex-grow">
                             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
-                                <span class="text-[10px] ${esBaneado ? 'text-red-400' : (esHighElo ? 'text-purple-300' : 'text-cyan-400')} font-black tracking-widest uppercase shrink-0">${rolNombre}</span>
+                                <span class="text-[10px] ${esBaneado ? 'text-red-400' : (esHighElo ? 'text-purple-300' : 'text-cyan-400')} font-black tracking-widest uppercase shrink-0">${escapeHTML(rolNombre)}</span>
                                 ${banBadgeHTML}
                                 ${rankDisplay}
+                                ${capitanBadge}
+                                ${notaJugadorBadge}
                             </div>
-                            <h4 class="${titleColor} font-black text-base sm:text-lg leading-tight truncate max-w-[210px] sm:max-w-[280px] md:max-w-[340px]" title="${displayName}">
-                                ${esBaneado ? '<i class="fas fa-ban mr-1.5 text-red-500"></i>' : (esHighElo ? '<i class="fas fa-crown mr-1.5 text-purple-400 text-xs"></i>' : '')}${displayName}
+                            <h4 class="${titleColor} font-black text-base sm:text-lg leading-tight truncate max-w-[210px] sm:max-w-[280px] md:max-w-[340px]" title="${escapeHTML(displayName)}">
+                                ${esBaneado ? '<i class="fas fa-ban mr-1.5 text-red-500"></i>' : (esHighElo ? '<i class="fas fa-crown mr-1.5 text-purple-400 text-xs"></i>' : '')}${escapeHTML(displayName)}
                             </h4>
-                            <div class="text-xs text-gray-500 flex items-center gap-1.5 mt-1">
+                            <div class="text-xs text-gray-500 flex items-center gap-1.5 mt-1 flex-wrap">
                                 <i class="fas fa-user ${esBaneado ? 'text-red-700' : (esHighElo ? 'text-purple-700' : 'text-gray-700')} shrink-0 text-[10px]"></i>
                                 ${nameDisplayHTML}
                                 ${secRoleDisplay}
-                                ${esBaneado ? '<span class="text-[10px] text-red-400 font-bold ml-2 inline-flex items-center gap-1"><i class="fas fa-shield-alt"></i> Sancionado LBL</span>' : (esHighElo ? '<span class="text-[10px] text-purple-400 font-bold ml-2 inline-flex items-center gap-1"><i class="fas fa-award"></i> Talento Elite (Master+)</span>' : '')}
+                                ${mainInlinePillHTML}
+                                ${esBaneado ? '<span class="text-[10px] text-red-400 font-bold ml-1 inline-flex items-center gap-1"><i class="fas fa-shield-alt"></i> Sancionado LBL</span>' : (esHighElo ? '<span class="text-[10px] text-purple-400 font-bold ml-1 inline-flex items-center gap-1"><i class="fas fa-award"></i> Talento Elite (Master+)</span>' : '')}
                             </div>
                         </div>
                     </div>
                     
-                    <div class="flex items-center justify-start sm:justify-end gap-1.5 sm:gap-2 shrink-0 sm:ml-4 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-800/50 w-full sm:w-auto">
+                    <div class="flex items-center justify-start sm:justify-end gap-1.5 sm:gap-2 shrink-0 sm:ml-4 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-800/50 w-full sm:w-auto flex-wrap">
                         ${noRecruitBadge}
                         ${btnDisc}
                         ${btnWapp}
                         ${btnOpgg}
+                        ${btnOpggMain}
+                        ${btnReportarJugador}
                     </div>
                 </div>
             `;
@@ -1918,7 +2211,9 @@
                 const modalInitial = document.getElementById('modal-initial');
                 const modalLogoImg = document.getElementById('modal-team-logo');
                 const modalLogoUrl = equipo.logoModal || equipo.logo;
-                const hasLogo = activeTournament === 4 && modalLogoUrl && (String(modalLogoUrl).startsWith('http') || String(modalLogoUrl).startsWith('/'));
+                const esPresencialModal = activeTournament === 5 || Boolean(equipo.isPresencial);
+                const esCochaModal = esPresencialModal && equipo.sedeDepartamento === 'Cochabamba';
+                const hasLogo = (activeTournament === 4 || esPresencialModal) && modalLogoUrl && (String(modalLogoUrl).startsWith('http') || String(modalLogoUrl).startsWith('/') || String(modalLogoUrl).startsWith('data:'));
 
                 if (modalLogoImg && modalInitial) {
                     if (hasLogo) {
@@ -1986,34 +2281,51 @@
                 }
 
                 if (repContactBar) {
-                    if (activeTournament === 4) {
+                    const esScouting3Modal = activeTournament === 4 || Boolean(equipo.isScouting3);
+                    if (esScouting3Modal || esPresencialModal) {
                         const repPhone = String(equipo.repPhone || '').trim();
                         const waCapUrl = formatearWhatsAppUrl(repPhone);
-                        const capPhoneClean = repPhone.replace(/'/g, "\\'");
+                        const subPhone = String(equipo.subPhone || '').trim();
+                        const waSubUrl = (subPhone && subPhone !== repPhone) ? formatearWhatsAppUrl(subPhone) : null;
 
-                        if (repPhone) {
-                            repContactBar.innerHTML = `
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 text-xs">
-                                        <i class="fas fa-headset"></i>
+                        if (waCapUrl || waSubUrl) {
+                            const filasRep = [];
+                            if (waCapUrl) {
+                                filasRep.push(`
+                                    <div class="flex flex-wrap items-center justify-between gap-3 w-full">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shrink-0 text-xs">
+                                                <i class="fas fa-headset"></i>
+                                            </div>
+                                            <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">Capitán / Representante</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <a href="${waCapUrl}" target="_blank" rel="noopener noreferrer" title="Contactar Capitán por WhatsApp" class="btn-app-whatsapp px-3 py-1 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 h-7 shadow-sm transition-transform active:scale-95">
+                                                <i class="fab fa-whatsapp text-sm"></i> <span>WhatsApp Rep.</span>
+                                            </a>
+                                        </div>
                                     </div>
-                                    <div class="truncate">
-                                        <span class="text-[9px] font-black uppercase tracking-wider text-emerald-400/90 mr-1.5">Capitán:</span>
-                                        <span class="text-xs text-white font-mono font-bold">${repPhone}</span>
+                                `);
+                            }
+                            if (waSubUrl) {
+                                filasRep.push(`
+                                    <div class="flex flex-wrap items-center justify-between gap-3 w-full ${waCapUrl ? 'pt-2 border-t border-gray-800/70' : ''}">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shrink-0 text-xs">
+                                                <i class="fas fa-user-shield"></i>
+                                            </div>
+                                            <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">Subcapitán</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <a href="${waSubUrl}" target="_blank" rel="noopener noreferrer" title="Contactar Subcapitán por WhatsApp" class="btn-app-whatsapp px-3 py-1 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 h-7 shadow-sm transition-transform active:scale-95">
+                                                <i class="fab fa-whatsapp text-sm"></i> <span>WhatsApp Sub.</span>
+                                            </a>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="flex items-center gap-2 shrink-0">
-                                    ${waCapUrl ? `
-                                        <a href="${waCapUrl}" target="_blank" rel="noopener noreferrer" class="btn-app-whatsapp px-3 py-1 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 h-7 shadow-sm transition-transform active:scale-95">
-                                            <i class="fab fa-whatsapp text-sm"></i> <span>WhatsApp Rep.</span>
-                                        </a>
-                                    ` : ''}
-                                    <button type="button" onclick="copiarNumeroRep(this, '${capPhoneClean}')" class="px-2.5 py-1 rounded-xl bg-gray-900/90 hover:bg-gray-800 text-gray-300 border border-gray-700 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 h-7 cursor-pointer transition-colors" title="Copiar número de contacto del representante">
-                                        <i class="fas fa-copy text-[10px]"></i> <span class="copy-phone-label">Copiar</span>
-                                    </button>
-                                </div>
-                            `;
-                            repContactBar.className = "flex bg-[#040810]/90 border border-emerald-500/30 rounded-xl px-3 py-2 flex-row items-center justify-between gap-3 shadow-sm";
+                                `);
+                            }
+                            repContactBar.innerHTML = filasRep.join('');
+                            repContactBar.className = "flex flex-col bg-[#040810]/90 border border-cyan-500/30 rounded-xl px-3 py-2.5 gap-2 shadow-sm";
                         } else {
                             repContactBar.classList.add('hidden');
                             repContactBar.classList.remove('flex');
@@ -2025,6 +2337,7 @@
                 }
 
                 const modalBox = document.getElementById('team-modal-box');
+                const modalLogoWrapper = document.getElementById('modal-logo-wrapper');
                 if (modalBox) {
                     if (esBaneado) {
                         modalBox.style.borderColor = '#ef4444';
@@ -2032,12 +2345,21 @@
                     } else if (tieneJugadorBaneado) {
                         modalBox.style.borderColor = '#f59e0b';
                         modalBox.style.boxShadow = '0 0 45px rgba(245, 158, 11, 0.25)';
-                    } else if (activeTournament === 4) {
-                        modalBox.style.borderColor = 'rgba(16, 185, 129, 0.45)';
-                        modalBox.style.boxShadow = '0 0 55px rgba(16, 185, 129, 0.18)';
                     } else {
                         modalBox.style.borderColor = '';
                         modalBox.style.boxShadow = '';
+                    }
+                }
+                if (modalLogoWrapper) {
+                    if (esBaneado) {
+                        modalLogoWrapper.style.borderColor = '#ef4444';
+                        modalLogoWrapper.style.boxShadow = '0 0 25px rgba(239, 68, 68, 0.3)';
+                    } else if (tieneJugadorBaneado) {
+                        modalLogoWrapper.style.borderColor = '#f59e0b';
+                        modalLogoWrapper.style.boxShadow = '0 0 25px rgba(245, 158, 11, 0.25)';
+                    } else {
+                        modalLogoWrapper.style.borderColor = '';
+                        modalLogoWrapper.style.boxShadow = '';
                     }
                 }
 
@@ -2049,9 +2371,16 @@
                     } else if (tieneJugadorBaneado) {
                         modalBadge.innerHTML = '<i class="fas fa-exclamation-triangle mr-1.5"></i> ALINEACIÓN CON JUGADOR SANCIONADO';
                         modalBadge.className = "badge-warning-lbl text-[10px] font-black tracking-widest px-3 py-1 rounded-lg uppercase mb-1 inline-flex items-center";
+                    } else if (esPresencialModal) {
+                        modalBadge.innerHTML = esCochaModal
+                            ? '<i class="fas fa-map-marker-alt mr-1.5 text-emerald-400"></i> Sede Cochabamba • SMOK LAN CENTER'
+                            : '<i class="fas fa-map-marker-alt mr-1.5 text-rose-400"></i> Sede La Paz • Aquí Me Quedo';
+                        modalBadge.className = esCochaModal
+                            ? "text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 uppercase inline-flex items-center"
+                            : "text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40 uppercase inline-flex items-center";
                     } else if (activeTournament === 4) {
-                        modalBadge.innerHTML = '<i class="fas fa-shield-alt mr-1 text-emerald-400"></i> Copa Legion • Scouting 3';
-                        modalBadge.className = "text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 uppercase inline-flex items-center";
+                        modalBadge.innerHTML = '<i class="fas fa-shield-alt mr-1 text-cyan-400"></i> Copa Legion • Scouting 3';
+                        modalBadge.className = "text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 uppercase inline-flex items-center";
                     } else if (activeTournament === 3) {
                         modalBadge.innerText = "Open Qualifier";
                         modalBadge.className = "badge-qualifier-lbl text-[10px] font-black tracking-widest px-3 py-1 rounded-lg uppercase mb-1 inline-block";
@@ -2332,12 +2661,16 @@
 
         fetchScoutingData();
 
-        window.addEventListener('load', () => {
-            const isStaff = localStorage.getItem('lbl_staff_logged_in') === 'true';
+        onAuthStateChanged(auth, (user) => {
+            isStaffSessionVerified = Boolean(user && esCorreoStaff(user.email));
             const staffBadge = document.getElementById('staff-badge');
-            if (isStaff && staffBadge) {
-                staffBadge.classList.remove('hidden');
-                staffBadge.classList.add('inline-flex');
+            if (staffBadge) {
+                staffBadge.classList.toggle('hidden', !isStaffSessionVerified);
+                staffBadge.classList.toggle('inline-flex', isStaffSessionVerified);
+            }
+            const modal = document.getElementById('team-modal');
+            if (modal && !modal.classList.contains('hidden') && currentModalTeamObj) {
+                abrirModalSeguro(currentModalTeamObj);
             }
         });
     </script>

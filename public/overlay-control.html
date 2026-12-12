@@ -14,7 +14,7 @@
     <!-- Tailwind Compilado de LBL -->
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
-    <link rel="stylesheet" href="/dist/output.css?v=314">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
 
     <style>
         @font-face {
@@ -57,6 +57,37 @@
     </style>
 </head>
 <body class="min-h-full font-sans antialiased pb-28">
+
+    <!-- AUTH GATE OBLIGATORIO STAFF LBL -->
+    <div id="overlay-auth-loading" class="fixed inset-0 z-[100] bg-[#04070e] flex flex-col items-center justify-center p-4">
+        <div id="overlay-spinner-block" class="flex flex-col items-center gap-3">
+            <div class="w-12 h-12 rounded-full border-4 border-blue-500/20 border-t-blue-500 animate-spin"></div>
+            <p class="text-xs font-bold uppercase tracking-widest text-sky-400 animate-pulse">Verificando sesión de Staff LBL...</p>
+        </div>
+        <div id="overlay-login-fallback" class="hidden w-full max-w-sm bg-[#080d17] border border-blue-500/35 rounded-2xl p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-xl bg-blue-500/15 border border-blue-500/40 flex items-center justify-center">
+                <i class="fa-solid fa-tower-broadcast text-sky-400 text-xl"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-black text-white uppercase tracking-wider">Acceso Overlay Control</h2>
+                <p class="text-xs text-zinc-400 mt-1">Panel restringido. Inicia sesión en Firebase Auth con una cuenta autorizada del directorio de Staff LBL.</p>
+            </div>
+            <div id="overlay-auth-denied" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-bold">
+                <i class="fa-solid fa-ban text-rose-400 mr-1"></i>
+                <span id="overlay-denied-text">Cuenta no autorizada como Staff</span>
+            </div>
+            <div class="space-y-2.5">
+                <button type="button" onclick="window.location.href='/dashboard?redirect=/overlay-control'" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Iniciar Sesión Staff (/dashboard)
+                </button>
+                <button type="button" id="btn-overlay-signout" onclick="window.cerrarSesionStaff()" class="hidden w-full py-2 rounded-xl bg-zinc-900 hover:bg-red-950/60 border border-red-500/40 text-red-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fa-solid fa-sign-out-alt mr-1.5"></i> Cerrar Sesión Actual
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay-control-content" class="hidden">
 
     <!-- BARRA SUPERIOR DE NAVEGACIÓN Y DISTRIBUCIÓN DE CANALES -->
     <header class="sticky top-0 z-40 bg-[#050914]/95 border-b border-blue-500/25 backdrop-blur-md px-4 sm:px-6 py-3 shadow-xl">
@@ -105,6 +136,13 @@
                 <a id="link-preview-obs" href="/overlay-schedule.html?channel=darkcito" target="_blank" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-md">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Overlay
                 </a>
+
+                <span id="overlay-user-display" class="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-blue-500/25 text-sky-300 text-[11px] font-bold">
+                    Staff LBL
+                </span>
+                <button type="button" onclick="window.cerrarSesionStaff()" title="Cerrar Sesión Staff" class="px-2.5 py-1.5 rounded-lg border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold transition-all cursor-pointer">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                </button>
             </div>
 
         </div>
@@ -714,12 +752,18 @@
         </div>
     </footer>
 
+    </div>
+
     <!-- ====================================================================
          LÓGICA JAVASCRIPT: DETECCIÓN DEL GESTOR DE TORNEOS (TS3LBL) + LOGOS DE SCOUTING
          ==================================================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { initializeFirestore, doc, getDoc, setDoc, getDocs, collection, onSnapshot, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { db, auth } from "/firebase-config.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc, getDocs, collection, onSnapshot, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { esCorreoStaff } from "/auth-core.js?v=316";
+        import { getStaffNick } from "/staff-config.js?v=316";
+        import "/app-version.js?v=316";
         import { OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js";
         import {
             MEDIA_LIBRARY_COLLECTION,
@@ -738,18 +782,10 @@
             prefetchClipBlobUrl
         } from "/overlay-media-db.js?v=292";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyBCd-xJD1OUH7GeAHkIek7dC2tj3KWWHPE",
-            authDomain: "lbl-esports.firebaseapp.com",
-            projectId: "lbl-esports",
-            storageBucket: "lbl-esports.firebasestorage.app",
-            messagingSenderId: "124596723477",
-            appId: "1:124596723477:web:d913f1060f303ef3a2531c"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         const syncChannel = new BroadcastChannel('lbl_overlay_sync');
+        let overlayControlAuthorized = false;
+        let overlayModuloIniciado = false;
+        let cerrandoSesionManual = false;
 
         const controlUrlParams = new URLSearchParams(window.location.search);
         const requestedCtrlChannel = (controlUrlParams.get('channel') || '').toLowerCase();
@@ -3705,6 +3741,7 @@
 
         // 7. Guardar y Sincronizar
         async function saveChanges(showFeedback = true) {
+            if (!overlayControlAuthorized) return;
             const statusEl = document.getElementById('save-status-text');
             if (showFeedback) {
                 statusEl.textContent = "Sincronizando con OBS...";
@@ -4184,6 +4221,7 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            if (!overlayControlAuthorized) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 saveChanges(true);
@@ -4210,8 +4248,11 @@
             updateMediaPreview();
         }
 
-        // Inicialización y sincronizaciones en tiempo real
-        (async () => {
+        // Inicialización y sincronizaciones en tiempo real (solo tras validar Firebase Auth Staff)
+        async function iniciarPanelOverlayControl() {
+            if (overlayModuloIniciado) return;
+            overlayModuloIniciado = true;
+
             switchChannel(currentChannel, true);
 
             try {
@@ -4287,7 +4328,64 @@
                     }
                 };
             } catch(e) {}
-        })();
+        }
+
+        setTimeout(() => {
+            if (!overlayControlAuthorized) {
+                document.getElementById('overlay-spinner-block')?.classList.add('hidden');
+                document.getElementById('overlay-login-fallback')?.classList.remove('hidden');
+            }
+        }, 2500);
+
+        onAuthStateChanged(auth, (user) => {
+            const spinnerBlock = document.getElementById('overlay-spinner-block');
+            const loginFallback = document.getElementById('overlay-login-fallback');
+            const deniedBox = document.getElementById('overlay-auth-denied');
+            const deniedText = document.getElementById('overlay-denied-text');
+            const btnSignOut = document.getElementById('btn-overlay-signout');
+
+            if (user && esCorreoStaff(user.email)) {
+                overlayControlAuthorized = true;
+                const nick = getStaffNick(user.email || user.displayName);
+                localStorage.setItem('lbl_staff_logged_in', 'true');
+                localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+                const ud = document.getElementById('overlay-user-display');
+                if (ud) ud.textContent = `Staff: ${nick || 'Staff LBL'}`;
+                deniedBox?.classList.add('hidden');
+                btnSignOut?.classList.add('hidden');
+                document.getElementById('overlay-auth-loading')?.remove();
+                document.getElementById('overlay-control-content')?.classList.remove('hidden');
+                iniciarPanelOverlayControl();
+            } else {
+                overlayControlAuthorized = false;
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
+                if (overlayModuloIniciado && !cerrandoSesionManual) {
+                    window.location.replace('/dashboard?redirect=/overlay-control');
+                    return;
+                }
+                if (!overlayModuloIniciado) {
+                    spinnerBlock?.classList.add('hidden');
+                    loginFallback?.classList.remove('hidden');
+                    if (user) {
+                        if (deniedText) deniedText.textContent = `Cuenta ${user.email || 'actual'} no autorizada como Staff`;
+                        deniedBox?.classList.remove('hidden');
+                        btnSignOut?.classList.remove('hidden');
+                    } else {
+                        deniedBox?.classList.add('hidden');
+                        btnSignOut?.classList.add('hidden');
+                    }
+                }
+            }
+        });
+
+        window.cerrarSesionStaff = async () => {
+            cerrandoSesionManual = true;
+            localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
+            try { await signOut(auth); } catch (_) {}
+            window.location.replace('/dashboard?redirect=/overlay-control');
+        };
     </script>
 </body>
 </html>

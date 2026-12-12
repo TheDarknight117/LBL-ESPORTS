@@ -21,7 +21,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#e11d48">
 
-    <link rel="stylesheet" href="/dist/output.css?v=310">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background-color: #030712; color: #e5e7eb; }
@@ -101,30 +101,24 @@
             </div>
             <div>
                 <h3 class="text-lg font-black uppercase text-white tracking-tight">Acceso Staff Presencial</h3>
-                <p class="text-xs text-gray-400 mt-1">Inicia sesión con Firebase para habilitar escrituras en Firestore o desbloquea vista local.</p>
+                <p class="text-xs text-gray-400 mt-1">Panel restringido. Inicia sesión en Firebase Auth con una cuenta autorizada del directorio de Staff LBL.</p>
             </div>
 
-            <div class="space-y-3 pt-1">
-                <input type="text" id="input-pin-staff-presencial" autocomplete="off" style="-webkit-text-security: disc;" placeholder="PIN de Staff (ej: lbl2026)"
-                    onkeydown="if(event.key==='Enter') verificarPinStaffPresencial();"
-                    class="w-full bg-black/80 border border-gray-800 focus:border-rose-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-gray-500 font-mono text-center outline-none">
-                <div id="pin-error-presencial" class="hidden text-[11px] text-rose-400 font-bold">
-                    <i class="fas fa-exclamation-circle mr-1"></i> Clave incorrecta.
-                </div>
-                <button type="button" onclick="verificarPinStaffPresencial()"
+            <div id="presencial-auth-denied" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-bold">
+                <i class="fas fa-ban text-rose-400 mr-1"></i>
+                <span id="presencial-denied-text">Cuenta no autorizada como Staff</span>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+                <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-presencial'"
                     class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer">
-                    <i class="fas fa-key mr-1"></i> Desbloquear Panel
+                    <i class="fas fa-arrow-right-to-bracket mr-1.5"></i> Iniciar Sesión Staff (/dashboard)
                 </button>
-                <div class="flex items-center gap-2 pt-2 border-t border-gray-800">
-                    <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-presencial'"
-                        class="flex-1 py-2 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 font-bold text-[11px] uppercase transition-all cursor-pointer">
-                        <i class="fas fa-arrow-right-to-bracket mr-1"></i> Login Firebase
-                    </button>
-                    <button type="button" id="btn-presencial-dev-login" onclick="desbloquearPanelPresencial('Staff Local (Dev)')"
-                        class="flex-1 py-2 px-3 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase transition-all cursor-pointer">
-                        <i class="fas fa-bolt text-yellow-400 mr-1"></i> Entrar (Dev)
-                    </button>
-                </div>
+                <button type="button" id="btn-presencial-signout" onclick="cerrarSesionStaff()"
+                    class="hidden w-full py-2 px-4 rounded-xl bg-gray-900 hover:bg-red-950/60 border border-red-500/40 text-red-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-out-alt mr-1.5"></i> Cerrar Sesión Actual
+                </button>
+                <div id="presencial-dev-container" class="hidden pt-2 border-t border-gray-800"></div>
             </div>
         </div>
     </div>
@@ -991,7 +985,9 @@
         import { db, auth } from "/firebase-config.js";
         import { collection, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getStaffNick } from "/staff-config.js";
+        import { getStaffNick } from "/staff-config.js?v=316";
+        import { esCorreoStaff } from "/auth-core.js?v=316";
+        import "/app-version.js?v=316";
         import { convertirImagenAWebpBase64 } from "/image-optimizer.js";
         import {
             MAX_ORIGINAL_LOGO_BYTES,
@@ -1085,8 +1081,30 @@
             }).catch(() => {});
         };
 
-        // Autenticación Staff idéntica a staff-scouting.html
+        // Autenticación Staff obligatoria vía Firebase Auth + STAFF_DIRECTORY
+        const esEntornoLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        let cerrandoSesionManual = false;
+
+        if (esEntornoLocal) {
+            const devContainer = document.getElementById('presencial-dev-container');
+            if (devContainer) {
+                const devBtn = document.createElement('button');
+                devBtn.type = 'button';
+                devBtn.id = 'btn-presencial-dev-login';
+                devBtn.className = 'w-full py-2 px-3 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase transition-all cursor-pointer';
+                devBtn.innerHTML = '<i class="fas fa-bolt text-yellow-400 mr-1"></i> Entrar (Dev)';
+                devBtn.onclick = () => window.desbloquearPanelPresencial('Staff Local (Dev)');
+                devContainer.appendChild(devBtn);
+                devContainer.classList.remove('hidden');
+            }
+        }
+
         window.desbloquearPanelPresencial = function(nick) {
+            if ((!hasFirebaseAuth || nick === 'Staff Local (Dev)') && !esEntornoLocal) {
+                console.warn("Acceso Staff no autorizado fuera de entorno local.");
+                window.location.replace('/dashboard?redirect=/staff-presencial');
+                return;
+            }
             if (moduloYaIniciado) return;
             moduloYaIniciado = true;
             document.getElementById('presencial-auth-loading')?.remove();
@@ -1095,58 +1113,71 @@
             if (sInp && sInp.value.includes('@')) sInp.value = '';
             const ud = document.getElementById('user-display');
             if (ud) ud.textContent = `Sesión: ${nick || 'Staff LBL'}`;
-            localStorage.setItem('lbl_staff_logged_in', 'true');
-            localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+            if (hasFirebaseAuth) {
+                localStorage.setItem('lbl_staff_logged_in', 'true');
+                localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+            }
             if (!hasFirebaseAuth) {
                 document.getElementById('banner-auth-warning')?.classList.remove('hidden');
             }
             inicializarModulo();
         };
 
-        window.verificarPinStaffPresencial = function() {
-            const pin = (document.getElementById('input-pin-staff-presencial')?.value || '').trim().toLowerCase();
-            const err = document.getElementById('pin-error-presencial');
-            if (['lbl2026', 'darkcito2026', 'staff2026', 'darkcito', 'scouting3'].includes(pin)) {
-                err?.classList.add('hidden');
-                window.desbloquearPanelPresencial('Staff LBL');
-            } else {
-                err?.classList.remove('hidden');
-            }
-        };
-
-        if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
-            setTimeout(() => window.desbloquearPanelPresencial(localStorage.getItem('lbl_staff_nick') || 'Staff LBL'), 0);
-        }
-
         setTimeout(() => {
             if (!moduloYaIniciado) {
                 document.getElementById('presencial-spinner-block')?.classList.add('hidden');
                 document.getElementById('presencial-login-fallback')?.classList.remove('hidden');
             }
-        }, 1800);
+        }, 2500);
 
         try {
             onAuthStateChanged(auth, (user) => {
-                if (user) {
+                const spinnerBlock = document.getElementById('presencial-spinner-block');
+                const loginFallback = document.getElementById('presencial-login-fallback');
+                const deniedBox = document.getElementById('presencial-auth-denied');
+                const deniedText = document.getElementById('presencial-denied-text');
+                const btnSignOut = document.getElementById('btn-presencial-signout');
+
+                if (user && esCorreoStaff(user.email)) {
                     const recargarConAuth = moduloYaIniciado && !hasFirebaseAuth;
                     hasFirebaseAuth = true;
                     document.getElementById('banner-auth-warning')?.classList.add('hidden');
+                    deniedBox?.classList.add('hidden');
+                    btnSignOut?.classList.add('hidden');
                     window.desbloquearPanelPresencial(getStaffNick(user.email || user.displayName));
                     if (recargarConAuth) {
                         window.recargarDatosPresencialYForense(true);
                     }
-                } else if (!moduloYaIniciado) {
-                    document.getElementById('presencial-spinner-block')?.classList.add('hidden');
-                    document.getElementById('presencial-login-fallback')?.classList.remove('hidden');
+                } else {
+                    hasFirebaseAuth = false;
+                    localStorage.removeItem('lbl_staff_logged_in');
+                    localStorage.removeItem('lbl_staff_nick');
+                    if (moduloYaIniciado && !esEntornoLocal && !cerrandoSesionManual) {
+                        window.location.replace('/dashboard?redirect=/staff-presencial');
+                        return;
+                    }
+                    if (!moduloYaIniciado) {
+                        spinnerBlock?.classList.add('hidden');
+                        loginFallback?.classList.remove('hidden');
+                        if (user) {
+                            if (deniedText) deniedText.textContent = `Cuenta ${user.email || 'actual'} no autorizada como Staff`;
+                            deniedBox?.classList.remove('hidden');
+                            btnSignOut?.classList.remove('hidden');
+                        } else {
+                            deniedBox?.classList.add('hidden');
+                            btnSignOut?.classList.add('hidden');
+                        }
+                    }
                 }
             });
         } catch (_) {}
 
         window.cerrarSesionStaff = async () => {
+            cerrandoSesionManual = true;
             localStorage.removeItem('lbl_staff_logged_in');
             localStorage.removeItem('lbl_staff_nick');
             try { await signOut(auth); } catch (_) {}
-            window.location.replace('/dashboard');
+            window.location.replace('/dashboard?redirect=/staff-presencial');
         };
 
         // Carga Forense y Realtime Firestore

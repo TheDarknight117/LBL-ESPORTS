@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=306">
+    <link rel="stylesheet" href="/dist/output.css?v=316">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -311,6 +311,12 @@
                     <input type="password" id="login-pass" class="input-login" placeholder="••••••••" required>
                 </div>
                 <p id="login-error" class="text-red-500 text-xs font-bold text-center hidden"><i class="fas fa-exclamation-triangle mr-1"></i> Credenciales incorrectas.</p>
+                <div id="non-staff-session-box" class="hidden rounded-xl bg-rose-950/70 border border-rose-500/45 p-3.5 text-center space-y-2.5">
+                    <p id="non-staff-session-msg" class="text-xs font-bold text-rose-200 leading-snug"></p>
+                    <button type="button" onclick="cerrarSesionNoStaff()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer active:scale-95">
+                        <i class="fas fa-sign-out-alt mr-1.5"></i> Cerrar sesión / Cambiar cuenta
+                    </button>
+                </div>
                 <button type="submit" id="btn-login" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-4 rounded-xl transition-all shadow-lg hover:shadow-red-500/20 active:scale-95 cursor-pointer">INICIAR SESIÓN</button>
                 <div class="relative flex py-1 items-center">
                     <div class="flex-grow border-t border-gray-800"></div>
@@ -1329,7 +1335,7 @@
         import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { procesarAuditoriaEquipo } from "/auditoria-core.js";
-        import { STAFF_DIRECTORY, getStaffNick, formatStaffAuthor } from "/staff-config.js";
+        import { STAFF_DIRECTORY, getStaffNick, formatStaffAuthor } from "/staff-config.js?v=316";
         import { procesarTorneoChallonge, extraerChallongeSlug, obtenerListaTorneosChallonge, DEFAULT_CHALLONGE_API_KEY, CHALLONGE_API_KEYS, mapearLogoAWebp } from "/challonge-core.js?v=270";
         import {
             obtenerUsuarioActual,
@@ -1338,27 +1344,51 @@
             loginStaffConGoogle,
             cerrarSesionGlobal,
             esCorreoStaff
-        } from "/auth-core.js?v=287";
+        } from "/auth-core.js?v=316";
         import {
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=293";
-        import "/app-version.js?v=292";
+        import "/app-version.js?v=316";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
         const errorMsg = document.getElementById('login-error');
+        const nonStaffBox = document.getElementById('non-staff-session-box');
+        const nonStaffMsg = document.getElementById('non-staff-session-msg');
 
-        // Verificación instantánea sin parpadeo de sesión Staff activa
+        function mostrarAvisoNoStaff(email) {
+            if (!nonStaffBox || !nonStaffMsg) return;
+            const cuentaLabel = (email || 'actual').toString().trim();
+            nonStaffMsg.textContent = `Acceso denegado: la cuenta ${cuentaLabel} no pertenece al directorio oficial de Staff.`;
+            nonStaffBox.classList.remove('hidden');
+        }
+
+        function ocultarAvisoNoStaff() {
+            if (nonStaffBox) nonStaffBox.classList.add('hidden');
+            if (nonStaffMsg) nonStaffMsg.textContent = '';
+        }
+
+        // Verificación instantánea sin parpadeo solo si la caché corresponde a un correo Staff autorizado
         const initialProfile = obtenerUsuarioActual();
-        const isInitialStaff = Boolean(initialProfile && (initialProfile.rol === 'ADMIN' || esCorreoStaff(initialProfile.email)));
+        const isInitialStaff = Boolean(initialProfile && esCorreoStaff(initialProfile.email));
         if (isInitialStaff) {
+            ocultarAvisoNoStaff();
             loginScreen.classList.add('hidden');
             dashboardContent.classList.remove('hidden');
             dashboardContent.classList.add('flex');
             const nickInit = obtenerIdRegistradoUsuario(initialProfile) || getStaffNick(initialProfile.email) || 'Staff LBL';
             const userDispInit = document.getElementById('user-display');
             if (userDispInit) userDispInit.innerText = `Sesión: ${nickInit}`;
+        } else {
+            localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
+            dashboardContent.classList.add('hidden');
+            dashboardContent.classList.remove('flex');
+            loginScreen.classList.remove('hidden');
+            if (initialProfile) {
+                mostrarAvisoNoStaff(initialProfile.email || initialProfile.displayName);
+            }
         }
 
         const getFallbackImage = (name) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=0D0D0D&color=fff&size=128&font-size=0.33`;
@@ -2245,44 +2275,70 @@
             }
         };
 
+        const ALLOWED_STAFF_REDIRECT_PATHS = new Set([
+            '/dashboard', '/dashboard.html',
+            '/staff-presencial', '/staff-presencial.html',
+            '/staff-asistencia', '/staff-asistencia.html',
+            '/staff-jackpot', '/staff-jackpot.html',
+            '/staff-scouting', '/staff-scouting.html',
+            '/overlay-control', '/overlay-control.html',
+            '/amq', '/amq.html',
+            '/smok', '/smok.html',
+            '/legion', '/legion.html',
+            '/pickem', '/pickem.html'
+        ]);
+
+        function obtenerRedirectStaffSeguro(rawRedirect) {
+            if (!rawRedirect || typeof rawRedirect !== 'string') return null;
+            const trimmed = rawRedirect.trim();
+            if (!/^\/(?!\/)/.test(trimmed)) return null;
+            if (trimmed.includes('\\') || /[\r\n\0]/.test(trimmed)) return null;
+            try {
+                const parsed = new URL(trimmed, window.location.origin);
+                if (parsed.origin !== window.location.origin) return null;
+                if (!/^\/(?!\/)/.test(parsed.pathname)) return null;
+                if (!ALLOWED_STAFF_REDIRECT_PATHS.has(parsed.pathname)) return null;
+                return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+            } catch (_) {
+                return null;
+            }
+        }
+
         window.addEventListener('lbl-auth-changed', () => {
-            if (auth.currentUser) {
-                actualizarDisplayStaff(auth.currentUser);
+            const cur = auth.currentUser;
+            if (cur && esCorreoStaff(cur.email)) {
+                actualizarDisplayStaff(cur);
             }
         });
 
         onAuthStateChanged(auth, async (user) => {
             const emailLower = (user?.email || '').toLowerCase().trim();
-            // Permitir acceso al Dashboard si el correo está en STAFF_DIRECTORY, por credencial de Staff o si tiene rol ADMIN en Firestore
-            let isAuthorizedStaff = Boolean(user && (esCorreoStaff(emailLower) || user.providerData?.some(p => p.providerId === 'password')));
-
-            if (user && !isAuthorizedStaff) {
-                const curProfile = obtenerUsuarioActual();
-                if (curProfile?.rol === 'ADMIN') {
-                    isAuthorizedStaff = true;
-                } else {
-                    try {
-                        const snap = await getDoc(doc(db, "usuarios_lbl", user.uid));
-                        if (snap.exists() && snap.data()?.rol === 'ADMIN') {
-                            isAuthorizedStaff = true;
-                        }
-                    } catch (e) {}
-                }
+            let hasAdminClaim = false;
+            if (user) {
+                try {
+                    const tokenRes = await user.getIdTokenResult();
+                    hasAdminClaim = tokenRes?.claims?.admin === true;
+                } catch (_) {}
             }
+            // Solo el directorio oficial STAFF_DIRECTORY (o Custom Claim admin) autoriza acceso Staff
+            const isAuthorizedStaff = Boolean(user && (esCorreoStaff(emailLower) || hasAdminClaim));
 
-            if (user && isAuthorizedStaff) {
-                // Si venía redirigido desde Scouting T3 u otra sección protegida, enviarlo allí directamente
+            if (user && isAuthorizedStaff === true) {
+                ocultarAvisoNoStaff();
+                errorMsg.classList.add('hidden');
+                localStorage.setItem('lbl_staff_logged_in', 'true');
+
+                // Validar y ejecutar ?redirect=... únicamente después de confirmar isAuthorizedStaff === true
                 const urlParams = new URLSearchParams(window.location.search);
-                const redirectTo = urlParams.get('redirect');
-                if (redirectTo && redirectTo.startsWith('/')) {
-                    window.location.replace(redirectTo);
+                const safeRedirect = obtenerRedirectStaffSeguro(urlParams.get('redirect'));
+                if (safeRedirect) {
+                    window.location.replace(safeRedirect);
                     return;
                 }
 
                 loginScreen.classList.add('hidden');
                 dashboardContent.classList.remove('hidden');
                 dashboardContent.classList.add('flex');
-                localStorage.setItem('lbl_staff_logged_in', 'true');
                 actualizarDisplayStaff(user);
                 
                 if (typeof cargarEstadoNotificacionesCloud === 'function') {
@@ -2321,10 +2377,16 @@
                     unsubscribeScoutingReportes();
                     unsubscribeScoutingReportes = null;
                 }
-                loginScreen.classList.remove('hidden');
+                localStorage.removeItem('lbl_staff_logged_in');
+                localStorage.removeItem('lbl_staff_nick');
                 dashboardContent.classList.add('hidden');
                 dashboardContent.classList.remove('flex');
-                localStorage.removeItem('lbl_staff_logged_in');
+                loginScreen.classList.remove('hidden');
+                if (user) {
+                    mostrarAvisoNoStaff(user.email || user.displayName);
+                } else {
+                    ocultarAvisoNoStaff();
+                }
             }
         });
 
@@ -2362,8 +2424,20 @@
             }
         });
 
+        window.cerrarSesionNoStaff = async () => {
+            localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
+            await cerrarSesionGlobal();
+            ocultarAvisoNoStaff();
+            errorMsg.classList.add('hidden');
+            dashboardContent.classList.add('hidden');
+            dashboardContent.classList.remove('flex');
+            loginScreen.classList.remove('hidden');
+        };
+
         window.cerrarSesion = async () => {
             localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
             await cerrarSesionGlobal();
             loginScreen.classList.remove('hidden');
             dashboardContent.classList.add('hidden');
@@ -5508,21 +5582,35 @@
             }
         });
 
-        // Contador en vivo para la tarjeta de acceso directo a /staff-presencial
+        // Contador en vivo para la tarjeta de acceso directo a /staff-presencial (solo Staff autorizado)
         let unsubscribeTorneoLanBadge = null;
-        onAuthStateChanged(auth, (user) => {
-            if (user && !unsubscribeTorneoLanBadge) {
+        onAuthStateChanged(auth, async (user) => {
+            const emailLower = (user?.email || '').toLowerCase().trim();
+            let hasAdminClaim = false;
+            if (user) {
                 try {
-                    unsubscribeTorneoLanBadge = onSnapshot(collection(db, TORNEO_LAN_COLLECTION), (snap) => {
-                        let count = 0;
-                        snap.forEach(d => {
-                            const data = d.data();
-                            if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) count++;
-                        });
-                        const btnEl = document.getElementById('dash-lan-total-btn');
-                        if (btnEl) btnEl.textContent = count;
-                    }, () => {});
+                    const tokenRes = await user.getIdTokenResult();
+                    hasAdminClaim = tokenRes?.claims?.admin === true;
                 } catch (_) {}
+            }
+            const isStaff = Boolean(user && (esCorreoStaff(emailLower) || hasAdminClaim));
+            if (isStaff) {
+                if (!unsubscribeTorneoLanBadge) {
+                    try {
+                        unsubscribeTorneoLanBadge = onSnapshot(collection(db, TORNEO_LAN_COLLECTION), (snap) => {
+                            let count = 0;
+                            snap.forEach(d => {
+                                const data = d.data();
+                                if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) count++;
+                            });
+                            const btnEl = document.getElementById('dash-lan-total-btn');
+                            if (btnEl) btnEl.textContent = count;
+                        }, () => {});
+                    } catch (_) {}
+                }
+            } else if (unsubscribeTorneoLanBadge) {
+                unsubscribeTorneoLanBadge();
+                unsubscribeTorneoLanBadge = null;
             }
         });
     </script>

@@ -1,91 +1,139 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+
+    function isStaff() {
+      return request.auth != null
+        && (
+          ('admin' in request.auth.token && request.auth.token.admin == true)
+          || (
+            ('email' in request.auth.token)
+            && request.auth.token.email != null
+            && request.auth.token.email.lower() in [
+              'jhonatan123progame@gmail.com',
+              'iluigi.xd@gmail.com',
+              'poolphoenix2324@gmail.com',
+              'leoduran651@gmail.com',
+              'balderramaalexander765@gmail.com',
+              'silesgalarzabts@hotmail.com',
+              'lf2018.00@gmail.com',
+              'torricocarolina44@gmail.com',
+              'yhor7788@gmail.com',
+              'dearjoseanlog@gmail.com',
+              'fraaanzm@gmail.com',
+              'stiven.apaza.0105@gmail.com',
+              'ferchobeltran16001600@gmail.com'
+            ]
+          )
+        );
+    }
+
     match /inscripciones_pendientes/{document} {
-      // Permitir lectura completa a administradores autenticados.
+      // Permitir lectura completa únicamente al Staff autorizado.
       // Permitir lectura pública de equipos aceptados.
       // Permitir lectura si el documento tiene una llave de edición (la expiración se verifica al guardar y en cliente).
-      allow read: if request.auth != null 
+      allow read: if isStaff()
                   || resource.data.estado == 'Aceptado'
                   || resource.data.editToken != null;
 
       // Permitir creación pública de nuevas inscripciones, pero forzar que su estado inicial sea "Pendiente"
-      // y que no se puedan auto-asignar tokens de edición. Permitir creación libre al Staff autenticado.
-      allow create: if request.auth != null 
+      // y que no se puedan auto-asignar tokens de edición. Permitir creación libre al Staff autorizado.
+      allow create: if isStaff()
                     || (request.resource.data.estado == 'Pendiente'
                         && (!('editToken' in request.resource.data) || request.resource.data.editToken == null));
 
-      // Permitir actualizaciones a administradores autenticados,
+      // Permitir actualizaciones únicamente al Staff autorizado,
       // o a equipos que tengan una llave de edición válida y no expirada.
-      allow update: if request.auth != null
+      allow update: if isStaff()
                     || (
-                         resource.data.editToken != null 
+                         resource.data.editToken != null
                          && ('editTokenExp' in resource.data)
-                         && request.time.toMillis() < resource.data.editTokenExp 
+                         && request.time.toMillis() < resource.data.editTokenExp
                          && (!('editToken' in request.resource.data) || request.resource.data.editToken == resource.data.editToken)
                          && (!('editTokenExp' in request.resource.data) || request.resource.data.editTokenExp == resource.data.editTokenExp)
                          && (!('estado' in request.resource.data) || request.resource.data.estado == resource.data.estado)
                        );
 
-      // Solo administradores autenticados pueden borrar registros.
-      allow delete: if request.auth != null;
+      // Solo Staff autorizado puede borrar registros.
+      allow delete: if isStaff();
     }
 
-    // Colección de Torneos Activos (Challonge Sync)
+    // Colección de Torneos Activos (Challonge Sync, Overlays, Reportes y Visitas LAN)
     match /torneos_activos/{document} {
-      // Lectura y escritura libre para sincronizar multitorneos
       allow read: if true;
-      allow write: if true;
+      // Escritura libre únicamente en documentos públicos/cajeros de visitas y reportes;
+      // documentos administrativos (credenciales, asistencia, live_sync, overlays, tiers) restringidos a Staff.
+      allow write: if isStaff()
+                   || document in [
+                        'lan_visitas_amq',
+                        'lan_visitas_aqm',
+                        'lan_visitas_smok',
+                        'lan_visitas_legion',
+                        'torneo_lan_amq_smok_public',
+                        'scouting3_reportes'
+                      ];
     }
 
     // Colección de Torneos Registrados (Multitorneo LBL)
     match /torneos_registrados/{document} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isStaff();
     }
 
     // Colección de Preferencias y Estado de Notificaciones por Cuenta de Staff
     match /staff_notificaciones/{document} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isStaff() && request.auth.uid == document;
     }
 
     // Colección de Overlays de Transmisión en Vivo (OBS / Caster Panel)
     match /broadcast_overlays/{document} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isStaff();
     }
 
     // Colección de Usuarios LBL (Google Auth + Roles ADMIN/USER + Riot ID Nick#TAG)
     match /usuarios_lbl/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == userId || request.auth.token.email != null);
+      allow write: if request.auth != null
+                   && request.auth.uid == userId
+                   && (
+                        isStaff()
+                        || !('rol' in request.resource.data)
+                        || request.resource.data.rol == 'USER'
+                        || (resource != null && request.resource.data.rol == resource.data.rol)
+                      );
     }
 
     // Colección de Predicciones Pick'em Scouting 3
     match /pickems_scouting3/{userId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStaff()
+                   || (
+                        request.auth != null
+                        && request.auth.uid == userId
+                        && (!('rol' in request.resource.data) || request.resource.data.rol == 'USER')
+                      );
     }
 
     // Configuración y Control Maestro del Pick'em (Bloqueos y Estado Oficial)
     match /pickem_config/{docId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStaff();
     }
 
     // Colección de Inscripciones para Torneos Específicos (ej. Torneo Presencial AMQ La Paz vs SMOK Cochabamba)
     match /inscripciones_torneos/{document} {
-      allow read: if request.auth != null
+      allow read: if isStaff()
                   || resource.data.estado == 'Aceptado';
-      allow create: if request.auth != null
+      allow create: if isStaff()
                     || request.resource.data.estado == 'Pendiente';
-      allow update, delete: if request.auth != null;
+      allow update, delete: if isStaff();
     }
 
     // Chunks binarios de logos originales de alta resolución (Torneo Presencial)
-    // Creación pública durante el registro; descarga y gestión exclusiva para Staff autenticado.
+    // Creación pública durante el registro; descarga y gestión exclusiva para Staff autorizado.
     match /inscripciones_torneos_logos/{document} {
-      allow read, update, delete: if request.auth != null;
+      allow read, update, delete: if isStaff();
       allow create: if true;
     }
   }
