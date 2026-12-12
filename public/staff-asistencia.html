@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TERHMJ40W1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-TERHMJ40W1');
+    </script>
+    <title>Asistencia &amp; Jackpot Hextech | Staff LBL</title>
+    <meta name="description" content="Módulo de registro de asistencia y sorteo estilo Jackpot de 5 Cajas Hextech por sede (Aquí Me Quedo vs SMOK LAN Center) - LBL Esports.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="canonical" href="https://lbl-esports.web.app/staff-asistencia">
+
+    <!-- Favicon & PWA -->
+    <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
+    <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
+    <meta name="theme-color" content="#0f172a">
+
+    <link rel="stylesheet" href="/dist/output.css?v=314">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #030712; color: #e5e7eb; }
+        .glass-panel { background: rgba(10, 15, 26, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .jackpot-viewport {
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.99) 100%);
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.85);
+        }
+        .jackpot-fade-left, .jackpot-fade-right {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 84px;
+            z-index: 15;
+            pointer-events: none;
+        }
+        .jackpot-fade-left {
+            left: 0;
+            background: linear-gradient(90deg, rgba(2, 6, 23, 0.98) 0%, rgba(2, 6, 23, 0) 100%);
+        }
+        .jackpot-fade-right {
+            right: 0;
+            background: linear-gradient(270deg, rgba(2, 6, 23, 0.98) 0%, rgba(2, 6, 23, 0) 100%);
+        }
+        .jackpot-needle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            transform: translateX(-50%);
+            z-index: 20;
+            pointer-events: none;
+        }
+        .jackpot-track {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            will-change: transform;
+        }
+        .jackpot-card {
+            width: 190px;
+            min-width: 190px;
+            height: 112px;
+            flex-shrink: 0;
+        }
+        @keyframes winnerPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+            50% { box-shadow: 0 0 28px 4px rgba(250, 204, 21, 0.35); }
+        }
+        .winner-glow { animation: winnerPulse 1.8s ease-in-out infinite; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <!-- Auth Gate Overlay -->
+    <div id="asistencia-auth-loading" class="fixed inset-0 z-[100] bg-[#030712] flex flex-col items-center justify-center p-4">
+        <div id="asistencia-spinner-block" class="flex flex-col items-center">
+            <div class="w-12 h-12 rounded-full border-4 border-amber-500/20 border-t-amber-500 animate-spin mb-4"></div>
+            <p class="text-xs font-bold uppercase tracking-widest text-amber-400 animate-pulse">Verificando sesión de Staff LBL...</p>
+        </div>
+        <div id="asistencia-login-fallback" class="hidden w-full max-w-sm bg-[#0b121e] border border-amber-500/30 rounded-2xl p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+                <i class="fas fa-ticket-alt text-amber-400 text-xl"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-black text-white uppercase tracking-wider">Acceso Staff Asistencia</h2>
+                <p class="text-xs text-gray-400 mt-1">Inicia sesión con Firebase o ingresa el PIN de Staff para gestionar asistencia y sorteos.</p>
+            </div>
+            <input type="password" id="input-pin-staff-asistencia" placeholder="PIN de Staff (ej: lbl2026)" class="w-full bg-black/70 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white text-center outline-none focus:border-amber-500" onkeydown="if(event.key==='Enter') window.verificarPinStaffAsistencia()">
+            <p id="pin-error-asistencia" class="hidden text-xs text-rose-400 font-bold">PIN incorrecto.</p>
+            <button type="button" onclick="window.verificarPinStaffAsistencia()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs uppercase tracking-wider transition-all cursor-pointer">
+                <i class="fas fa-key mr-1.5"></i> Desbloquear Panel
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="window.location.href='/dashboard?redirect=/staff-asistencia'" class="py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-300 font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-in-alt mr-1"></i> Login Firebase
+                </button>
+                <button type="button" onclick="window.desbloquearPanelAsistencia('Staff Dev')" class="py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-bolt mr-1"></i> Entrar (Dev)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-content" class="flex flex-col min-h-screen hidden">
+
+        <!-- Header -->
+        <header class="border-b border-gray-800/80 bg-[#050811]/95 backdrop-blur-md sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <a href="/dashboard" class="flex items-center gap-2 group shrink-0">
+                        <img src="/assets/logo.webp" alt="LBL Logo" class="h-8 sm:h-9 w-auto rounded-lg object-contain">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 sm:gap-2">
+                                <span class="font-black text-xs sm:text-base tracking-wider uppercase text-white truncate">ASISTENCIA LBL</span>
+                                <span class="px-1.5 sm:px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] sm:text-[10px] font-black uppercase shrink-0">5+5</span>
+                            </div>
+                            <p class="text-[10px] sm:text-[11px] text-gray-400 truncate">SMOK vs AMQ • <span id="user-display" class="text-sky-400 font-semibold">Sesión: Staff LBL</span></p>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <a href="/staff-jackpot" class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-black font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all active:scale-95">
+                        <i class="fas fa-dice"></i> <span class="hidden sm:inline">Ir al Panel Jackpot</span><span class="sm:hidden">Jackpot</span>
+                    </a>
+                    <a href="/staff-presencial" class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs uppercase flex items-center gap-1.5 transition-all" title="Staff Presencial">
+                        <i class="fas fa-trophy"></i> <span class="hidden md:inline">Staff Presencial</span>
+                    </a>
+                    <a href="/dashboard" class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold text-xs uppercase flex items-center gap-1.5 transition-all" title="Dashboard">
+                        <i class="fas fa-arrow-left"></i> <span class="hidden lg:inline">Dashboard</span>
+                    </a>
+                    <button type="button" onclick="window.cerrarSesionStaff()" class="border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-all cursor-pointer" title="Cerrar Sesión">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main -->
+        <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-3.5 sm:py-5 space-y-4 sm:space-y-5 flex-1">
+
+            <!-- Selector de Sede / Resumen Dual (compacto 2 columnas desde móvil) -->
+            <section class="grid grid-cols-2 gap-2.5 sm:gap-4">
+                <!-- Tarjeta Aquí Me Quedo -->
+                <button type="button" id="card-sede-amq" onclick="window.seleccionarSedeActiva('amq')" class="text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-rose-950/50 via-[#0a0f1d] to-[#0a0f1d] border-rose-500 shadow-lg shadow-rose-950/30 active:scale-[0.99]">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <img src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" alt="Aquí Me Quedo" class="h-8 w-8 sm:h-11 sm:w-11 rounded-lg sm:rounded-xl object-contain bg-black/50 p-1 border border-rose-500/40 shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h2 class="text-xs sm:text-base font-black uppercase text-white tracking-wide truncate">Aquí Me Quedo</h2>
+                                    <span id="badge-active-amq" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[8px] sm:text-[9px] font-black uppercase">ACTIVA</span>
+                                </div>
+                                <p class="text-[10px] sm:text-xs text-rose-300/90 font-semibold truncate">La Paz • 5 Cofres</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 hidden sm:block">
+                            <div class="text-xl font-black font-mono text-white"><span id="kpi-amq-ganadores">0</span><span class="text-rose-400 text-sm">/5</span></div>
+                            <div class="text-[10px] font-bold uppercase text-gray-400">Cofres</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-rose-500/20 flex items-center justify-between text-[11px] sm:text-xs">
+                        <span class="text-gray-300"><i class="fas fa-users text-rose-400 mr-1"></i> <strong id="kpi-amq-asistentes" class="text-white">0</strong></span>
+                        <span class="text-amber-300 font-bold"><i class="fas fa-ticket-alt mr-1"></i> <strong id="kpi-amq-boletos">0</strong></span>
+                    </div>
+                </button>
+
+                <!-- Tarjeta SMOK LAN Center -->
+                <button type="button" id="card-sede-smok" onclick="window.seleccionarSedeActiva('smok')" class="text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-emerald-950/30 via-[#0a0f1d] to-[#0a0f1d] border-gray-800 hover:border-emerald-500/50 active:scale-[0.99]">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <img src="/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png" alt="SMOK LAN Center" class="h-8 w-8 sm:h-11 sm:w-11 rounded-lg sm:rounded-xl object-contain bg-black/50 p-1 border border-emerald-500/40 shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h2 class="text-xs sm:text-base font-black uppercase text-white tracking-wide truncate">SMOK LAN</h2>
+                                    <span id="badge-active-smok" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[8px] sm:text-[9px] font-black uppercase">ACTIVA</span>
+                                </div>
+                                <p class="text-[10px] sm:text-xs text-emerald-300/90 font-semibold truncate">Cocha • 5 Cofres</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 hidden sm:block">
+                            <div class="text-xl font-black font-mono text-white"><span id="kpi-smok-ganadores">0</span><span class="text-emerald-400 text-sm">/5</span></div>
+                            <div class="text-[10px] font-bold uppercase text-gray-400">Cofres</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-emerald-500/20 flex items-center justify-between text-[11px] sm:text-xs">
+                        <span class="text-gray-300"><i class="fas fa-users text-emerald-400 mr-1"></i> <strong id="kpi-smok-asistentes" class="text-white">0</strong></span>
+                        <span class="text-amber-300 font-bold"><i class="fas fa-ticket-alt mr-1"></i> <strong id="kpi-smok-boletos">0</strong></span>
+                    </div>
+                </button>
+            </section>
+
+            <!-- Grid Principal: Mobile-First (Formulario primero) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+                <!-- COLUMNA IZQUIERDA: FORMULARIO DE REGISTRO -->
+                <section class="lg:col-span-5 space-y-4">
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                                <i class="fas fa-user-check text-sky-400"></i>
+                                Registrar Asistente
+                            </h3>
+                            <span id="badge-form-sede" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-black uppercase">Aquí Me Quedo</span>
+                        </div>
+
+                        <form id="form-registrar-asistente" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Sede / LAN Center</label>
+                                    <select id="inp-sede" class="w-full min-h-[46px] bg-[#060b16] border border-gray-700 rounded-xl px-3 py-2.5 text-base sm:text-sm font-bold text-white outline-none focus:border-sky-500">
+                                        <option value="amq">Aquí Me Quedo (La Paz)</option>
+                                        <option value="smok">SMOK LAN Center (Cochabamba)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Tipo de Participación</label>
+                                    <select id="inp-tipo-participacion" class="w-full min-h-[46px] bg-[#060b16] border border-gray-700 rounded-xl px-3 py-2.5 text-base sm:text-sm font-bold text-amber-300 outline-none focus:border-amber-500">
+                                        <option value="asistencia">Asistencia</option>
+                                        <option id="opt-cuenta-lan" value="cuenta_lan">Creó Cuenta AMQ</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Nombre Completo *</label>
+                                    <input type="text" id="inp-nombre" required autocomplete="off" placeholder="Ej: Juan Carlos Pérez" class="w-full min-h-[46px] bg-[#060b16] border border-gray-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white outline-none focus:border-sky-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Nro. de Celular / WhatsApp *</label>
+                                    <input type="tel" inputmode="numeric" id="inp-celular" required autocomplete="off" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" placeholder="Ej: 71234567" class="w-full min-h-[46px] bg-[#060b16] border border-gray-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-mono text-white outline-none focus:border-sky-500">
+                                </div>
+                            </div>
+
+                            <p class="text-[11px] text-gray-400 leading-snug">Puedes registrar a la misma persona varias veces (ej. por <strong class="text-white">Asistencia</strong> y por <strong id="txt-hint-cuenta-lan" class="text-amber-300">Creó Cuenta AMQ</strong>).</p>
+
+                            <button type="submit" id="btn-submit-asistente" class="w-full min-h-[50px] py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.99] text-white font-black text-sm sm:text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg cursor-pointer">
+                                <i class="fas fa-plus-circle"></i> Guardar Asistencia
+                            </button>
+                        </form>
+                    </div>
+
+                </section>
+
+                <!-- COLUMNA DERECHA: LISTA DE ASISTENTES + ACCESO AL PANEL JACKPOT -->
+                <section class="lg:col-span-7 space-y-4">
+                    <!-- Banner Especial para entrar al Jackpot y OBS -->
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-amber-500/35 bg-gradient-to-r from-amber-500/10 via-[#0a0f1d] to-[#0a0f1d] flex items-center justify-between gap-4 flex-wrap">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 text-lg shrink-0">
+                                <i class="fas fa-dice"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-black uppercase text-white tracking-wide">Sorteo Jackpot Cajas Hextech (5 + 5)</h3>
+                                <p class="text-xs text-gray-400">Abre el panel dedicado del Jackpot para girar la ruleta y obtener el enlace de fuente para OBS.</p>
+                            </div>
+                        </div>
+                        <a href="/staff-jackpot" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all shrink-0">
+                            <i class="fas fa-arrow-up-right-from-square"></i> Entrar al Jackpot
+                        </a>
+                    </div>
+
+                    <!-- Lista de Asistentes de la Sede Activa -->
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
+                                <i class="fas fa-list-ul text-amber-400"></i>
+                                Asistentes Registrados (<span id="lista-sede-label">Aquí Me Quedo</span>)
+                            </h3>
+                            <span id="lista-sede-total" class="px-2 py-0.5 rounded bg-gray-800 text-gray-300 text-[10px] font-mono font-bold">0 registros</span>
+                        </div>
+
+                        <input type="text" id="inp-buscar-asistente" placeholder="Buscar por nombre o celular..." class="w-full bg-[#060b16] border border-gray-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-500">
+
+                        <div id="lista-asistentes-container" class="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                            <!-- Renderizado dinámico -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <script type="module">
+        import { db, auth } from "/firebase-config.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const ASISTENCIA_DOC_PATH = ["torneos_activos", "asistencia_amq_smok_v1"];
+        const MAX_COFRES_POR_SEDE = 5;
+        const SEDES = {
+            amq: { id: 'amq', nombre: 'Aquí Me Quedo', ciudad: 'La Paz', color: 'rose' },
+            smok: { id: 'smok', nombre: 'SMOK LAN Center', ciudad: 'Cochabamba', color: 'emerald' }
+        };
+
+        let moduloYaIniciado = false;
+        let hasFirebaseAuth = false;
+        let sedeActiva = 'amq';
+        let isSpinning = false;
+        let soundEnabled = true;
+        let unsubscribeDoc = null;
+        let audioCtx = null;
+
+        let store = {
+            asistentes: [],
+            ganadoresAmq: [],
+            ganadoresSmok: []
+        };
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function mostrarToast(msg, tone = 'sky') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const colors = {
+                sky: 'bg-sky-950/95 border-sky-500/50 text-sky-200',
+                emerald: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                amber: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                rose: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md transition-all ${colors[tone] || colors.sky}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function playTone(freq, duration = 0.05, type = 'triangle', gainVal = 0.05) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (_) {}
+        }
+
+        window.toggleSonidoJackpot = () => {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('icon-sound-jackpot');
+            const txt = document.getElementById('txt-sound-jackpot');
+            if (icon) icon.className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute text-gray-500';
+            if (txt) txt.textContent = soundEnabled ? 'Sonido ON' : 'Sonido OFF';
+        };
+
+        // Autenticación Staff
+        window.desbloquearPanelAsistencia = function(nick) {
+            if (moduloYaIniciado) return;
+            moduloYaIniciado = true;
+            document.getElementById('asistencia-auth-loading')?.remove();
+            document.getElementById('dashboard-content')?.classList.remove('hidden');
+            const ud = document.getElementById('user-display');
+            if (ud) ud.textContent = `Sesión: ${nick || 'Staff LBL'}`;
+            localStorage.setItem('lbl_staff_logged_in', 'true');
+            localStorage.setItem('lbl_staff_nick', nick || 'Staff LBL');
+            inicializarModuloAsistencia();
+        };
+
+        window.verificarPinStaffAsistencia = function() {
+            const pin = (document.getElementById('input-pin-staff-asistencia')?.value || '').trim().toLowerCase();
+            const err = document.getElementById('pin-error-asistencia');
+            if (['lbl2026', 'darkcito2026', 'staff2026', 'darkcito', 'scouting3'].includes(pin)) {
+                err?.classList.add('hidden');
+                window.desbloquearPanelAsistencia('Staff LBL');
+            } else {
+                err?.classList.remove('hidden');
+            }
+        };
+
+        if (localStorage.getItem('lbl_staff_logged_in') === 'true') {
+            setTimeout(() => window.desbloquearPanelAsistencia(localStorage.getItem('lbl_staff_nick') || 'Staff LBL'), 0);
+        }
+
+        setTimeout(() => {
+            if (!moduloYaIniciado) {
+                document.getElementById('asistencia-spinner-block')?.classList.add('hidden');
+                document.getElementById('asistencia-login-fallback')?.classList.remove('hidden');
+            }
+        }, 1600);
+
+        try {
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    hasFirebaseAuth = true;
+                    window.desbloquearPanelAsistencia(user.displayName || user.email || 'Staff LBL');
+                } else if (!moduloYaIniciado) {
+                    document.getElementById('asistencia-spinner-block')?.classList.add('hidden');
+                    document.getElementById('asistencia-login-fallback')?.classList.remove('hidden');
+                }
+            });
+        } catch (_) {}
+
+        window.cerrarSesionStaff = async () => {
+            localStorage.removeItem('lbl_staff_logged_in');
+            localStorage.removeItem('lbl_staff_nick');
+            try { await signOut(auth); } catch (_) {}
+            window.location.replace('/dashboard');
+        };
+
+        async function persistirStore() {
+            const payload = {
+                asistentes: store.asistentes,
+                ganadoresAmq: store.ganadoresAmq,
+                ganadoresSmok: store.ganadoresSmok,
+                updatedAt: new Date().toISOString()
+            };
+            try {
+                localStorage.setItem('lbl_asistencia_amq_smok_cache_v1', JSON.stringify(payload));
+            } catch (_) {}
+            try {
+                await setDoc(doc(db, ...ASISTENCIA_DOC_PATH), payload, { merge: true });
+            } catch (err) {
+                console.warn('[Asistencia] Error guardando en Firestore:', err);
+                mostrarToast('Guardado en caché local (revisa conexión Firestore)', 'amber');
+            }
+        }
+
+        function getGanadoresKey(sede) {
+            return sede === 'smok' ? 'ganadoresSmok' : 'ganadoresAmq';
+        }
+
+        function getAsistentesDeSede(sede) {
+            return store.asistentes.filter(a => a.sede === sede);
+        }
+
+        function getElegiblesDeSede(sede) {
+            const winners = store[getGanadoresKey(sede)] || [];
+            const winIds = new Set(winners.map(w => w.asistenteId));
+            const winCels = new Set(winners.map(w => String(w.celular || '').trim()).filter(Boolean));
+            return getAsistentesDeSede(sede).filter(a => !winIds.has(a.id) && !winCels.has(String(a.celular || '').trim()));
+        }
+
+        function getEtiquetaTipoParticipacion(item, sedeOverride = null) {
+            const sede = sedeOverride || item?.sede || 'amq';
+            const lanTag = sede === 'smok' ? 'SMOK' : 'AMQ';
+            if (item?.tipoParticipacion === 'cuenta_lan' || item?.cuentaLan) {
+                return `Creó Cuenta ${lanTag}`;
+            }
+            return 'Asistencia';
+        }
+
+        function construirBoletos(elegibles) {
+            return elegibles.map(a => ({
+                asistenteId: a.id,
+                nombre: a.nombre,
+                celular: a.celular,
+                sede: a.sede,
+                tipoParticipacion: a.tipoParticipacion || (a.cuentaLan ? 'cuenta_lan' : 'asistencia'),
+                cuentaLan: a.tipoParticipacion === 'cuenta_lan' || Boolean(a.cuentaLan)
+            }));
+        }
+
+        function randomSecureInt(maxExclusive) {
+            if (maxExclusive <= 1) return 0;
+            if (window.crypto?.getRandomValues) {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return arr[0] % maxExclusive;
+            }
+            return Math.floor(Math.random() * maxExclusive);
+        }
+
+        function mezclarArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = randomSecureInt(i + 1);
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function renderJackpotCardHTML(t, sede, isWinnerHighlight = false) {
+            const isAmq = sede === 'amq';
+            const borderCls = isWinnerHighlight
+                ? 'border-amber-400 bg-gradient-to-b from-amber-500/25 to-[#0b121e]'
+                : (isAmq ? 'border-rose-500/35 bg-[#0a1020]' : 'border-emerald-500/35 bg-[#0a1020]');
+            const badgeCls = t.cuentaLan
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-gray-800 text-gray-400 border-gray-700';
+
+            return `
+                <div class="jackpot-card rounded-xl border ${borderCls} p-3 flex flex-col justify-between select-none">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${badgeCls}">
+                            ${escapeHTML(getEtiquetaTipoParticipacion(t, sede))}
+                        </span>
+                        <span class="text-[9px] font-mono text-gray-500">${isAmq ? 'AMQ' : 'SMOK'}</span>
+                    </div>
+                    <div class="text-sm font-black text-white uppercase leading-tight line-clamp-2 break-words">${escapeHTML(t.nombre)}</div>
+                    <div class="text-[11px] font-mono ${isAmq ? 'text-rose-300' : 'text-emerald-300'} truncate">
+                        <i class="fas fa-phone-alt text-[9px] mr-1 opacity-75"></i>${escapeHTML(t.celular)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCarruselReposo() {
+            const track = document.getElementById('jackpot-track');
+            if (!track) return;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+
+            const elegibles = getElegiblesDeSede(sedeActiva);
+            const tickets = construirBoletos(elegibles);
+
+            if (tickets.length === 0) {
+                track.innerHTML = Array.from({ length: 6 }).map(() => `
+                    <div class="jackpot-card rounded-xl border border-dashed border-gray-800 bg-[#070c17] p-3 flex flex-col items-center justify-center text-center">
+                        <i class="fas fa-ticket-alt text-gray-700 text-lg mb-1"></i>
+                        <span class="text-[11px] font-bold text-gray-500">Sin boletos disponibles</span>
+                    </div>
+                `).join('');
+                return;
+            }
+
+            const expanded = [];
+            while (expanded.length < 14) {
+                expanded.push(...mezclarArray(tickets));
+            }
+            track.innerHTML = expanded.slice(0, 14).map(t => renderJackpotCardHTML(t, sedeActiva)).join('');
+        }
+
+        function renderUI() {
+            const amqAsist = getAsistentesDeSede('amq');
+            const smokAsist = getAsistentesDeSede('smok');
+            const amqTicketsTotal = amqAsist.length;
+            const smokTicketsTotal = smokAsist.length;
+
+            document.getElementById('kpi-amq-asistentes').textContent = amqAsist.length;
+            document.getElementById('kpi-amq-boletos').textContent = amqTicketsTotal;
+            document.getElementById('kpi-amq-ganadores').textContent = store.ganadoresAmq.length;
+
+            document.getElementById('kpi-smok-asistentes').textContent = smokAsist.length;
+            document.getElementById('kpi-smok-boletos').textContent = smokTicketsTotal;
+            document.getElementById('kpi-smok-ganadores').textContent = store.ganadoresSmok.length;
+
+            // Estilos de sede activa
+            const isAmq = sedeActiva === 'amq';
+            const cardAmq = document.getElementById('card-sede-amq');
+            const cardSmok = document.getElementById('card-sede-smok');
+            cardAmq.className = isAmq
+                ? 'text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-rose-950/50 via-[#0a0f1d] to-[#0a0f1d] border-rose-500 shadow-lg shadow-rose-950/30 active:scale-[0.99]'
+                : 'text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-rose-950/20 via-[#0a0f1d] to-[#0a0f1d] border-gray-800 hover:border-rose-500/50 active:scale-[0.99]';
+            cardSmok.className = !isAmq
+                ? 'text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-emerald-950/50 via-[#0a0f1d] to-[#0a0f1d] border-emerald-500 shadow-lg shadow-emerald-950/30 active:scale-[0.99]'
+                : 'text-left p-3 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer relative overflow-hidden bg-gradient-to-br from-emerald-950/20 via-[#0a0f1d] to-[#0a0f1d] border-gray-800 hover:border-emerald-500/50 active:scale-[0.99]';
+
+            document.getElementById('badge-active-amq').classList.toggle('hidden', !isAmq);
+            document.getElementById('badge-active-smok').classList.toggle('hidden', isAmq);
+            document.getElementById('lista-sede-label').textContent = SEDES[sedeActiva].nombre;
+
+            const badgeForm = document.getElementById('badge-form-sede');
+            const inpSedeVal = document.getElementById('inp-sede')?.value || sedeActiva;
+            badgeForm.textContent = SEDES[inpSedeVal]?.nombre || SEDES[sedeActiva].nombre;
+            badgeForm.className = inpSedeVal === 'smok'
+                ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-black uppercase'
+                : 'px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-black uppercase';
+
+            const optCuenta = document.getElementById('opt-cuenta-lan');
+            const hintCuenta = document.getElementById('txt-hint-cuenta-lan');
+            const cuentaLabel = inpSedeVal === 'smok' ? 'Creó Cuenta SMOK' : 'Creó Cuenta AMQ';
+            if (optCuenta) optCuenta.textContent = cuentaLabel;
+            if (hintCuenta) hintCuenta.textContent = cuentaLabel;
+
+            // Lista de asistentes de la sede activa
+            const asistentesSede = getAsistentesDeSede(sedeActiva);
+            const winners = store[getGanadoresKey(sedeActiva)] || [];
+            const winIds = new Set(winners.map(w => w.asistenteId));
+            const winCels = new Set(winners.map(w => String(w.celular || '').trim()).filter(Boolean));
+            const q = (document.getElementById('inp-buscar-asistente')?.value || '').trim().toLowerCase();
+            const filtrados = asistentesSede.filter(a =>
+                !q || a.nombre.toLowerCase().includes(q) || a.celular.toLowerCase().includes(q)
+            );
+
+            document.getElementById('lista-sede-total').textContent = `${asistentesSede.length} registro${asistentesSede.length === 1 ? '' : 's'}`;
+            const cont = document.getElementById('lista-asistentes-container');
+            if (filtrados.length === 0) {
+                cont.innerHTML = `<div class="p-6 text-center rounded-xl bg-black/40 border border-dashed border-gray-800 text-xs text-gray-500">No hay asistentes registrados en ${SEDES[sedeActiva].nombre}.</div>`;
+            } else {
+                cont.innerHTML = filtrados.slice().reverse().map(a => {
+                    const gano = winIds.has(a.id) || winCels.has(String(a.celular || '').trim());
+                    const esCuenta = a.tipoParticipacion === 'cuenta_lan' || Boolean(a.cuentaLan);
+                    const etqTipo = getEtiquetaTipoParticipacion(a, sedeActiva);
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#060b16] border ${gano ? 'border-amber-500/50' : 'border-gray-800'}">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-black text-white truncate">${escapeHTML(a.nombre)}</span>
+                                    <span class="px-1.5 py-0.5 rounded ${esCuenta ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300' : 'bg-gray-800 text-gray-300'} text-[9px] font-black uppercase">${escapeHTML(etqTipo)}</span>
+                                    ${gano ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-black text-[9px] font-black">GANADOR</span>' : ''}
+                                </div>
+                                <div class="text-[11px] font-mono text-gray-400 mt-0.5">${escapeHTML(a.celular)}</div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="window.eliminarAsistente('${a.id}')" class="px-2 py-1 rounded-lg bg-red-950/50 hover:bg-red-900/70 border border-red-500/30 text-red-300 text-[10px] cursor-pointer" title="Eliminar registro">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        window.seleccionarSedeActiva = (sede) => {
+            if (isSpinning) return;
+            sedeActiva = sede === 'smok' ? 'smok' : 'amq';
+            const selSede = document.getElementById('inp-sede');
+            if (selSede) selSede.value = sedeActiva;
+            document.getElementById('winner-spotlight')?.classList.add('hidden');
+            renderUI();
+        };
+
+        document.getElementById('inp-sede')?.addEventListener('change', (e) => {
+            if (!isSpinning) {
+                sedeActiva = e.target.value === 'smok' ? 'smok' : 'amq';
+                document.getElementById('winner-spotlight')?.classList.add('hidden');
+                renderUI();
+            }
+        });
+
+        document.getElementById('inp-buscar-asistente')?.addEventListener('input', () => renderUI());
+
+        document.getElementById('form-registrar-asistente')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sede = document.getElementById('inp-sede').value === 'smok' ? 'smok' : 'amq';
+            const nombre = document.getElementById('inp-nombre').value.trim();
+            const celular = document.getElementById('inp-celular').value.trim();
+            const tipoParticipacion = document.getElementById('inp-tipo-participacion')?.value === 'cuenta_lan' ? 'cuenta_lan' : 'asistencia';
+            const cuentaLan = tipoParticipacion === 'cuenta_lan';
+
+            if (!nombre || !celular) return mostrarToast('Ingresa nombre y celular.', 'rose');
+
+            const nuevo = {
+                id: `asist_${Date.now()}_${randomSecureInt(9999)}`,
+                sede,
+                nombre,
+                celular,
+                tipoParticipacion,
+                cuentaLan,
+                createdAt: new Date().toISOString()
+            };
+
+            store.asistentes.push(nuevo);
+            sedeActiva = sede;
+            document.getElementById('inp-nombre').value = '';
+            document.getElementById('inp-celular').value = '';
+            renderUI();
+            await persistirStore();
+            mostrarToast(`Registrado en ${SEDES[sede].nombre} (${getEtiquetaTipoParticipacion(nuevo, sede)})`, 'emerald');
+        });
+
+        window.toggleCuentaLanAsistente = async (id) => {
+            if (isSpinning) return;
+            const idx = store.asistentes.findIndex(a => a.id === id);
+            if (idx === -1) return;
+            store.asistentes[idx].cuentaLan = !store.asistentes[idx].cuentaLan;
+            renderUI();
+            await persistirStore();
+            mostrarToast(
+                store.asistentes[idx].cuentaLan ? 'Participación extra x2 activada' : 'Participación ajustada a x1',
+                'amber'
+            );
+        };
+
+        window.eliminarAsistente = async (id) => {
+            if (isSpinning) return;
+            const a = store.asistentes.find(x => x.id === id);
+            if (!a) return;
+            if (!confirm(`¿Eliminar a "${a.nombre}" (${a.celular}) de ${SEDES[a.sede].nombre}?`)) return;
+            store.asistentes = store.asistentes.filter(x => x.id !== id);
+            renderUI();
+            await persistirStore();
+            mostrarToast('Asistente eliminado.', 'sky');
+        };
+
+        window.eliminarGanadorSede = async (sede, idx) => {
+            if (isSpinning) return;
+            const key = getGanadoresKey(sede);
+            const g = store[key][idx];
+            if (!g) return;
+            if (!confirm(`¿Anular Cofre #${idx + 1} ganado por "${g.nombre}"?`)) return;
+            store[key].splice(idx, 1);
+            document.getElementById('winner-spotlight')?.classList.add('hidden');
+            renderUI();
+            await persistirStore();
+            mostrarToast('Cofre liberado nuevamente.', 'amber');
+        };
+
+        window.reiniciarGanadoresSede = async () => {
+            if (isSpinning) return;
+            const key = getGanadoresKey(sedeActiva);
+            if ((store[key] || []).length === 0) return mostrarToast('Esta sede aún no tiene ganadores.', 'sky');
+            if (!confirm(`¿Reiniciar los ${store[key].length} cofres sorteados de ${SEDES[sedeActiva].nombre}? Los asistentes registrados se conservarán.`)) return;
+            store[key] = [];
+            document.getElementById('winner-spotlight')?.classList.add('hidden');
+            renderUI();
+            await persistirStore();
+            mostrarToast(`Cofres de ${SEDES[sedeActiva].nombre} reiniciados.`, 'amber');
+        };
+
+        window.girarJackpotHextech = async () => {
+            if (isSpinning) return;
+            const key = getGanadoresKey(sedeActiva);
+            const winners = store[key] || [];
+            if (winners.length >= MAX_COFRES_POR_SEDE) {
+                return mostrarToast(`Ya se sortearon los 5 cofres de ${SEDES[sedeActiva].nombre}.`, 'amber');
+            }
+
+            const elegibles = getElegiblesDeSede(sedeActiva);
+            const boletos = construirBoletos(elegibles);
+            if (boletos.length === 0) {
+                return mostrarToast('No hay asistentes elegibles disponibles en esta sede.', 'rose');
+            }
+
+            isSpinning = true;
+            document.getElementById('winner-spotlight')?.classList.add('hidden');
+            const btnSpin = document.getElementById('btn-spin-jackpot');
+            if (btnSpin) btnSpin.disabled = true;
+
+            // Selección criptográficamente justa entre todos los boletos (x1 o x2)
+            const winnerTicket = boletos[randomSecureInt(boletos.length)];
+
+            // Construir tira del Jackpot (38 tarjetas antes del ganador, ganador en índice 38, 6 después)
+            const WINNER_INDEX = 38;
+            const TOTAL_CARDS = 45;
+            const reelItems = [];
+            for (let i = 0; i < TOTAL_CARDS; i++) {
+                if (i === WINNER_INDEX) {
+                    reelItems.push(winnerTicket);
+                } else {
+                    reelItems.push(boletos[randomSecureInt(boletos.length)]);
+                }
+            }
+
+            const track = document.getElementById('jackpot-track');
+            const viewport = track.parentElement;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+            track.innerHTML = reelItems.map((t, idx) => renderJackpotCardHTML(t, sedeActiva, idx === WINNER_INDEX)).join('');
+
+            // Forzar reflow y calcular desplazamiento exacto al centro del needle
+            void track.offsetWidth;
+            const cardStep = 190 + 12; // ancho + gap
+            const viewportCenter = viewport.clientWidth / 2;
+            const jitter = randomSecureInt(52) - 26; // leve variación dentro de la tarjeta ganadora
+            const targetX = (WINNER_INDEX * cardStep) + 95 - viewportCenter + jitter;
+
+            // Sonido progresivo durante el giro
+            let tickInterval = null;
+            if (soundEnabled) {
+                let tickCount = 0;
+                tickInterval = setInterval(() => {
+                    tickCount++;
+                    if (tickCount < 32) playTone(520 + (tickCount % 4) * 55, 0.035, 'triangle', 0.04);
+                }, 135);
+            }
+
+            requestAnimationFrame(() => {
+                track.style.transition = 'transform 4.8s cubic-bezier(0.08, 0.86, 0.14, 1)';
+                track.style.transform = `translateX(-${targetX}px)`;
+            });
+
+            setTimeout(async () => {
+                if (tickInterval) clearInterval(tickInterval);
+                playTone(659, 0.12, 'sine', 0.08);
+                setTimeout(() => playTone(784, 0.12, 'sine', 0.08), 110);
+                setTimeout(() => playTone(1046, 0.28, 'sine', 0.09), 220);
+
+                const chestNum = store[key].length + 1;
+                store[key].push({
+                    asistenteId: winnerTicket.asistenteId,
+                    nombre: winnerTicket.nombre,
+                    celular: winnerTicket.celular,
+                    tipoParticipacion: winnerTicket.tipoParticipacion,
+                    cuentaLan: winnerTicket.cuentaLan,
+                    cofreNumero: chestNum,
+                    sede: sedeActiva,
+                    timestamp: new Date().toISOString()
+                });
+
+                document.getElementById('winner-spotlight-chest').textContent = `¡GANADOR COFRE HEXTECH #${chestNum} — ${SEDES[sedeActiva].nombre.toUpperCase()}!`;
+                document.getElementById('winner-spotlight-name').textContent = winnerTicket.nombre;
+                document.getElementById('winner-spotlight-meta').textContent = `Cel: ${winnerTicket.celular} • Motivo: ${getEtiquetaTipoParticipacion(winnerTicket, sedeActiva)}`;
+                document.getElementById('winner-spotlight')?.classList.remove('hidden');
+
+                isSpinning = false;
+                renderUI();
+                await persistirStore();
+                mostrarToast(`¡${winnerTicket.nombre} ganó el Cofre Hextech #${chestNum}!`, 'amber');
+            }, 4950);
+        };
+
+        async function inicializarModuloAsistencia() {
+            try {
+                const cached = localStorage.getItem('lbl_asistencia_amq_smok_cache_v1');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    store.asistentes = Array.isArray(parsed.asistentes) ? parsed.asistentes : [];
+                    store.ganadoresAmq = Array.isArray(parsed.ganadoresAmq) ? parsed.ganadoresAmq : [];
+                    store.ganadoresSmok = Array.isArray(parsed.ganadoresSmok) ? parsed.ganadoresSmok : [];
+                    renderUI();
+                }
+            } catch (_) {}
+
+            try {
+                const ref = doc(db, ...ASISTENCIA_DOC_PATH);
+                const snap = await getDoc(ref);
+                if (snap.exists()) {
+                    const d = snap.data() || {};
+                    store.asistentes = Array.isArray(d.asistentes) ? d.asistentes : [];
+                    store.ganadoresAmq = Array.isArray(d.ganadoresAmq) ? d.ganadoresAmq : [];
+                    store.ganadoresSmok = Array.isArray(d.ganadoresSmok) ? d.ganadoresSmok : [];
+                }
+                renderUI();
+
+                if (unsubscribeDoc) unsubscribeDoc();
+                unsubscribeDoc = onSnapshot(ref, (liveSnap) => {
+                    if (!liveSnap.exists() || isSpinning) return;
+                    const d = liveSnap.data() || {};
+                    store.asistentes = Array.isArray(d.asistentes) ? d.asistentes : [];
+                    store.ganadoresAmq = Array.isArray(d.ganadoresAmq) ? d.ganadoresAmq : [];
+                    store.ganadoresSmok = Array.isArray(d.ganadoresSmok) ? d.ganadoresSmok : [];
+                    renderUI();
+                });
+            } catch (err) {
+                console.warn('[Asistencia] Modo caché local:', err);
+                renderUI();
+            }
+        }
+    </script>
+</body>
+</html>

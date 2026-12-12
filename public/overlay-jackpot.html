@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBS Jackpot Hextech Overlay | LBL Esports</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="/dist/output.css?v=314">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 1920px;
+            height: 1080px;
+            background: transparent !important;
+            overflow: hidden;
+        }
+        .obs-jackpot-shell {
+            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .obs-jackpot-hidden {
+            opacity: 0;
+            transform: translateY(28px) scale(0.97);
+            pointer-events: none;
+        }
+        .jackpot-viewport {
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.99) 100%);
+            box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.9);
+        }
+        .jackpot-fade-left, .jackpot-fade-right {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 110px;
+            z-index: 15;
+            pointer-events: none;
+        }
+        .jackpot-fade-left {
+            left: 0;
+            background: linear-gradient(90deg, rgba(2, 6, 23, 0.98) 0%, rgba(2, 6, 23, 0) 100%);
+        }
+        .jackpot-fade-right {
+            right: 0;
+            background: linear-gradient(270deg, rgba(2, 6, 23, 0.98) 0%, rgba(2, 6, 23, 0) 100%);
+        }
+        .jackpot-needle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            transform: translateX(-50%);
+            z-index: 20;
+            pointer-events: none;
+        }
+        .jackpot-track {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            will-change: transform;
+        }
+        .jackpot-card {
+            width: 220px;
+            min-width: 220px;
+            height: 128px;
+            flex-shrink: 0;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+        @keyframes winnerGlowObs {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+            50% { box-shadow: 0 0 36px 6px rgba(250, 204, 21, 0.4); }
+        }
+        .winner-glow { animation: winnerGlowObs 1.8s ease-in-out infinite; }
+        @keyframes winnerCardPopObs {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.08); }
+            100% { transform: scale(1.03); }
+        }
+        .winner-card-pop {
+            border-color: #facc15 !important;
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.3) 0%, rgba(11, 18, 30, 0.98) 100%) !important;
+            box-shadow: 0 0 32px rgba(250, 204, 21, 0.6), inset 0 0 16px rgba(250, 204, 21, 0.28);
+            animation: winnerCardPopObs 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            z-index: 10;
+        }
+        @keyframes flashRingObs {
+            0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.4); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); }
+        }
+        .flash-ring-active { animation: flashRingObs 0.7s ease-out forwards; }
+        @keyframes confettiBurstObs {
+            0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.4); }
+        }
+        .confetti-spark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 25;
+            animation: confettiBurstObs 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="font-sans flex items-center justify-center">
+
+    <div id="obs-jackpot-root" class="obs-jackpot-shell w-[1240px] rounded-3xl bg-[#050914]/95 border-2 border-rose-500/70 shadow-[0_24px_80px_rgba(0,0,0,0.85)] p-7 space-y-5">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <img id="obs-sede-logo" src="/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png" alt="Sede" class="h-14 w-14 rounded-2xl object-contain bg-black/60 p-1.5 border border-rose-500/40">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span id="obs-sede-pill" class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-black uppercase tracking-widest">
+                            AQUÍ ME QUEDO • LA PAZ
+                        </span>
+                        <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black uppercase tracking-widest">
+                            CAJAS HEXTECH
+                        </span>
+                    </div>
+                    <h1 class="text-3xl font-black uppercase tracking-wider text-white mt-1">
+                        JACKPOT HEXTECH <span id="obs-chest-counter" class="text-amber-400">(0 / 5)</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <img src="/assets/logo.webp" alt="LBL" class="h-11 w-auto opacity-90">
+            </div>
+        </div>
+
+        <!-- Viewport Jackpot -->
+        <div class="jackpot-viewport rounded-2xl border-2 border-amber-500/45 py-6 px-3">
+            <div class="jackpot-fade-left"></div>
+            <div class="jackpot-fade-right"></div>
+            <div id="obs-flash-ring" class="hidden pointer-events-none absolute top-1/2 left-1/2 w-32 h-32 rounded-full border-4 border-amber-300 z-25"></div>
+            <div id="obs-confetti-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-25"></div>
+            <div class="jackpot-needle bg-gradient-to-b from-amber-300 via-yellow-400 to-amber-300 shadow-[0_0_22px_rgba(250,204,21,0.95)]">
+                <div class="w-4 h-4 bg-amber-400 rotate-45 -translate-x-[6px] -translate-y-2 border border-yellow-100"></div>
+                <div class="w-4 h-4 bg-amber-400 rotate-45 -translate-x-[6px] absolute bottom-[-8px] border border-yellow-100"></div>
+            </div>
+            <div id="obs-jackpot-track" class="jackpot-track"></div>
+        </div>
+
+        <!-- Winner Banner -->
+        <div id="obs-winner-spotlight" class="hidden p-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-amber-500/20 border-2 border-amber-400/70 winner-glow">
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-500/25 border border-amber-400 flex items-center justify-center text-amber-300 text-2xl shrink-0">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div>
+                        <div id="obs-winner-chest" class="text-xs font-black uppercase tracking-widest text-amber-300">¡GANADOR COFRE HEXTECH #1!</div>
+                        <div id="obs-winner-name" class="text-3xl font-black text-white uppercase tracking-wide">NOMBRE GANADOR</div>
+                        <div id="obs-winner-meta" class="text-sm text-gray-200 font-bold mt-0.5">Asistencia • Sede</div>
+                    </div>
+                </div>
+                <span class="px-4 py-2 rounded-full bg-amber-400 text-black text-xs font-black uppercase tracking-wider">CAJA HEXTECH</span>
+            </div>
+        </div>
+
+        <!-- 5 Cofres Slots -->
+        <div id="obs-hextech-slots" class="grid grid-cols-5 gap-3"></div>
+    </div>
+
+    <script type="module">
+        import { db } from "/firebase-config.js";
+        import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const ASISTENCIA_DOC_PATH = ["torneos_activos", "asistencia_amq_smok_v1"];
+        const MAX_COFRES = 5;
+        let lastPlayedSpinId = null;
+        let isAnimating = false;
+        let holdWinningReel = false;
+        let lastObsSede = null;
+        let latestData = null;
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getEtiquetaTipo(item, sede) {
+            const lanTag = sede === 'smok' ? 'SMOK' : 'AMQ';
+            return (item?.tipoParticipacion === 'cuenta_lan' || item?.cuentaLan)
+                ? `Creó Cuenta ${lanTag}`
+                : 'Asistencia';
+        }
+
+        function maskPhone(cel) {
+            const s = String(cel || '').trim();
+            if (s.length <= 4) return s;
+            return `${s.slice(0, 2)}••••${s.slice(-2)}`;
+        }
+
+        function renderCardHTML(t, sede, highlight = false) {
+            const isAmq = sede === 'amq';
+            const borderCls = highlight
+                ? 'border-amber-400 bg-gradient-to-b from-amber-500/25 to-[#0b121e]'
+                : (isAmq ? 'border-rose-500/40 bg-[#0a1020]' : 'border-emerald-500/40 bg-[#0a1020]');
+            const esCuenta = t.tipoParticipacion === 'cuenta_lan' || Boolean(t.cuentaLan);
+            const badgeCls = esCuenta
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-gray-800 text-gray-300 border-gray-700';
+
+            return `
+                <div class="jackpot-card rounded-2xl border-2 ${borderCls} p-3.5 flex flex-col justify-between select-none">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border ${badgeCls}">
+                            ${escapeHTML(getEtiquetaTipo(t, sede))}
+                        </span>
+                        <span class="text-[10px] font-mono text-gray-400">${isAmq ? 'AMQ' : 'SMOK'}</span>
+                    </div>
+                    <div class="text-base font-black text-white uppercase leading-tight line-clamp-2 break-words">${escapeHTML(t.nombre)}</div>
+                    <div class="text-xs font-mono ${isAmq ? 'text-rose-300' : 'text-emerald-300'} truncate">
+                        ${escapeHTML(maskPhone(t.celular))}
+                    </div>
+                </div>
+            `;
+        }
+
+        function applyStaticUI(data) {
+            const root = document.getElementById('obs-jackpot-root');
+            const visible = data.obsVisible !== false;
+            root.classList.toggle('obs-jackpot-hidden', !visible);
+
+            const sede = data.activeSede === 'smok' ? 'smok' : 'amq';
+            const isAmq = sede === 'amq';
+
+            root.className = `obs-jackpot-shell w-[1240px] rounded-3xl bg-[#050914]/95 border-2 ${isAmq ? 'border-rose-500/75' : 'border-emerald-500/75'} shadow-[0_24px_80px_rgba(0,0,0,0.85)] p-7 space-y-5 ${visible ? '' : 'obs-jackpot-hidden'}`;
+
+            const logo = document.getElementById('obs-sede-logo');
+            logo.src = isAmq ? '/assets/Logos%20Sponsor/AQMlogo%20-%20copia.png' : '/assets/Logos%20Sponsor/SMOK_GAME_ZONE%20-%20copia.png';
+            logo.className = `h-14 w-14 rounded-2xl object-contain bg-black/60 p-1.5 border ${isAmq ? 'border-rose-500/40' : 'border-emerald-500/40'}`;
+
+            const pill = document.getElementById('obs-sede-pill');
+            pill.textContent = isAmq ? 'AQUÍ ME QUEDO • LA PAZ' : 'SMOK LAN CENTER • COCHABAMBA';
+            pill.className = isAmq
+                ? 'px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-black uppercase tracking-widest'
+                : 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black uppercase tracking-widest';
+
+            const winners = isAmq ? (data.ganadoresAmq || []) : (data.ganadoresSmok || []);
+            document.getElementById('obs-chest-counter').textContent = `(${winners.length} / ${MAX_COFRES})`;
+
+            const slotsEl = document.getElementById('obs-hextech-slots');
+            slotsEl.innerHTML = Array.from({ length: MAX_COFRES }).map((_, idx) => {
+                const w = winners[idx];
+                if (!w) {
+                    return `
+                        <div class="p-3 rounded-2xl bg-[#070c18] border border-dashed border-gray-800 flex flex-col justify-between min-h-[84px]">
+                            <span class="text-[11px] font-black uppercase text-gray-500">Cofre #${idx + 1}</span>
+                            <span class="text-xs font-bold text-gray-600 text-center my-auto">Disponible</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="p-3 rounded-2xl bg-gradient-to-b from-amber-500/20 to-[#070c18] border border-amber-400/55 flex flex-col justify-between min-h-[84px]">
+                        <span class="text-[11px] font-black uppercase text-amber-300">Cofre #${idx + 1}</span>
+                        <div class="text-sm font-black text-white uppercase leading-tight break-words mt-1">${escapeHTML(w.nombre)}</div>
+                        <div class="text-[10px] font-bold text-amber-200/80 mt-1">${escapeHTML(getEtiquetaTipo(w, sede))}</div>
+                    </div>
+                `;
+            }).join('');
+
+            if (lastObsSede && lastObsSede !== sede) holdWinningReel = false;
+            lastObsSede = sede;
+            if (winners.length === 0) holdWinningReel = false;
+
+            if (!isAnimating && !holdWinningReel) {
+                const asistentes = (data.asistentes || []).filter(a => a.sede === sede);
+                const winIds = new Set(winners.map(w => w.asistenteId));
+                const winCels = new Set(winners.map(w => String(w.celular || '').trim()).filter(Boolean));
+                const elegibles = asistentes.filter(a => !winIds.has(a.id) && !winCels.has(String(a.celular || '').trim()));
+
+                const track = document.getElementById('obs-jackpot-track');
+                track.style.transition = 'none';
+                track.style.transform = 'translateX(0px)';
+
+                if (elegibles.length === 0) {
+                    track.innerHTML = Array.from({ length: 6 }).map(() => `
+                        <div class="jackpot-card rounded-2xl border border-dashed border-gray-800 bg-[#070c17] p-3 flex flex-col items-center justify-center text-center">
+                            <i class="fas fa-gem text-gray-700 text-xl mb-1.5"></i>
+                            <span class="text-xs font-bold text-gray-500">Esperando participantes</span>
+                        </div>
+                    `).join('');
+                } else {
+                    const expanded = [];
+                    while (expanded.length < 14) expanded.push(...elegibles);
+                    track.innerHTML = expanded.slice(0, 14).map(t => renderCardHTML(t, sede)).join('');
+                }
+            }
+        }
+
+        function lanzarEfectosObs() {
+            const ring = document.getElementById('obs-flash-ring');
+            if (ring) {
+                ring.classList.remove('hidden', 'flash-ring-active');
+                void ring.offsetWidth;
+                ring.classList.add('flash-ring-active');
+                setTimeout(() => ring.classList.add('hidden'), 750);
+            }
+            const layer = document.getElementById('obs-confetti-layer');
+            if (layer) {
+                layer.innerHTML = '';
+                const colors = ['#facc15', '#fbbf24', '#38bdf8', '#fb7185', '#34d399', '#ffffff'];
+                for (let i = 0; i < 36; i++) {
+                    const sp = document.createElement('span');
+                    sp.className = 'confetti-spark';
+                    const angle = (Math.PI * 2 * i) / 36 + (Math.random() * 0.25);
+                    const dist = 90 + Math.floor(Math.random() * 200);
+                    sp.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+                    sp.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist * 0.6)}px`);
+                    sp.style.setProperty('--rot', `${Math.floor(Math.random() * 720) - 360}deg`);
+                    sp.style.backgroundColor = colors[i % colors.length];
+                    layer.appendChild(sp);
+                }
+                setTimeout(() => { if (layer) layer.innerHTML = ''; }, 1300);
+            }
+        }
+
+        function playSpin(spin, data) {
+            isAnimating = true;
+            holdWinningReel = false;
+            document.getElementById('obs-winner-spotlight')?.classList.add('hidden');
+            const sede = spin.sede === 'smok' ? 'smok' : 'amq';
+            const track = document.getElementById('obs-jackpot-track');
+            const viewport = track.parentElement;
+
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+            // Todas las tarjetas idénticas durante el giro (sin spoiler)
+            track.innerHTML = (spin.reelItems || []).map(t => renderCardHTML(t, sede, false)).join('');
+
+            void track.offsetWidth;
+            const cardStep = 220 + 14;
+            const viewportCenter = viewport.clientWidth / 2;
+            const targetX = (spin.winnerIndex * cardStep) + 110 - viewportCenter + (spin.jitter || 0);
+
+            requestAnimationFrame(() => {
+                track.style.transition = 'transform 5.2s cubic-bezier(0.07, 0.88, 0.14, 1)';
+                track.style.transform = `translateX(-${targetX}px)`;
+            });
+
+            setTimeout(() => {
+                lanzarEfectosObs();
+                const winCardEl = track.children[spin.winnerIndex];
+                if (winCardEl) winCardEl.classList.add('winner-card-pop');
+
+                const w = spin.winnerTicket;
+                if (w) {
+                    const sedeNombre = sede === 'smok' ? 'SMOK LAN CENTER' : 'AQUÍ ME QUEDO';
+                    document.getElementById('obs-winner-chest').textContent = `¡GANADOR COFRE HEXTECH #${spin.chestNum} — ${sedeNombre}!`;
+                    document.getElementById('obs-winner-name').textContent = w.nombre;
+                    document.getElementById('obs-winner-meta').textContent = `${getEtiquetaTipo(w, sede)} • Cel: ${maskPhone(w.celular)}`;
+                    document.getElementById('obs-winner-spotlight')?.classList.remove('hidden');
+                }
+                holdWinningReel = true;
+                isAnimating = false;
+            }, 5350);
+        }
+
+        onSnapshot(doc(db, ...ASISTENCIA_DOC_PATH), (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data() || {};
+            latestData = data;
+            applyStaticUI(data);
+
+            const spin = data.activeSpin;
+            if (spin && spin.spinId && spin.spinId !== lastPlayedSpinId) {
+                lastPlayedSpinId = spin.spinId;
+                const ageMs = Date.now() - Number(spin.startedAtMs || 0);
+                if (ageMs < 12000) {
+                    playSpin(spin, data);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
