@@ -1019,7 +1019,7 @@
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Contraseña:</label>
-                                <input type="text" id="lan-input-password" required placeholder="ej: amq2026" class="w-full bg-black/80 border border-gray-800 focus:border-purple-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                                <input type="text" id="lan-input-password" required placeholder="Contraseña segura (mín. 6 caracteres)" class="w-full bg-black/80 border border-gray-800 focus:border-purple-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Nombre / Responsable:</label>
@@ -1128,7 +1128,7 @@
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Contraseña:</label>
-                                <input type="text" id="legion-input-password" required placeholder="ej: legion2026" class="w-full bg-black/80 border border-gray-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+                                <input type="text" id="legion-input-password" required placeholder="Contraseña segura (mín. 6 caracteres)" class="w-full bg-black/80 border border-gray-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Nombre / Responsable:</label>
@@ -1349,7 +1349,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=293";
-        import "/app-version.js?v=316";
+        import "/app-version.js?v=318";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -4700,55 +4700,10 @@
                 console.warn("Aviso canal REST:", restErr);
             }
 
-            // 4. Si aún no hay cuentas, usar el seed inicial
+            // 4. Si aún no hay cuentas en Firestore, mostrar estado vacío (sin contraseñas hardcoded)
             if (!cuentasLANActuales || Object.keys(cuentasLANActuales).length === 0) {
-                const nickStaff = (typeof getStaffNick === 'function' ? getStaffNick(auth.currentUser?.email) : 'Staff LBL') || 'Staff LBL';
-                cuentasLANActuales = {
-                    "smoklancenter": {
-                        usuario: "smoklancenter",
-                        password: "smok2026",
-                        nombre: "Encargado SMOK",
-                        sede: "SMOK",
-                        activo: true,
-                        modificadoPor: nickStaff,
-                        updatedAt: new Date().toISOString()
-                    },
-                    "aquimequedo": {
-                        usuario: "aquimequedo",
-                        password: "amq2026",
-                        nombre: "Encargado AMQ",
-                        sede: "AMQ",
-                        activo: true,
-                        modificadoPor: nickStaff,
-                        updatedAt: new Date().toISOString()
-                    },
-                    "cajero_amq": {
-                        usuario: "cajero_amq",
-                        password: "amq2026",
-                        nombre: "Cajero Principal AMQ",
-                        sede: "AMQ",
-                        activo: true,
-                        creadoPor: nickStaff,
-                        creadoEn: new Date().toISOString()
-                    },
-                    "cajero_smok": {
-                        usuario: "cajero_smok",
-                        password: "smok2026",
-                        nombre: "Cajero Principal SMOK",
-                        sede: "SMOK",
-                        activo: true,
-                        creadoPor: nickStaff,
-                        creadoEn: new Date().toISOString()
-                    }
-                };
-                localStorage.setItem(STORAGE_KEY_LAN_CUENTAS, JSON.stringify(cuentasLANActuales));
+                cuentasLANActuales = {};
                 renderizarTablaCredencialesLAN();
-                try {
-                    await setDoc(DOC_LAN_CREDENCIALES, {
-                        cuentas: cuentasLANActuales,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                } catch(e) {}
             }
         }
 
@@ -4992,11 +4947,6 @@
         const DOC_LEGION_CREDENCIALES = doc(db, "torneos_activos", "legion_credenciales");
         const STORAGE_KEY_LEGION_CUENTAS = 'lbl_legion_cuentas_cache_v1';
         const FIRESTORE_REST_LEGION_URL = "https://firestore.googleapis.com/v1/projects/lbl-esports/databases/(default)/documents/torneos_activos/legion_credenciales";
-        const CUENTAS_LEGION_BASE = {
-            "legion": { usuario: "legion", password: "legion2026", nombre: "Encargado Legion Store", sede: "LEGION", activo: true },
-            "legion_store": { usuario: "legion_store", password: "legion2026", nombre: "Ventas Legion Store", sede: "LEGION", activo: true },
-            "cajero_legion": { usuario: "cajero_legion", password: "legion2026", nombre: "Cajero Legion Store", sede: "LEGION", activo: true }
-        };
         let cuentasLegionActuales = {};
         let passwordsVisiblesLegion = {};
 
@@ -5053,14 +5003,7 @@
             } catch (_) {}
 
             if (!cuentasLegionActuales || Object.keys(cuentasLegionActuales).length === 0) {
-                cuentasLegionActuales = { ...CUENTAS_LEGION_BASE };
-                localStorage.setItem(STORAGE_KEY_LEGION_CUENTAS, JSON.stringify(cuentasLegionActuales));
-                try {
-                    await setDoc(DOC_LEGION_CREDENCIALES, {
-                        cuentas: cuentasLegionActuales,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                } catch (_) {}
+                cuentasLegionActuales = {};
             }
             renderizarTablaCredencialesLegion();
         }
