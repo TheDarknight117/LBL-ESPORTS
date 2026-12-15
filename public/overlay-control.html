@@ -2003,7 +2003,14 @@
                     } else if (m.scores_csv && typeof m.scores_csv === 'string' && m.scores_csv.split(',').length >= 2) {
                         computedBestOf = m.scores_csv.split(',').length >= 4 ? 'BO5' : 'BO3';
                     } else if (typeof m.round === 'number') {
-                        if (m.round > 0) {
+                        if (esTorneoLaPazVsCocha(tournamentData)) {
+                            if (m.round > 0) {
+                                computedBestOf = (m.round >= 4) ? 'BO3' : 'BO1';
+                            } else {
+                                const absR = Math.abs(m.round);
+                                computedBestOf = (absR >= 6) ? 'BO3' : 'BO1';
+                            }
+                        } else if (m.round > 0) {
                             computedBestOf = (m.round >= 6) ? 'BO5' : 'BO3';
                         } else {
                             const absR = Math.abs(m.round);

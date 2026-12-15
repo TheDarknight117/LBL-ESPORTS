@@ -3849,7 +3849,7 @@
                         if (typeof m.round === 'number' && m.round > 0) {
                             matchBo = m.round >= 4 ? 'BO3' : 'BO1';
                         } else if (typeof m.round === 'number' && m.round < 0) {
-                            matchBo = absRound >= 5 ? 'BO3' : 'BO1';
+                            matchBo = (esFinalLower || absRound >= 6) ? 'BO3' : 'BO1';
                         } else {
                             matchBo = 'BO1';
                         }
