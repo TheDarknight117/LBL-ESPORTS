@@ -117,24 +117,30 @@
 }
 
 .trapezoid-card {
-    height: 100% !important;
-    min-height: 100% !important;
+    height: 100%;
+    min-height: 100%;
     clip-path: polygon(10% 0%, 100% 0%, 90% 100%, 0% 100%);
     transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
                 flex-basis 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-                flex 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
-                opacity 0.4s ease-out, 
-                border-color 0.3s ease-out, 
+                flex 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.4s ease-out,
+                border-color 0.3s ease-out,
                 box-shadow 0.3s ease-out,
                 transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: width, flex, opacity;
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .trapezoid-card {
-        clip-path: none !important;
-        border-radius: 0.875rem !important;
-        transform: translateZ(0); /* Aceleración por GPU en móvil */
+        clip-path: none;
+        border-radius: 0.875rem;
+        transform: translateZ(0);
     }
+}
+
+.btn-torneos-gold {
+    background: linear-gradient(135deg, #facc15 0%, #eab308 50%, #ca8a04 100%);
+    color: #000000;
+    border: 1px solid #fde047;
 }
 
 .card-bottom-vignette {
@@ -170,119 +176,119 @@
 
 /* Efectos de brillo (Glow) en el Footer para Redes Sociales */
 .social-btn-discord:hover {
-    color: #3b82f6 !important;
-    border-color: #3b82f6 !important;
-    background-color: rgba(59, 130, 246, 0.15) !important;
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.5) !important;
+    color: #3b82f6;
+    border-color: #3b82f6;
+    background-color: rgba(59, 130, 246, 0.15);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
 }
 .social-btn-instagram:hover {
-    color: #ec4899 !important;
-    border-color: #ec4899 !important;
-    background-color: rgba(236, 72, 153, 0.15) !important;
-    box-shadow: 0 0 15px rgba(236, 72, 153, 0.5) !important;
+    color: #ec4899;
+    border-color: #ec4899;
+    background-color: rgba(236, 72, 153, 0.15);
+    box-shadow: 0 0 15px rgba(236, 72, 153, 0.5);
 }
 .social-btn-tiktok:hover {
-    color: #22d3ee !important;
-    border-color: #22d3ee !important;
-    background-color: rgba(34, 211, 238, 0.15) !important;
-    box-shadow: 0 0 15px rgba(34, 211, 238, 0.5) !important;
+    color: #22d3ee;
+    border-color: #22d3ee;
+    background-color: rgba(34, 211, 238, 0.15);
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.5);
 }
 .social-btn-twitch:hover {
-    color: #a855f7 !important;
-    border-color: #a855f7 !important;
-    background-color: rgba(168, 85, 247, 0.15) !important;
-    box-shadow: 0 0 15px rgba(168, 85, 247, 0.5) !important;
+    color: #a855f7;
+    border-color: #a855f7;
+    background-color: rgba(168, 85, 247, 0.15);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
 }
 .social-btn-youtube:hover {
-    color: #ef4444 !important;
-    border-color: #ef4444 !important;
-    background-color: rgba(239, 68, 68, 0.15) !important;
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5) !important;
+    color: #ef4444;
+    border-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.15);
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
 }
 .social-btn-kick:hover {
-    color: #53fc18 !important;
-    border-color: #53fc18 !important;
-    background-color: rgba(83, 252, 24, 0.15) !important;
-    box-shadow: 0 0 15px rgba(83, 252, 24, 0.5) !important;
+    color: #53fc18;
+    border-color: #53fc18;
+    background-color: rgba(83, 252, 24, 0.15);
+    box-shadow: 0 0 15px rgba(83, 252, 24, 0.5);
 }
 
-/* --- REGLAS DEFINITIVAS DE CRONOGRAMA: 40% MÁS GRANDE Y DISTRIBUCIÓN 3 COLUMNAS --- */
+/* --- REGLAS DE CRONOGRAMA: DISTRIBUCIÓN 3 COLUMNAS SIN !important BLOQUEANTES --- */
 .cronograma-team-logo {
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
-    min-height: 58px !important;
-    max-width: 58px !important;
-    max-height: 58px !important;
-    object-fit: contain !important;
-    flex-shrink: 0 !important;
-    filter: drop-shadow(0 0 14px rgba(6, 182, 212, 0.45)) !important;
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    min-height: 58px;
+    max-width: 58px;
+    max-height: 58px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 14px rgba(6, 182, 212, 0.45));
     transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .cronograma-team-logo:hover {
     transform: scale(1.08);
-    filter: drop-shadow(0 0 20px rgba(6, 182, 212, 0.75)) !important;
+    filter: drop-shadow(0 0 20px rgba(6, 182, 212, 0.75));
 }
 
 @media (min-width: 640px) {
     .cronograma-team-logo {
-        width: 78px !important;
-        height: 78px !important;
-        min-width: 78px !important;
-        min-height: 78px !important;
-        max-width: 78px !important;
-        max-height: 78px !important;
+        width: 78px;
+        height: 78px;
+        min-width: 78px;
+        min-height: 78px;
+        max-width: 78px;
+        max-height: 78px;
     }
 }
 
 @media (min-width: 1024px) {
     .cronograma-team-logo {
-        width: 92px !important;
-        height: 92px !important;
-        min-width: 92px !important;
-        min-height: 92px !important;
-        max-width: 92px !important;
-        max-height: 92px !important;
+        width: 92px;
+        height: 92px;
+        min-width: 92px;
+        min-height: 92px;
+        max-width: 92px;
+        max-height: 92px;
     }
 }
 
-/* En móvil y pantallas menores a 768px (md): OCULTAR ESTRICTAMENTE LOS NOMBRES DE TEXTO */
+/* En móvil (< 768px): ocultar nombres de texto largos */
 @media (max-width: 767px) {
     .cronograma-team-name {
-        display: none !important;
+        display: none;
     }
 }
 
-/* En escritorio (>= 768px): MOSTRAR EN MÁXIMO 2 LÍNEAS */
+/* En escritorio (>= 768px): mostrar en máximo 2 líneas */
 @media (min-width: 768px) {
     .cronograma-team-name {
-        display: -webkit-box !important;
-        -webkit-line-clamp: 2 !important;
-        -webkit-box-orient: vertical !important;
-        overflow: hidden !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
 }
 
 .cronograma-team-tag {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    font-weight: 900 !important;
-    color: #22d3ee !important;
-    background-color: rgba(17, 24, 39, 0.95) !important;
-    border: 1px solid rgba(6, 182, 212, 0.4) !important;
-    border-radius: 0.75rem !important;
-    padding: 0.25rem 0.65rem !important;
-    font-size: 0.8rem !important;
-    line-height: 1 !important;
-    box-shadow: 0 0 8px rgba(6, 182, 212, 0.2) !important;
-    flex-shrink: 0 !important;
-    letter-spacing: 0.05em !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 900;
+    color: #22d3ee;
+    background-color: rgba(17, 24, 39, 0.95);
+    border: 1px solid rgba(6, 182, 212, 0.4);
+    border-radius: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1;
+    box-shadow: 0 0 8px rgba(6, 182, 212, 0.2);
+    flex-shrink: 0;
+    letter-spacing: 0.05em;
 }
 
 @media (min-width: 640px) {
     .cronograma-team-tag {
-        padding: 0.35rem 0.85rem !important;
-        font-size: 0.95rem !important;
+        padding: 0.35rem 0.85rem;
+        font-size: 0.95rem;
     }
 }
 

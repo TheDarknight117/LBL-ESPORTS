@@ -14,7 +14,7 @@
     <!-- Tailwind Compilado de LBL -->
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
-    <link rel="stylesheet" href="/dist/output.css?v=316">
+    <link rel="stylesheet" href="/dist/output.css?v=320">
 
     <style>
         @font-face {
@@ -761,9 +761,9 @@
         import { db, auth } from "/firebase-config.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { doc, getDoc, setDoc, getDocs, collection, onSnapshot, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { esCorreoStaff } from "/auth-core.js?v=316";
-        import { getStaffNick } from "/staff-config.js?v=316";
-        import "/app-version.js?v=316";
+        import { esCorreoStaff } from "/auth-core.js?v=320";
+        import { getStaffNick } from "/staff-config.js?v=320";
+        import "/app-version.js?v=320";
         import { OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js";
         import {
             MEDIA_LIBRARY_COLLECTION,
@@ -4267,8 +4267,10 @@
                 if (cachedLib) applyMediaLibraryUpdate(JSON.parse(cachedLib));
             } catch(e) {}
 
-            await loadActiveChannelData(currentChannel);
-            await detectActiveTournamentFromGestor(state.activeTournamentSlug);
+            await Promise.all([
+                loadActiveChannelData(currentChannel),
+                detectActiveTournamentFromGestor(state.activeTournamentSlug)
+            ]);
 
             // 1. Escuchar Biblioteca Compartida de Medios en Firestore (sincronización automática Darkcito <-> LBL)
             try {

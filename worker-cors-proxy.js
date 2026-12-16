@@ -6,6 +6,8 @@
  * 1. Proxy CORS para API de Challonge (?url=...)
  * 2. Endpoint seguro /twitch/recent-clips?channel=...&minutes=40&limit=8
  *    (Usa Secrets TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET configurados en Cloudflare Workers)
+ * 3. Streaming optimizado /media/<archivo> desde Cloudflare R2 (Binding: MEDIA_BUCKET)
+ *    con soporte de Range (206 Partial Content), CORS y caché inmutable sin costo de egresos.
  */
 
 const TWITCH_GQL_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
@@ -185,6 +187,76 @@ async function handleRecentTwitchClips(url, env) {
     }
 }
 
+async function handleR2Media(request, url, env) {
+    const bucket = env?.MEDIA_BUCKET;
+    if (!bucket) {
+        return corsJsonResponse({ error: 'Binding R2 MEDIA_BUCKET no configurado en Worker' }, 500);
+    }
+
+    const key = decodeURIComponent(url.pathname.replace(/^\/media\//, '')).trim();
+    if (!key || !/^[a-zA-Z0-9._-]+$/.test(key)) {
+        return corsJsonResponse({ error: 'Nombre de archivo inválido' }, 400);
+    }
+
+    const method = request.method.toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+        return corsJsonResponse({ error: 'Método no permitido' }, 405);
+    }
+
+    try {
+        const rangeHeader = request.headers.get('range');
+        if (method === 'HEAD') {
+            const headObj = await bucket.head(key);
+            if (!headObj) return corsJsonResponse({ error: 'Archivo no encontrado' }, 404);
+            const headers = new Headers();
+            headObj.writeHttpMetadata(headers);
+            headers.set('etag', headObj.httpEtag);
+            headers.set('Content-Length', String(headObj.size));
+            headers.set('Accept-Ranges', 'bytes');
+            headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+            headers.set('Access-Control-Allow-Origin', '*');
+            headers.set('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
+            return new Response(null, { status: 200, headers });
+        }
+
+        const r2Obj = rangeHeader
+            ? await bucket.get(key, { range: request.headers })
+            : await bucket.get(key);
+
+        if (!r2Obj) {
+            return corsJsonResponse({ error: 'Archivo no encontrado' }, 404);
+        }
+
+        const headers = new Headers();
+        r2Obj.writeHttpMetadata(headers);
+        if (!headers.has('Content-Type')) {
+            if (key.endsWith('.mp4')) headers.set('Content-Type', 'video/mp4');
+            else if (key.endsWith('.webm')) headers.set('Content-Type', 'video/webm');
+            else if (key.endsWith('.webp')) headers.set('Content-Type', 'image/webp');
+        }
+        headers.set('etag', r2Obj.httpEtag);
+        headers.set('Accept-Ranges', 'bytes');
+        headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+        headers.set('Access-Control-Allow-Origin', '*');
+        headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Range, Content-Type');
+        headers.set('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
+
+        if (r2Obj.range && typeof r2Obj.range.offset === 'number' && typeof r2Obj.range.length === 'number') {
+            const start = r2Obj.range.offset;
+            const end = start + r2Obj.range.length - 1;
+            headers.set('Content-Range', `bytes ${start}-${end}/${r2Obj.size}`);
+            headers.set('Content-Length', String(r2Obj.range.length));
+            return new Response(r2Obj.body, { status: 206, headers });
+        }
+
+        headers.set('Content-Length', String(r2Obj.size));
+        return new Response(r2Obj.body, { status: 200, headers });
+    } catch (err) {
+        return corsJsonResponse({ error: 'Error leyendo R2: ' + err.message }, 500);
+    }
+}
+
 export default {
     async fetch(request, env) {
         if (request.method === 'OPTIONS') {
@@ -192,14 +264,18 @@ export default {
                 status: 204,
                 headers: {
                     'Access-Control-Allow-Origin': '*',
-                    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-                    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+                    'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
                     'Access-Control-Max-Age': '86400'
                 }
             });
         }
 
         const url = new URL(request.url);
+
+        if (url.pathname.startsWith('/media/')) {
+            return handleR2Media(request, url, env);
+        }
 
         if (url.pathname === '/twitch/recent-clips') {
             return handleRecentTwitchClips(url, env);

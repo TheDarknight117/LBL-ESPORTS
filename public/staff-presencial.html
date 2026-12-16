@@ -21,7 +21,7 @@
     <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
     <meta name="theme-color" content="#e11d48">
 
-    <link rel="stylesheet" href="/dist/output.css?v=316">
+    <link rel="stylesheet" href="/dist/output.css?v=320">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background-color: #030712; color: #e5e7eb; }
@@ -985,9 +985,9 @@
         import { db, auth } from "/firebase-config.js";
         import { collection, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getStaffNick } from "/staff-config.js?v=316";
-        import { esCorreoStaff } from "/auth-core.js?v=316";
-        import "/app-version.js?v=316";
+        import { getStaffNick } from "/staff-config.js?v=320";
+        import { esCorreoStaff } from "/auth-core.js?v=320";
+        import "/app-version.js?v=320";
         import { convertirImagenAWebpBase64 } from "/image-optimizer.js";
         import {
             MAX_ORIGINAL_LOGO_BYTES,
@@ -1013,7 +1013,7 @@
             sanitizarEquipoTorneoLanPublico,
             extraerCiLimpio,
             normalizarRiotId
-        } from "/anti-smurf-core.js?v=310";
+        } from "/anti-smurf-core.js?v=320";
 
         const ROLES_POSICIONES = ['TOP', 'JG', 'MID', 'ADC', 'SUPP'];
         const ROLE_ICONS = {
@@ -1417,24 +1417,71 @@
             setTxt('stat-historial-sub', `${conHistorial} con historial`);
         }
 
+        const PRESENCIAL_CACHE_KEY = 'lbl_presencial_equipos_cache_v1';
+
+        function compactarEquipoParaCache(eq) {
+            if (!eq || typeof eq !== 'object') return null;
+            const copy = { ...eq };
+            if (copy.pago && typeof copy.pago === 'object') {
+                const { comprobanteBase64, archivoBase64, ...pagoSinBase64 } = copy.pago;
+                copy.pago = pagoSinBase64;
+            }
+            if (copy.equipo && typeof copy.equipo === 'object' && typeof copy.equipo.logoBase64 === 'string' && copy.equipo.logoBase64.length > 35000) {
+                copy.equipo = { ...copy.equipo, logoBase64: '' };
+            }
+            return copy;
+        }
+
+        function guardarCacheEquiposPresencial(lista) {
+            try {
+                const compact = (lista || []).map(compactarEquipoParaCache).filter(Boolean);
+                localStorage.setItem(PRESENCIAL_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: compact }));
+            } catch (_) {}
+        }
+
+        function leerCacheEquiposPresencial() {
+            try {
+                const raw = localStorage.getItem(PRESENCIAL_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed?.items) ? parsed.items : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function normalizarListaPresencialSnap(snap) {
+            const lista = [];
+            snap.forEach(d => {
+                const data = d.data();
+                if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) lista.push({ id: d.id, ...data });
+            });
+            lista.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+            return lista;
+        }
+
+        function aplicarListaPresencial(lista, origenLabel) {
+            inscripcionesPresencial = lista;
+            reauditarTodos();
+            actualizarMetricasUI();
+            renderizarEquiposPresencial();
+            const syncEl = document.getElementById('label-ultima-sync');
+            if (syncEl && origenLabel) syncEl.textContent = origenLabel;
+        }
+
         window.recargarDatosPresencialYForense = async function(force = true) {
             const icon = document.getElementById('icon-sync-presencial');
             if (icon) icon.classList.add('fa-spin');
             try {
-                await asegurarIndiceForenseCargado(force);
+                const forensePromise = asegurarIndiceForenseCargado(force);
                 const snap = await getDocs(collection(db, TORNEO_LAN_COLLECTION));
-                const lista = [];
-                snap.forEach(d => {
-                    const data = d.data();
-                    if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) lista.push({ id: d.id, ...data });
-                });
-                lista.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
-                inscripcionesPresencial = lista;
+                const lista = normalizarListaPresencialSnap(snap);
+                guardarCacheEquiposPresencial(lista);
+                aplicarListaPresencial(lista, `Actualizado ${new Date().toLocaleTimeString('es-BO')}`);
+                await forensePromise;
                 reauditarTodos();
                 actualizarMetricasUI();
                 renderizarEquiposPresencial();
-                const syncEl = document.getElementById('label-ultima-sync');
-                if (syncEl) syncEl.textContent = `Actualizado ${new Date().toLocaleTimeString('es-BO')}`;
             } catch (e) {
                 console.warn('Error sincronizando presencial:', e);
             } finally {
@@ -1445,28 +1492,40 @@
         async function inicializarModulo() {
             actualizarBotonesVista();
             poblarFormularioCrear();
+
+            const cache = leerCacheEquiposPresencial();
+            if (cache && cache.length) {
+                aplicarListaPresencial(cache, 'Caché instantánea • Sincronizando...');
+            }
+
+            const forensePromise = asegurarIndiceForenseCargado(false)
+                .then(() => {
+                    if (inscripcionesPresencial.length) {
+                        reauditarTodos();
+                        actualizarMetricasUI();
+                        renderizarEquiposPresencial();
+                    }
+                })
+                .catch(() => {});
+
+            let snapshotActivo = false;
             try {
                 unsubscribePresencial = onSnapshot(collection(db, TORNEO_LAN_COLLECTION), async (snap) => {
-                    const lista = [];
-                    snap.forEach(d => {
-                        const data = d.data();
-                        if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) lista.push({ id: d.id, ...data });
-                    });
-                    lista.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
-                    inscripcionesPresencial = lista;
-                    await asegurarIndiceForenseCargado(false);
-                    reauditarTodos();
-                    actualizarMetricasUI();
-                    renderizarEquiposPresencial();
+                    const lista = normalizarListaPresencialSnap(snap);
+                    guardarCacheEquiposPresencial(lista);
+                    aplicarListaPresencial(lista, `En vivo ${new Date().toLocaleTimeString('es-BO')}`);
                     if (!window._vitrinaPresencialSincronizadaInicio && auth.currentUser) {
                         window._vitrinaPresencialSincronizadaInicio = true;
                         sincronizarVitrinaPublica();
                     }
-                    const syncEl = document.getElementById('label-ultima-sync');
-                    if (syncEl) syncEl.textContent = `En vivo ${new Date().toLocaleTimeString('es-BO')}`;
+                    await forensePromise;
                 }, () => {});
+                snapshotActivo = typeof unsubscribePresencial === 'function';
             } catch (_) {}
-            await window.recargarDatosPresencialYForense(false);
+
+            if (!snapshotActivo) {
+                await window.recargarDatosPresencialYForense(false);
+            }
         }
 
         // Filtros y Cambio Tarjetas vs Tabla

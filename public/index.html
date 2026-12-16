@@ -75,9 +75,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Squada+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/dist/output.css?v=315">
-    <script type="module" src="/app-version.js?v=316"></script>
-    <script type="module" src="/auth-core.js?v=316"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=320">
+    <script type="module" src="/app-version.js?v=320"></script>
+    <script type="module" src="/auth-core.js?v=320"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         @font-face {
@@ -550,8 +550,9 @@
          AFICHE 1: HERO / CARTELERA PRINCIPAL DE TEMPORADA
          ==================================================================== -->
     <main id="hero" class="section-afiche w-full text-center px-4 relative z-10 overflow-hidden">
-        <!-- CAPA DE FONDO CINEMATOGRÁFICO (Modo ahorro ancho de banda: video pausado temporalmente) -->
-        <div class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden -z-10 bg-gradient-to-b from-[#02050d] via-black to-[#030712]">
+        <!-- CAPA DE FONDO MOBILE-FIRST (En móvil: gradiente WebP/CSS ligero 0 bytes; en tablet/desktop >=768px: video Cloudflare R2 diferido post-LCP) -->
+        <div id="hero-video-layer" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden -z-10 bg-gradient-to-b from-[#02050d] via-black to-[#030712]">
+            <div class="hidden md:block absolute inset-0 bg-gradient-to-b from-[#02050d]/45 via-transparent to-[#030712]/80 z-[1]"></div>
         </div>
 
         <!-- Luz focal ambiental azul centrado -->
@@ -584,10 +585,10 @@
                             <div class="absolute inset-0 bg-white/20 w-full h-full -translate-x-full group-hover:animate-[shimmer_0.75s_forwards] skew-x-12 pointer-events-none"></div>
                             <i class="fas fa-users text-xs sm:text-sm"></i> VER ROSTERS
                         </a>
-                        <a href="torneos" class="px-4 sm:px-8 py-2.5 sm:py-3.5 md:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-base md:text-lg transition-all duration-200 shadow-[0_0_20px_rgba(234,179,8,0.5)] hover:shadow-[0_0_40px_rgba(234,179,8,0.9)] hover:brightness-110 active:scale-95 w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2.5 relative overflow-hidden group cursor-pointer" style="background: linear-gradient(135deg, #facc15 0%, #eab308 50%, #ca8a04 100%) !important; color: #000000 !important; border: 1px solid #fde047 !important;">
+                        <a href="torneos" class="btn-torneos-gold px-4 sm:px-8 py-2.5 sm:py-3.5 md:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-base md:text-lg transition-all duration-200 shadow-[0_0_20px_rgba(234,179,8,0.5)] hover:shadow-[0_0_40px_rgba(234,179,8,0.9)] hover:brightness-110 active:scale-95 w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2.5 relative overflow-hidden group cursor-pointer">
                             <div class="absolute inset-0 bg-white/30 w-full h-full -translate-x-full group-hover:animate-[shimmer_0.75s_forwards] skew-x-12 pointer-events-none"></div>
-                            <i class="fas fa-trophy text-xs sm:text-sm" style="color: #000000 !important;"></i> 
-                            <span style="color: #000000 !important; font-weight: 900;">TORNEOS</span>
+                            <i class="fas fa-trophy text-xs sm:text-sm text-black"></i>
+                            <span class="text-black font-black">TORNEOS</span>
                         </a>
                     </div>
                 </div>
@@ -778,8 +779,9 @@
          AFICHE 3: CIRCUITO COMPETITIVO (TIER 1 VS TIER 2)
          ==================================================================== -->
     <section id="circuito" class="section-afiche w-full px-4 md:px-6 relative z-10 text-center overflow-hidden">
-        <!-- CAPA DE FONDO: CIRCUITO COMPETITIVO (Modo ahorro ancho de banda: video pausado temporalmente) -->
-        <div class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden -z-10 bg-gradient-to-b from-black via-[#040814] to-black">
+        <!-- CAPA DE FONDO MOBILE-FIRST: CIRCUITO COMPETITIVO (Solo video bajo demanda en >=768px vía Cloudflare R2 + IntersectionObserver) -->
+        <div id="circuito-video-layer" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden -z-10 bg-gradient-to-b from-black via-[#040814] to-black">
+            <div class="hidden md:block absolute inset-0 bg-gradient-to-b from-[#030712]/70 via-[#030712]/35 to-[#030712]/85 z-[1]"></div>
         </div>
 
         <!-- Luz focal dual ambiental: Oro a la izquierda y Azul a la derecha -->
@@ -1844,20 +1846,99 @@
                 mobileStaffLink.classList.add('flex');
             }
 
-            // Reproducir video de Circuito Competitivo ÚNICAMENTE al llegar a su sección
-            const circuitoSec = document.getElementById('circuito');
-            const circuitoVid = document.getElementById('circuito-video');
-            if (circuitoSec && circuitoVid) {
-                const circuitoObserver = new IntersectionObserver((entries) => {
+            // Video Heroes Mobile-First (0 bytes en móviles <768px / saveData / reduced-motion; carga diferida post-LCP vía Cloudflare R2 en >=768px)
+            const R2_MEDIA_BASE = 'https://lbl-cors-proxy.hill-donkey.workers.dev/media';
+            const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const saveDataEnabled = Boolean(conn?.saveData) || ['slow-2g', '2g'].includes(String(conn?.effectiveType || '').toLowerCase());
+            const desktopMq = window.matchMedia('(min-width: 768px)');
+
+            function mountAdaptiveBackgroundVideo({ sectionId, layerId, fileName, posterUrl, rootMargin = '150px 0px', targetOpacity = 'opacity-80' }) {
+                const sectionEl = document.getElementById(sectionId);
+                const layerEl = document.getElementById(layerId);
+                if (!sectionEl || !layerEl || prefersReducedMotion || saveDataEnabled) return;
+
+                let videoEl = null;
+                let sourceLoaded = false;
+
+                const ensureVideo = () => {
+                    if (!desktopMq.matches) return null;
+                    if (!videoEl) {
+                        videoEl = document.createElement('video');
+                        videoEl.muted = true;
+                        videoEl.defaultMuted = true;
+                        videoEl.loop = true;
+                        videoEl.playsInline = true;
+                        videoEl.preload = 'none';
+                        videoEl.crossOrigin = 'anonymous';
+                        if (posterUrl) videoEl.poster = posterUrl;
+                        videoEl.setAttribute('aria-hidden', 'true');
+                        videoEl.className = `w-full h-full object-cover opacity-0 transition-opacity duration-700`;
+                        videoEl.addEventListener('canplay', () => {
+                            videoEl.classList.remove('opacity-0');
+                            videoEl.classList.add(targetOpacity);
+                        }, { once: true });
+                        videoEl.addEventListener('error', () => {
+                            if (videoEl && isLocalHost && videoEl.src.includes('/media/')) {
+                                videoEl.src = `/assets/${fileName}`;
+                                return;
+                            }
+                            if (videoEl) videoEl.remove();
+                            videoEl = null;
+                        });
+                        layerEl.prepend(videoEl);
+                    }
+                    if (!sourceLoaded) {
+                        sourceLoaded = true;
+                        videoEl.src = isLocalHost ? `/assets/${fileName}` : `${R2_MEDIA_BASE}/${fileName}`;
+                    }
+                    return videoEl;
+                };
+
+                const observer = new IntersectionObserver((entries) => {
                     entries.forEach(entry => {
+                        if (!desktopMq.matches) {
+                            if (videoEl) videoEl.pause();
+                            return;
+                        }
                         if (entry.isIntersecting) {
-                            circuitoVid.play().catch(() => {});
-                        } else {
-                            circuitoVid.pause();
+                            const vid = ensureVideo();
+                            if (vid) vid.play().catch(() => {});
+                        } else if (videoEl) {
+                            videoEl.pause();
                         }
                     });
-                }, { threshold: 0.15 });
-                circuitoObserver.observe(circuitoSec);
+                }, { rootMargin, threshold: 0.08 });
+
+                observer.observe(sectionEl);
+                desktopMq.addEventListener?.('change', (ev) => {
+                    if (!ev.matches && videoEl) videoEl.pause();
+                });
+            }
+
+            const startHeroVideos = () => {
+                mountAdaptiveBackgroundVideo({
+                    sectionId: 'hero',
+                    layerId: 'hero-video-layer',
+                    fileName: 'v4Hero.mp4',
+                    posterUrl: 'assets/BARON.webp',
+                    rootMargin: '50px 0px',
+                    targetOpacity: 'opacity-85'
+                });
+                mountAdaptiveBackgroundVideo({
+                    sectionId: 'circuito',
+                    layerId: 'circuito-video-layer',
+                    fileName: 'overlaylol.mp4',
+                    rootMargin: '250px 0px',
+                    targetOpacity: 'opacity-75'
+                });
+            };
+
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(startHeroVideos, { timeout: 600 });
+            } else {
+                setTimeout(startHeroVideos, 120);
             }
         });
     </script>
