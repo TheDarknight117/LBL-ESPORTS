@@ -17,8 +17,8 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#020202">
 
-    <link rel="stylesheet" href="/dist/output.css?v=311">
-    <script type="module" src="/app-version.js?v=311"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=322">
+    <script type="module" src="/app-version.js?v=322"></script>
     <link rel="preload" as="image" type="image/webp" href="/assets/Logos%20Sponsor/a17cd5b5-e392-4803-9460-ec34dd9a5863.webp" fetchpriority="high">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
@@ -210,7 +210,7 @@
         }
     </style>
 </head>
-<body data-lan-theme="neutral" data-stage-blur="off" class="min-h-screen flex flex-col selection:bg-blue-500 selection:text-white relative">
+<body data-lan-theme="neutral" data-stage-blur="off" class="min-h-screen flex flex-col selection:bg-blue-500 selection:text-white relative overflow-x-clip">
 
     <!-- ===================================================================== -->
     <!-- CAPA DE FONDO CINEMATOGRÁFICO FIJA (CON DESENFOQUE DINÁMICO)         -->
@@ -228,28 +228,28 @@
     <!-- ===================================================================== -->
     <!-- NAVBAR FIJO SUPERIOR: SMOK vs AQUI ME QUEDO                           -->
     <!-- ===================================================================== -->
-    <header class="sticky top-0 z-50 bg-black/75 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-            <a href="/" class="flex items-center gap-2.5 group">
-                <img src="/assets/logo.webp" alt="LBL Logo" class="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105">
-                <div>
-                    <span class="text-base sm:text-lg font-black tracking-wider uppercase italic text-white block leading-none">
+    <header class="sticky top-0 z-50 bg-black/75 backdrop-blur-md border-b border-white/10 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+            <a href="/" class="flex items-center gap-1.5 sm:gap-2.5 group shrink-0 min-w-0">
+                <img src="/assets/logo.webp" alt="LBL Logo" class="h-6 sm:h-10 w-auto object-contain shrink-0 transition-transform group-hover:scale-105">
+                <div class="min-w-0">
+                    <span class="text-[11px] sm:text-lg font-black tracking-wider uppercase italic text-white block leading-none whitespace-nowrap">
                         SMOK <span id="navbar-theme-title" class="theme-text-accent">vs</span> AQUI ME QUEDO
                     </span>
-                    <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                    <span class="text-[9px] sm:text-[10px] font-bold tracking-widest text-zinc-400 uppercase hidden sm:block whitespace-nowrap">
                         Cochabamba vs La Paz • LBL Torneo LAN
                     </span>
                 </div>
             </a>
 
             <!-- Acciones Reubicadas en el Header (Con Azul LBL como acento neutro) -->
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="abrirVentanaConfirmados()" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-black/80 hover:bg-blue-950/50 border border-blue-500/35 hover:border-blue-400 text-xs font-black uppercase tracking-wider text-blue-300 cursor-pointer transition-all flex items-center gap-1.5">
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                <button type="button" onclick="abrirVentanaConfirmados()" class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl bg-black/80 hover:bg-blue-950/50 border border-blue-500/35 hover:border-blue-400 text-[10px] sm:text-xs font-black uppercase tracking-wider text-blue-300 cursor-pointer transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
                     <i class="fas fa-shield-halved text-blue-400"></i>
                     <span class="hidden sm:inline">Confirmados</span>
-                    <span class="px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-200 font-mono text-[10px]" id="badge-total-confirmados">0</span>
+                    <span class="px-1 sm:px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-200 font-mono text-[10px]" id="badge-total-confirmados">0</span>
                 </button>
-                <a href="/" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-black/80 hover:bg-zinc-900 border border-white/15 text-xs font-bold text-white transition-all">
+                <a href="/" class="inline-flex items-center gap-1.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl bg-black/80 hover:bg-zinc-900 border border-white/15 text-[11px] sm:text-xs font-bold text-white transition-all whitespace-nowrap">
                     <i class="fas fa-home text-zinc-400"></i>
                     <span class="hidden md:inline">Inicio</span>
                 </a>
@@ -264,7 +264,7 @@
 
         <!-- Título Superior: SELECCIONA TU SEDE + Indicador Región LAS + Cierre Ampliado -->
         <div class="text-center space-y-2.5 mt-1 sm:mt-3">
-            <h1 class="font-poster text-4xl sm:text-6xl md:text-7xl font-black italic uppercase tracking-wider text-white drop-shadow-[0_6px_25px_rgba(0,0,0,0.95)]">
+            <h1 class="font-poster text-3xl sm:text-6xl md:text-7xl font-black italic uppercase tracking-wider text-white drop-shadow-[0_6px_25px_rgba(0,0,0,0.95)]">
                 SELECCIONA TU SEDE
             </h1>
             <div class="flex flex-wrap items-center justify-center gap-2">

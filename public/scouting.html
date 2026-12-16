@@ -52,8 +52,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=317">
-    <script type="module" src="/app-version.js?v=317"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=322">
+    <script type="module" src="/app-version.js?v=322"></script>
     <script src="/sc3-logos.js?v=243"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
@@ -439,39 +439,43 @@
         }
     </style>
 </head>
-<body class="font-sans antialiased bg-grid min-h-screen flex flex-col relative">
+<body class="font-sans antialiased bg-grid min-h-screen flex flex-col relative overflow-x-clip">
 
-    <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
+        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[120px]"></div>
+    </div>
 
-    <nav class="w-full glass-panel sticky top-0 z-40 px-4 md:px-8 py-3 flex justify-between items-center transition-all duration-300 border-b border-white/5 backdrop-blur-xl bg-[#030712]/90 shadow-xl">
-        <div class="flex items-center gap-2.5 sm:gap-3">
-            <a href="/" class="flex items-center gap-2.5 group">
-                <img src="/assets/logo.webp" decoding="async" onerror="this.src='/assets/logo.png'" alt="LBL Logo" class="h-8 sm:h-9 md:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+    <nav class="w-full glass-panel sticky top-0 z-40 px-3 sm:px-5 md:px-8 py-2.5 sm:py-3 flex justify-between items-center gap-2 transition-all duration-300 border-b border-white/5 backdrop-blur-xl bg-[#030712]/90 shadow-xl">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <a href="/" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+                <img src="/assets/logo.webp" decoding="async" onerror="this.src='/assets/logo.png'" alt="LBL Logo" class="h-7 sm:h-9 md:h-10 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105">
                 <div class="flex flex-col text-left">
-                    <span class="text-base sm:text-lg md:text-xl font-black tracking-wider uppercase italic leading-none text-white">
+                    <span class="text-sm sm:text-lg md:text-xl font-black tracking-wider uppercase italic leading-none text-white whitespace-nowrap">
                         LBL <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">ESPORTS</span>
                     </span>
-                    <span class="text-[9px] font-bold tracking-widest text-slate-400 uppercase hidden sm:block">
+                    <span class="text-[9px] font-bold tracking-widest text-slate-400 uppercase hidden sm:block whitespace-nowrap">
                         Liga Boliviana de LoL
                     </span>
                 </div>
             </a>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-black uppercase tracking-wider ml-1">
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-black uppercase tracking-wider ml-1 whitespace-nowrap">
                 Scouting
             </span>
-            <span id="staff-badge" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-950/60 text-red-400 border border-red-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse shadow-[0_0_12px_rgba(239,68,68,0.25)] ml-1">
-                <i class="fas fa-shield-alt text-[9px]"></i> <span class="hidden md:inline">Staff View</span>
-            </span>
+            <div class="hidden md:inline-flex items-center shrink-0">
+                <span id="staff-badge" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-950/60 text-red-400 border border-red-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse shadow-[0_0_12px_rgba(239,68,68,0.25)] ml-1 whitespace-nowrap">
+                    <i class="fas fa-shield-alt text-[9px]"></i> <span>Staff View</span>
+                </span>
+            </div>
         </div>
-        <div class="flex items-center gap-2 sm:gap-3">
-            <a href="/" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5">
-                <i class="fas fa-home text-slate-400 text-xs"></i> <span class="hidden xs:inline">Inicio</span>
+        <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+            <a href="/" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-home text-slate-400 text-xs"></i> <span class="hidden sm:inline">Inicio</span>
             </a>
-            <a href="/torneos" class="text-slate-300 hover:text-cyan-300 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all flex items-center gap-1.5">
-                <i class="fas fa-trophy text-slate-400 text-xs"></i> <span class="hidden xs:inline">Torneos</span>
+            <a href="/torneos" class="text-slate-300 hover:text-cyan-300 font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-trophy text-slate-400 text-xs"></i> <span class="hidden sm:inline">Torneos</span>
             </a>
-            <a href="/equipos" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5">
-                <i class="fas fa-users text-slate-400 text-xs"></i> <span class="hidden xs:inline">Equipos</span>
+            <a href="/equipos" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-users text-slate-400 text-xs"></i> <span class="hidden sm:inline">Equipos</span>
             </a>
         </div>
     </nav>

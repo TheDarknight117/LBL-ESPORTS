@@ -71,10 +71,11 @@
         }
     </style>
 
-    <link rel="stylesheet" href="/dist/output.css?v=287">
+    <link rel="stylesheet" href="/dist/output.css?v=322">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        html, body { background-color: #020202; color: #e5e7eb; -webkit-tap-highlight-color: transparent; overflow-x: hidden; width: 100%; }
+        html, body { background-color: #020202; color: #e5e7eb; -webkit-tap-highlight-color: transparent; overflow-x: clip; width: 100%; }
+        @media (max-width: 767px) { #staff-badge { display: none; } }
         
         .bg-grid { background-size: 50px 50px; background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px); }
         .bg-vignette-studio {
@@ -103,7 +104,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #555; }
     </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col relative bg-[#020202]">
+<body class="font-sans antialiased min-h-screen flex flex-col relative bg-[#020202] overflow-x-clip">
 
     <!-- ============================================================== -->
     <!-- FONDO: MARCA DE AGUA GIGANTE MONOCROMÁTICA (EMBLEMA LBL)       -->
@@ -119,32 +120,32 @@
         <div class="absolute inset-0 lbl-watermark-hero"></div>
     </div>
 
-    <nav class="w-full glass-panel sticky top-0 z-40 px-4 md:px-8 py-3 flex justify-between items-center transition-all duration-300 border-b border-white/5 backdrop-blur-xl bg-[#030712]/90 shadow-xl">
-        <div class="flex items-center gap-2.5 sm:gap-3">
-            <a href="/" class="flex items-center gap-2.5 group">
-                <img src="/assets/logo.webp" decoding="async" onerror="this.src='/assets/logo.png'" alt="LBL Logo" class="h-8 sm:h-9 md:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+    <nav class="w-full glass-panel sticky top-0 z-40 px-3 sm:px-5 md:px-8 py-2.5 sm:py-3 flex justify-between items-center gap-2 transition-all duration-300 border-b border-white/5 backdrop-blur-xl bg-[#030712]/90 shadow-xl">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <a href="/" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+                <img src="/assets/logo.webp" decoding="async" onerror="this.src='/assets/logo.png'" alt="LBL Logo" class="h-7 sm:h-9 md:h-10 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105">
                 <div class="flex flex-col text-left">
-                    <span class="text-base sm:text-lg md:text-xl font-black tracking-wider uppercase italic leading-none text-white">
+                    <span class="text-sm sm:text-lg md:text-xl font-black tracking-wider uppercase italic leading-none text-white whitespace-nowrap">
                         LBL <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">ESPORTS</span>
                     </span>
-                    <span class="text-[9px] font-bold tracking-widest text-slate-400 uppercase hidden sm:block">
+                    <span class="text-[9px] font-bold tracking-widest text-slate-400 uppercase hidden sm:block whitespace-nowrap">
                         Liga Boliviana de LoL
                     </span>
                 </div>
             </a>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider ml-1">
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider ml-1 whitespace-nowrap">
                 Rosters
             </span>
             <span id="staff-badge" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-950/60 text-red-400 border border-red-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse shadow-[0_0_12px_rgba(239,68,68,0.25)] ml-1">
                 <i class="fas fa-shield-alt text-[9px]"></i> <span class="hidden md:inline">Staff View</span>
             </span>
         </div>
-        <div class="flex items-center gap-2 sm:gap-3">
-            <a href="/" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5">
-                <i class="fas fa-home text-slate-400 text-xs"></i> <span class="hidden xs:inline">Inicio</span>
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <a href="/" class="text-slate-300 hover:text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-home text-slate-400 text-xs"></i> <span class="hidden sm:inline">Inicio</span>
             </a>
-            <a href="/torneos" class="text-slate-300 hover:text-cyan-300 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all flex items-center gap-1.5">
-                <i class="fas fa-trophy text-slate-400 text-xs"></i> <span class="hidden xs:inline">Torneos</span>
+            <a href="/torneos" class="text-slate-300 hover:text-cyan-300 font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-trophy text-slate-400 text-xs"></i> <span class="hidden sm:inline">Torneos</span>
             </a>
         </div>
     </nav>
@@ -152,7 +153,7 @@
     <main class="flex-grow max-w-7xl mx-auto w-full px-4 pt-10 pb-20 relative z-10">
         
         <div class="text-center mb-10">
-            <h1 class="text-4xl md:text-5xl font-black uppercase italic tracking-tighter mb-4"><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-sky-500">ROSTERS</span> OFICIALES</h1>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black uppercase italic tracking-tighter mb-4"><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-sky-500">ROSTERS</span> OFICIALES</h1>
             <p class="text-gray-400 text-sm max-w-2xl mx-auto">Conoce a los equipos aceptados en la LBL. Contacta a los representantes para organizar scrims y mira las estadísticas de los jugadores.</p>
         </div>
 
@@ -284,7 +285,7 @@
         import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { mapearLogoAWebp } from "/challonge-core.js";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js";
+        import "/app-version.js?v=322";
 
         let todosLosEquipos = [];
         let tierActual = 'Tier 1';
