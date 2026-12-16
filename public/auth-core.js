@@ -100,22 +100,25 @@ export async function consultarRiotApiOficial({ gameName = '', tagLine = '', puu
         params.set('tagLine', tagLine);
     }
 
-    // 1. Intentar endpoint local si está disponible
-    try {
-        const localResp = await fetch(`/api/riot-account?${params.toString()}`);
-        const contentType = localResp.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-            const json = await localResp.json();
-            if (localResp.ok && json?.verifiedViaApi && json?.puuid) {
-                return json;
+    // 1. Intentar endpoint local solo en entorno de desarrollo (dev-server.js no existe en Firebase Hosting)
+    const isLocalDev = typeof window !== 'undefined' && ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+    if (isLocalDev) {
+        try {
+            const localResp = await fetch(`/api/riot-account?${params.toString()}`);
+            const contentType = localResp.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                const json = await localResp.json();
+                if (localResp.ok && json?.verifiedViaApi && json?.puuid) {
+                    return json;
+                }
+                if (json?.error) {
+                    throw new Error(json.error);
+                }
             }
-            if (json?.error) {
-                throw new Error(json.error);
+        } catch (localErr) {
+            if (localErr.message && localErr.message.includes('No se encontró la cuenta')) {
+                throw localErr;
             }
-        }
-    } catch (localErr) {
-        if (localErr.message && localErr.message.includes('No se encontró la cuenta')) {
-            throw localErr;
         }
     }
 
