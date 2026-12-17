@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=322">
+    <link rel="stylesheet" href="/dist/output.css?v=326">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -536,8 +536,27 @@
                 </div>
             </div>
 
-            <!-- GRID DE TARJETAS DE TORNEOS -->
-            <div id="catalog-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start"></div>
+            <!-- GRID DE TARJETAS DE TORNEOS (CON SKELETON INICIAL CERO-CLS) -->
+            <div id="catalog-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start min-h-[260px]">
+                <div class="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-gray-800 bg-[#070c14] space-y-4 shadow-xl animate-pulse">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="h-6 w-28 rounded-lg bg-slate-800/80"></div>
+                        <div class="h-6 w-20 rounded-full bg-cyan-950/60"></div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="h-3 w-24 rounded bg-slate-800/70"></div>
+                        <div class="h-6 w-4/5 rounded bg-slate-800/90"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800/80">
+                        <div class="h-4 w-20 rounded bg-slate-800/70"></div>
+                        <div class="h-4 w-20 rounded bg-slate-800/70"></div>
+                    </div>
+                    <div class="pt-4 border-t border-gray-800 flex items-center justify-between">
+                        <div class="h-3 w-28 rounded bg-slate-800/70"></div>
+                        <div class="h-8 w-28 rounded-xl bg-cyan-950/60"></div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- VISTA 2: DETALLE DEL TORNEO SELECCIONADO (CON NUESTRA ARQUITECTURA) -->
@@ -670,7 +689,7 @@
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=323";
+        import "/app-version.js?v=326";
         import "/auth-core.js?v=321";
 
         // ══════════════════════════════════════════════════════════════════
@@ -1863,23 +1882,89 @@
             }
         }
 
-        // --- CARGA DE DATOS DESDE FIRESTORE / LOCALSTORAGE (PARALELIZADO Y OPTIMIZADO) ---
+        let _equiposDetalleCargados = false;
+        let _activeDetailDocUnsub = null;
+        let _activeDetailSubscribedId = null;
+
+        function detenerSincronizacionDetalleActivo() {
+            if (typeof _activeDetailDocUnsub === 'function') {
+                try { _activeDetailDocUnsub(); } catch (_) {}
+            }
+            _activeDetailDocUnsub = null;
+            _activeDetailSubscribedId = null;
+        }
+
+        function asegurarDatosEquiposDetalle() {
+            if (!_scouting3TagsRealtimeSubscribed) {
+                window._scouting3TagsRealtimeSubscribed = true;
+                _scouting3TagsRealtimeSubscribed = true;
+                iniciarListenerScouting3LiveSync();
+            }
+            if (!_presencialLiveSyncSubscribed) {
+                window._presencialLiveSyncSubscribed = true;
+                _presencialLiveSyncSubscribed = true;
+                iniciarListenerPresencialLiveSync();
+            }
+            if (!_equiposDetalleCargados) {
+                _equiposDetalleCargados = true;
+                getDocs(query(collection(db, "inscripciones_pendientes"), where("estado", "==", "Aceptado")))
+                    .then(snapEq => {
+                        const equipos = [];
+                        snapEq.forEach(d => equipos.push({ id: d.id, ...d.data() }));
+                        if (equipos.length > 0) {
+                            listaEquiposAceptadosCache = equipos;
+                            try { localStorage.setItem('lbl_equipos_aceptados_cache', JSON.stringify(equipos)); } catch (_) {}
+                            if (torneoSeleccionadoId) renderizarTorneoDetalle(false);
+                        }
+                    })
+                    .catch(e => console.warn("Cache equipos warning:", e));
+            }
+        }
+
+        function iniciarSincronizacionDetalleActivo(refId) {
+            const docTorneo = buscarTorneoPorReferencia(refId);
+            const realDocId = docTorneo?.id || null;
+            if (!realDocId) return;
+
+            const estado = (docTorneo?.datosChallonge?.estado || docTorneo?.estado || '').toLowerCase();
+            if (estado === 'finalizado' || estado === 'complete' || estado === 'awaiting_review') {
+                detenerSincronizacionDetalleActivo();
+                return;
+            }
+            if (_activeDetailSubscribedId === realDocId && _activeDetailDocUnsub) return;
+
+            detenerSincronizacionDetalleActivo();
+            _activeDetailSubscribedId = realDocId;
+            try {
+                _activeDetailDocUnsub = onSnapshot(doc(db, 'torneos_registrados', realDocId), (docSnap) => {
+                    if (!docSnap.exists()) return;
+                    const updatedDoc = { ...docSnap.data(), id: docSnap.id };
+                    const merged = combinarTorneosConDefaults([updatedDoc, ...listaTorneosRegistrados]);
+                    const currentFp = calcularFingerprintTorneos(listaTorneosRegistrados);
+                    const newFp = calcularFingerprintTorneos(merged);
+                    listaTorneosRegistrados = merged;
+                    try { localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(merged)); } catch (_) {}
+                    if (currentFp !== newFp && torneoSeleccionadoId) {
+                        renderizarTorneoDetalle(false);
+                    }
+                }, (err) => {
+                    console.warn("Realtime detalle torneo:", err.message);
+                });
+            } catch (_) {}
+        }
+
+        let _scouting3TagsRealtimeSubscribed = false;
+        let _presencialLiveSyncSubscribed = false;
+
+        // --- CARGA DE DATOS DESDE FIRESTORE / LOCALSTORAGE (OPTIMIZADA PARA CATÁLOGO LIGERO) ---
         async function cargarTorneosDesdeFirestore() {
             // Renderizado inicial: si hay caché local o ruta de torneo específico, pintar de inmediato.
-            // Si el catálogo abre en frío (sin caché local), esperar a Firestore getDocs/onSnapshot hasta 4.5s antes de caer a defaults.
+            // Si el catálogo abre en frío (sin caché local), mantener el skeleton inicial hasta recibir getDocs (máx 4.5s).
             procesarRutaURL();
             if (_tieneCacheInicialTorneos || torneoSeleccionadoId) {
                 renderizarVista(false);
             } else {
                 aplicarEstadoSidebarLayout();
-                const catCont = document.getElementById('catalog-grid-container');
-                if (catCont) {
-                    catCont.innerHTML = `
-                        <div class="col-span-full p-12 text-center glass-panel rounded-3xl border border-gray-800/80 text-gray-400 text-xs font-bold uppercase space-y-3">
-                            <i class="fas fa-circle-notch fa-spin text-2xl text-cyan-400 block mb-2"></i>
-                            <p class="text-cyan-300 text-xs font-black tracking-widest">Cargando torneos oficiales...</p>
-                        </div>`;
-                }
                 if (window._torneosColdFallbackTimer) {
                     clearTimeout(window._torneosColdFallbackTimer);
                 }
@@ -1893,48 +1978,13 @@
             actualizarURL(false);
 
             try {
-                // 1. Cargar catálogo de equipos aceptados y torneos en paralelo (getDocs evita demora inicial de WebChannel)
-                getDocs(query(collection(db, "inscripciones_pendientes"), where("estado", "==", "Aceptado")))
-                    .then(snapEq => {
-                        const equipos = [];
-                        snapEq.forEach(d => equipos.push({ id: d.id, ...d.data() }));
-                        if (equipos.length > 0) {
-                            listaEquiposAceptadosCache = equipos;
-                            try { localStorage.setItem('lbl_equipos_aceptados_cache', JSON.stringify(equipos)); } catch (_) {}
-                        }
-                    })
-                    .catch(e => console.warn("Cache equipos warning:", e));
-
+                // Una sola consulta getDocs para el catálogo (evita doble descarga de 769 kB y canal WebChannel abierto en catálogo)
                 getDocs(collection(db, 'torneos_registrados'))
                     .then(aplicarSnapshotTorneosFirestore)
                     .catch(e => console.warn("Snapshot rápido torneos warning:", e));
-
-                // 2. Sincronización en tiempo real única (WebSockets): 
-                // onSnapshot entrega los datos actuales y escucha cualquier cambio futuro de marcadores
-                // Sincronización en tiempo real de Equipos y TAGS de Scouting 3 (Copa Legion) y Torneo Presencial (LP vs CBBA)
-                if (!window._scouting3TagsRealtimeSubscribed) {
-                    window._scouting3TagsRealtimeSubscribed = true;
-                    iniciarListenerScouting3LiveSync();
-                }
-                if (!window._presencialLiveSyncSubscribed) {
-                    window._presencialLiveSyncSubscribed = true;
-                    iniciarListenerPresencialLiveSync();
-                }
-
-                if (!window._torneosRealtimeSubscribed) {
-                    window._torneosRealtimeSubscribed = true;
-                    onSnapshot(collection(db, 'torneos_registrados'), aplicarSnapshotTorneosFirestore, (err) => {
-                        console.warn("Realtime onSnapshot torneos:", err.message);
-                    });
-                }
             } catch (err) {
                 console.warn("Error cargando Firestore torneos:", err);
             }
-
-            // Iniciar precarga inteligente en segundo plano para que el cambio de torneos sea instantáneo
-            setTimeout(() => {
-                precargarTorneosEnSegundoPlano();
-            }, 1000);
         }
 
         // --- PRECARGA INTELIGENTE EN SEGUNDO PLANO (PROTEGIDA PARA PRESERVAR POOL CHALLONGE) ---
@@ -1963,6 +2013,7 @@
                     }
                 }
                 if (viewDetail) viewDetail.classList.add('hidden');
+                detenerSincronizacionDetalleActivo();
                 renderizarCatalogo(animate);
             } else {
                 const wasDetailHidden = viewDetail && viewDetail.classList.contains('hidden');
@@ -1975,6 +2026,8 @@
                         viewDetail.classList.add('view-fade-enter');
                     }
                 }
+                asegurarDatosEquiposDetalle();
+                iniciarSincronizacionDetalleActivo(torneoSeleccionadoId);
                 renderizarTorneoDetalle(false);
             }
         }

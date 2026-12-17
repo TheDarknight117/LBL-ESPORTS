@@ -1,4 +1,4 @@
-const CACHE_CODE_NAME = 'lbl-code-v325';
+const CACHE_CODE_NAME = 'lbl-code-v326';
 const CACHE_ASSETS_NAME = 'lbl-static-assets-v2';
 const CACHE_LOGOS_NAME = 'lbl-team-logos-cache-v3';
 
@@ -124,6 +124,28 @@ self.addEventListener('fetch', (e) => {
                            url.pathname.endsWith('.html') ||
                            url.pathname.startsWith('/torneos') ||
                            url.pathname === '/';
+
+  const isVersionedAsset = url.searchParams.has('v') &&
+                           (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) &&
+                           !url.pathname.endsWith('/app-version.js');
+
+  if (isVersionedAsset) {
+    // Cache-First para bundles versionados (?v=XXX): respuesta instantánea sin roundtrips 304
+    e.respondWith(
+      caches.open(CACHE_CODE_NAME).then((cache) => {
+        return cache.match(e.request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          return fetch(e.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(e.request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+        });
+      })
+    );
+    return;
+  }
 
   if (isCodeOrDocument) {
     // Network-First para código/HTML (aprovecha HTTP 304 Not Modified y caché por ?v=XXX)
