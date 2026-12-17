@@ -1,16 +1,37 @@
+# Dependencias, respaldos y despliegues
 backups/
 node_modules/
 .firebase/
+.wrangler/
 
-# Exclude raw spreadsheet files from git repository
-*.xlsx
-public/assets/*.xlsx
-
-# Local dev uploads
-public/uploads/
-
-# Secrets y cache local de herramientas
+# Secretos y variables locales
 .env
 .env.local
 .env.*.local
-.wrangler/
+
+# Logs y temporales de sistema / Firebase / IDE
+*.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.DS_Store
+Thumbs.db
+scratch_*
+
+# Archivos editables, multimedia pesada y cargas locales (los .mp4 viven en Cloudflare R2)
+*.mp4
+*.webm
+*.mov
+*.mp3
+*.wav
+*.psd
+public/uploads/
+
+# Hojas de cálculo, exportaciones y reportes generados
+*.xlsx
+*.csv
+*.pdf
+public/assets/*.xlsx
+report_assets/
+INFORME_TECNICO_INGENIERIA_SOFTWARE_LBL.html
+ANEXO_TECNICO_PROCESO_Y_CALIDAD_LBL.html
