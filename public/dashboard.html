@@ -919,6 +919,7 @@
                             <option class="bg-[#030712] text-white" value="vivo">🔴 En Vivo (Torneo en Curso)</option>
                             <option class="bg-[#030712] text-white" value="finalizado">🏁 Finalizado (Torneo Pasado)</option>
                         </select>
+                        <span id="t-estado-hint" class="text-[10px] text-amber-400/90 mt-1 hidden block"></span>
                     </div>
                 </div>
 
@@ -1328,7 +1329,7 @@
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { procesarAuditoriaEquipo } from "/auditoria-core.js";
         import { STAFF_DIRECTORY, getStaffNick, formatStaffAuthor } from "/staff-config.js?v=320";
-        import { procesarTorneoChallonge, extraerChallongeSlug, obtenerListaTorneosChallonge, DEFAULT_CHALLONGE_API_KEY, CHALLONGE_API_KEYS, mapearLogoAWebp } from "/challonge-core.js?v=320";
+        import { procesarTorneoChallonge, extraerChallongeSlug, obtenerListaTorneosChallonge, DEFAULT_CHALLONGE_API_KEY, CHALLONGE_API_KEYS, mapearLogoAWebp } from "/challonge-core.js?v=328";
         import {
             obtenerUsuarioActual,
             obtenerIdRegistradoUsuario,
@@ -1341,7 +1342,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=322";
+        import "/app-version.js?v=328";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -1612,25 +1613,50 @@
             renderizarTablaTorneosRegistrados(torneosRegistradosList);
         };
 
-        function renderCardTorneo(t) {
-            const datos = t.datosChallonge || {};
-            const chState = (datos.estado || '').toLowerCase();
-            const localState = (t.estado || '').toLowerCase();
+        function mapChallongeStateToLocal(chState) {
+            const st = String(chState || '').toLowerCase().trim();
+            if (st === 'pending') return 'proximamente';
+            if (st === 'complete' || st === 'awaiting_review' || st === 'ended') return 'finalizado';
+            if (st === 'underway' || st === 'group_stages' || st === 'group_stages_underway') return 'vivo';
+            return '';
+        }
 
-            const isCompleted = localState === 'finalizado' || localState === 'complete' || chState === 'complete' || chState === 'awaiting_review';
-            const isPending = !isCompleted && (localState === 'proximamente' || localState === 'pending' || chState === 'pending');
+        function resolverEstadoTorneoDashboard(t) {
+            const localState = (t?.estado || '').toLowerCase().trim();
+            const chState = (t?.datosChallonge?.estado || '').toLowerCase().trim();
+
+            if (t?.estadoManual === true && localState) {
+                if (localState === 'finalizado' || localState === 'complete' || localState === 'ended') return 'finalizado';
+                if (localState === 'proximamente' || localState === 'pending') return 'proximamente';
+                return 'vivo';
+            }
+
+            if (localState === 'finalizado' || localState === 'complete' || localState === 'ended' || chState === 'complete' || chState === 'awaiting_review' || chState === 'ended') {
+                return 'finalizado';
+            }
+            if (localState === 'proximamente' || localState === 'pending' || chState === 'pending') {
+                return 'proximamente';
+            }
+            return 'vivo';
+        }
+
+        function renderCardTorneo(t) {
+            const resolvedState = resolverEstadoTorneoDashboard(t);
+            const isCompleted = resolvedState === 'finalizado';
+            const isPending = resolvedState === 'proximamente';
             const isVivo = !isCompleted && !isPending;
+            const manualTitle = t?.estadoManual ? ' title="Estado fijado manualmente por el Staff"' : '';
 
             let statusBadge = '';
             let cardThemeClasses = '';
             if (isVivo) {
-                statusBadge = `<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-[10px] font-black uppercase flex items-center gap-1.5 whitespace-nowrap shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]"></span> EN VIVO</span>`;
+                statusBadge = `<span${manualTitle} class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-[10px] font-black uppercase flex items-center gap-1.5 whitespace-nowrap shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]"></span> EN VIVO</span>`;
                 cardThemeClasses = 'border-cyan-500/40 bg-gradient-to-b from-[#081827] to-[#070c14] shadow-[0_4px_20px_rgba(6,182,212,0.12)] hover:border-cyan-400';
             } else if (isPending) {
-                statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase flex items-center gap-1.5 whitespace-nowrap"><i class="fas fa-clock text-amber-400 text-[9px]"></i> PRÓXIMAMENTE</span>`;
+                statusBadge = `<span${manualTitle} class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase flex items-center gap-1.5 whitespace-nowrap"><i class="fas fa-clock text-amber-400 text-[9px]"></i> PRÓXIMAMENTE</span>`;
                 cardThemeClasses = 'border-amber-500/30 bg-[#070c14] hover:border-amber-500/50';
             } else {
-                statusBadge = `<span class="px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/70 text-[10px] font-bold uppercase flex items-center gap-1.5 whitespace-nowrap">🏁 FINALIZADO</span>`;
+                statusBadge = `<span${manualTitle} class="px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/70 text-[10px] font-bold uppercase flex items-center gap-1.5 whitespace-nowrap">🏁 FINALIZADO</span>`;
                 cardThemeClasses = 'border-gray-800/90 bg-[#070c14] hover:border-gray-700 hover:bg-[#0a111c]';
             }
 
@@ -1721,10 +1747,7 @@
             const finalizadosList = [];
 
             lista.forEach(t => {
-                const datos = t.datosChallonge || {};
-                const chState = (datos.estado || '').toLowerCase();
-                const localState = (t.estado || '').toLowerCase();
-                const isCompleted = localState === 'finalizado' || localState === 'complete' || chState === 'complete' || chState === 'awaiting_review';
+                const isCompleted = resolverEstadoTorneoDashboard(t) === 'finalizado';
                 if (isCompleted) {
                     finalizadosList.push(t);
                 } else {
@@ -2029,6 +2052,8 @@
 
             cargarTorneosDeCuentaChallonge();
 
+            const estadoHintEl = document.getElementById('t-estado-hint');
+
             if (id) {
                 const item = torneosRegistradosList.find(t => t.id === id);
                 if (!item) return;
@@ -2039,7 +2064,19 @@
                 actualizarContadorNombreTorneo(item.nombre || '');
                 const cat = item.categoria || 'liga_lbl';
                 document.getElementById('t-categoria').value = cat;
-                document.getElementById('t-estado').value = item.estado || 'vivo';
+                const resolvedEstado = resolverEstadoTorneoDashboard(item);
+                document.getElementById('t-estado').value = resolvedEstado;
+
+                const chRaw = (item.datosChallonge?.estado || '').toLowerCase();
+                if (estadoHintEl) {
+                    if (chRaw === 'complete' || chRaw === 'awaiting_review') {
+                        estadoHintEl.textContent = 'Challonge reporta este bracket como finalizado/revisión; si eliges En Vivo, tu selección manual prevalecerá.';
+                        estadoHintEl.classList.remove('hidden');
+                    } else {
+                        estadoHintEl.textContent = '';
+                        estadoHintEl.classList.add('hidden');
+                    }
+                }
                 
                 actualizarPillsParticipantes(cat, item.division || '');
                 actualizarPillsFormatos(item.formatoLabel || '');
@@ -2048,6 +2085,10 @@
                 editIdEl.value = '';
                 document.getElementById('form-torneo').reset();
                 actualizarContadorNombreTorneo('');
+                if (estadoHintEl) {
+                    estadoHintEl.textContent = '';
+                    estadoHintEl.classList.add('hidden');
+                }
                 actualizarPillsParticipantes('liga_lbl', null);
                 actualizarPillsFormatos(null);
             }
@@ -2118,6 +2159,11 @@
                 ? String(matchedChallonge.id)
                 : (itemExistente?.challongeId || (itemExistente?.datosChallonge?.id ? String(itemExistente.datosChallonge.id) : ''));
 
+            const chAutoEstado = mapChallongeStateToLocal(itemExistente?.datosChallonge?.estado || matchedChallonge?.state || '');
+            const estadoManual = chAutoEstado
+                ? (estado !== chAutoEstado)
+                : Boolean(editId && itemExistente && (itemExistente.estadoManual || estado !== itemExistente.estado));
+
             const torneoData = {
                 id: docId,
                 challongeId: resolvedChallongeId,
@@ -2127,6 +2173,7 @@
                 categoria: categoria,
                 division: division,
                 estado: estado,
+                estadoManual: estadoManual,
                 formatoLabel: formatoLabel,
                 actualizadoEn: new Date().toISOString(),
                 datosChallonge: itemExistente?.datosChallonge || null
@@ -2146,8 +2193,11 @@
             cerrarModalTorneo();
             renderizarTablaTorneosRegistrados(torneosRegistradosList);
 
-            // Intentar auto-sincronizar con API
-            sincronizarTorneoRegistrado(docId);
+            // Auto-sincronizar con Challonge solo si es nuevo, cambió el slug o aún no tiene datos en caché
+            const slugCambio = Boolean(itemExistente && itemExistente.slug && itemExistente.slug !== slug);
+            if (!editId || slugCambio || !itemExistente?.datosChallonge) {
+                sincronizarTorneoRegistrado(docId);
+            }
         };
 
         window.eliminarTorneoRegistrado = async (id) => {
@@ -2192,15 +2242,18 @@
                 const resultado = await procesarTorneoChallonge(idTarget, null, equiposLocales, torneoItem.division);
 
                 let autoEstado = torneoItem.estado;
-                if (resultado.estado === 'pending') autoEstado = 'proximamente';
-                else if (resultado.estado === 'underway' || resultado.estado === 'group_stages_underway') autoEstado = 'vivo';
-                else if (resultado.estado === 'complete' || resultado.estado === 'awaiting_review') autoEstado = 'finalizado';
+                if (!torneoItem.estadoManual) {
+                    if (resultado.estado === 'pending') autoEstado = 'proximamente';
+                    else if (resultado.estado === 'underway' || resultado.estado === 'group_stages_underway') autoEstado = 'vivo';
+                    else if (resultado.estado === 'complete' || resultado.estado === 'awaiting_review') autoEstado = 'finalizado';
+                }
 
                 const updatedDoc = {
                     ...torneoItem,
                     challongeId: resultado.id ? String(resultado.id) : (torneoItem.challongeId || ''),
                     nombre: resultado.nombre || torneoItem.nombre,
                     estado: autoEstado,
+                    estadoManual: Boolean(torneoItem.estadoManual),
                     totalEquipos: resultado.totalEquipos || resultado.participantes?.length || 0,
                     actualizadoEn: new Date().toISOString(),
                     ultimaSincronizacionTimestamp: Date.now(),

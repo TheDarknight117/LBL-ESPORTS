@@ -687,9 +687,9 @@
     <script type="module">
         import { db } from "/firebase-config.js";
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
+        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=328";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=327";
+        import "/app-version.js?v=328";
         import "/auth-core.js?v=321";
 
         // ══════════════════════════════════════════════════════════════════
@@ -1664,6 +1664,25 @@
             return listaTorneosRegistrados.find(t => (t.estado || '').toLowerCase() === 'vivo') || listaTorneosRegistrados[0] || null;
         }
 
+        function resolverEstadoPublicoTorneo(t) {
+            const localState = (t?.estado || '').toLowerCase().trim();
+            const chState = (t?.datosChallonge?.estado || '').toLowerCase().trim();
+
+            if (t?.estadoManual === true && localState) {
+                if (localState === 'finalizado' || localState === 'complete' || localState === 'ended') return 'finalizado';
+                if (localState === 'proximamente' || localState === 'pending') return 'proximamente';
+                return 'vivo';
+            }
+
+            if (localState === 'finalizado' || localState === 'complete' || localState === 'ended' || chState === 'complete' || chState === 'awaiting_review' || chState === 'ended') {
+                return 'finalizado';
+            }
+            if (localState === 'proximamente' || localState === 'pending' || chState === 'pending') {
+                return 'proximamente';
+            }
+            return 'vivo';
+        }
+
         let torneoSeleccionadoId = null; // null = vista catálogo; string = vista detalle
         let filtroEstadoCatalogo = 'vivo'; // 'vivo' | 'finalizado'
         let filtroCategoriaCatalogo = 'todos'; // 'todos' | 'liga_lbl' | 'abierto'
@@ -1986,9 +2005,9 @@
             const realDocId = docTorneo?.id || null;
             if (!realDocId) return;
 
-            const estado = (docTorneo?.datosChallonge?.estado || docTorneo?.estado || '').toLowerCase();
+            const estado = resolverEstadoPublicoTorneo(docTorneo);
             const tienePartidasCargadas = Array.isArray(docTorneo?.datosChallonge?.matches) && docTorneo.datosChallonge.matches.length > 0;
-            if (estado === 'finalizado' || estado === 'complete' || estado === 'awaiting_review') {
+            if (estado === 'finalizado') {
                 detenerSincronizacionDetalleActivo();
                 if (!tienePartidasCargadas) {
                     getDoc(doc(db, 'torneos_registrados', realDocId)).then((docSnap) => {
@@ -2196,12 +2215,8 @@
             if (!container) return;
 
             let filtrados = listaTorneosRegistrados.filter(t => {
-                const datos = t.datosChallonge || {};
-                const chState = (datos.estado || '').toLowerCase();
-                const localState = (t.estado || '').toLowerCase();
-
-                const isPending = chState === 'pending' || localState === 'proximamente' || localState === 'pending';
-                const isCompleted = chState === 'complete' || chState === 'awaiting_review' || localState === 'finalizado' || localState === 'complete';
+                const resolvedState = resolverEstadoPublicoTorneo(t);
+                const isCompleted = resolvedState === 'finalizado';
 
                 const matchEstado = (filtroEstadoCatalogo === 'vivo') ? (!isCompleted) : isCompleted;
                 const matchCat = (filtroCategoriaCatalogo === 'todos') ? true : (t.categoria === filtroCategoriaCatalogo);
@@ -2224,11 +2239,10 @@
             let html = '';
             filtrados.forEach((t, idx) => {
                 const datos = t.datosChallonge || {};
-                const chState = (datos.estado || '').toLowerCase();
-                const localState = (t.estado || '').toLowerCase();
+                const resolvedState = resolverEstadoPublicoTorneo(t);
 
-                const isPending = chState === 'pending' || localState === 'proximamente' || localState === 'pending';
-                const isCompleted = chState === 'complete' || chState === 'awaiting_review' || localState === 'finalizado' || localState === 'complete';
+                const isPending = resolvedState === 'proximamente';
+                const isCompleted = resolvedState === 'finalizado';
 
                 let statusBadge = '';
                 if (isCompleted) {
@@ -2662,11 +2676,9 @@
         }
 
         function generarItemSidebarTorneo(t, isSelected, isCompact = false) {
-            const datos = t.datosChallonge || {};
-            const chState = (datos.estado || '').toLowerCase();
-            const localState = (t.estado || '').toLowerCase();
-            const isPending = chState === 'pending' || localState === 'proximamente' || localState === 'pending';
-            const isCompleted = chState === 'complete' || chState === 'awaiting_review' || localState === 'finalizado' || localState === 'complete';
+            const resolvedState = resolverEstadoPublicoTorneo(t);
+            const isPending = resolvedState === 'proximamente';
+            const isCompleted = resolvedState === 'finalizado';
             const estadoLabel = isCompleted ? 'Finalizado' : (isPending ? 'Por Iniciar' : 'En Curso');
             const infoDiv = obtenerInfoDivisionTorneo(t);
             const badgeTipo = obtenerBadgeTipoTorneo(t, isSelected);
@@ -2775,10 +2787,7 @@
             const pasados = [];
 
             listaTorneosRegistrados.forEach(t => {
-                const datos = t.datosChallonge || {};
-                const chState = (datos.estado || '').toLowerCase();
-                const localState = (t.estado || '').toLowerCase();
-                const isCompleted = chState === 'complete' || chState === 'awaiting_review' || localState === 'finalizado' || localState === 'complete';
+                const isCompleted = resolverEstadoPublicoTorneo(t) === 'finalizado';
                 if (isCompleted) {
                     pasados.push(t);
                 } else {
@@ -2942,8 +2951,7 @@
 
         function actualizarTabsUI(etapa) {
             const docTorneo = obtenerTorneoActivoSeguro();
-            const chState = (docTorneo?.datosChallonge?.estado || docTorneo?.estado || '').toLowerCase();
-            const esFinalizado = chState === 'complete' || chState === 'finalizado' || chState === 'ended';
+            const esFinalizado = resolverEstadoPublicoTorneo(docTorneo) === 'finalizado';
             const esEnVivo = !esFinalizado;
 
             const btnCronograma = document.getElementById('tab-stage-cronograma');
@@ -3029,8 +3037,8 @@
             actualizarTabsUI(etapaActiva);
 
             // Sincronización inteligente en segundo plano (Protección estricta de cuota mensual Challonge)
-            const estadoActual = (docTorneo.estado || '').toLowerCase();
-            const esTorneoActivo = estadoActual !== 'finalizado' && estadoActual !== 'complete';
+            const estadoActual = resolverEstadoPublicoTorneo(docTorneo);
+            const esTorneoActivo = estadoActual !== 'finalizado';
             const isStaff = localStorage.getItem('lbl_staff_logged_in') === 'true';
             
             const ahora = Date.now();
@@ -3071,6 +3079,7 @@
             const torneo = {
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
+                estado: estadoActual,
                 matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || [],
                 participantes: docTorneo.datosChallonge?.participantes || docTorneo.participantes || [],
                 standings: docTorneo.datosChallonge?.standings || docTorneo.standings || [],
@@ -3109,9 +3118,8 @@
             if (descEl) descEl.innerText = `Torneo ${docTorneo.categoria === 'liga_lbl' ? 'oficial de la Liga LBL' : 'Abierto de Esports'} • División: ${infoDiv.texto}`;
 
             if (statusBadge) {
-                const chState = (torneo.estado || docTorneo.estado || '').toLowerCase();
-                const isPending = chState === 'pending' || chState === 'proximamente';
-                const isCompleted = chState === 'complete' || chState === 'finalizado';
+                const isPending = estadoActual === 'proximamente';
+                const isCompleted = estadoActual === 'finalizado';
 
                 if (isCompleted) {
                     statusBadge.innerHTML = `<i class="fas fa-flag-checkered text-[8px] mr-1 text-slate-400"></i> Torneo Finalizado`;
@@ -3264,6 +3272,7 @@
             const torneo = {
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
+                estado: resolverEstadoPublicoTorneo(docTorneo),
                 matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || [],
                 participantes: docTorneo.datosChallonge?.participantes || docTorneo.participantes || [],
                 standings: docTorneo.datosChallonge?.standings || docTorneo.standings || [],
@@ -6545,8 +6554,8 @@
         setInterval(() => {
             if (torneoSeleccionadoId) {
                 const docTorneo = obtenerTorneoActivoSeguro();
-                const est = (docTorneo?.estado || '').toLowerCase();
-                if (est !== 'finalizado' && est !== 'complete') {
+                const est = resolverEstadoPublicoTorneo(docTorneo);
+                if (est !== 'finalizado') {
                     renderizarTorneoDetalle(false);
                 }
             }

@@ -1136,15 +1136,18 @@ export async function verificarYAutoSincronizarTorneo(torneoDoc, equiposLBL = []
         const resultado = await procesarTorneoChallonge(slugOId, null, equiposLBL, torneoDoc.division || torneoDoc.tier || 'Tier 1');
         if (resultado) {
             let autoEstado = torneoDoc.estado;
-            if (resultado.estado === 'pending') autoEstado = 'proximamente';
-            else if (resultado.estado === 'underway' || resultado.estado === 'group_stages_underway') autoEstado = 'vivo';
-            else if (resultado.estado === 'complete') autoEstado = 'finalizado';
+            if (!torneoDoc.estadoManual) {
+                if (resultado.estado === 'pending') autoEstado = 'proximamente';
+                else if (resultado.estado === 'underway' || resultado.estado === 'group_stages_underway') autoEstado = 'vivo';
+                else if (resultado.estado === 'complete' || resultado.estado === 'awaiting_review') autoEstado = 'finalizado';
+            }
 
             const torneoActualizado = {
                 ...torneoDoc,
                 challongeId: resultado.id ? String(resultado.id) : (torneoDoc.challongeId || ''),
                 nombre: resultado.nombre || torneoDoc.nombre,
                 estado: autoEstado,
+                estadoManual: Boolean(torneoDoc.estadoManual),
                 datosChallonge: resultado,
                 partidas: resultado.matches || [],
                 matches: resultado.matches || [],
