@@ -22,7 +22,7 @@ Desarrollado en **6 Sprints mensuales** (julio – diciembre 2026) siguiendo el 
 
 ---
 
-## 3. Épicas e Historias de Usuario Orientadas al Usuario (`5` Épicas • `14` HUs)
+## 3. Épicas e Historias de Usuario Orientadas al Usuario (`5` Épicas • `16` HUs)
 
 ### Épica 1: Gestión de Inscripciones y Plantillas de Equipos
 - **HU-01 (Capitán):** Como Capitán, quiero registrar a mi equipo con titulares, suplentes y comprobante mediante un formulario por pasos, para postular formalmente al torneo.
@@ -44,9 +44,11 @@ Desarrollado en **6 Sprints mensuales** (julio – diciembre 2026) siguiendo el 
 - **HU-11 (Cajero LAN):** Como Cajero de LAN Center aliado, quiero verificar si un cliente es jugador de la liga y registrar su visita, para aplicarle tarifas preferenciales.
 - **HU-12 (Jugador):** Como Jugador residente en Bolivia, quiero validar mi elegibilidad en el portal aliado, para acceder a descuentos oficiales.
 
-### Épica 5: Producción y Transmisión en Vivo (Broadcast)
+### Épica 5: Producción, Transmisión en Vivo y Experiencia Móvil
 - **HU-13 (Operador / Caster):** Como Operador de transmisión, quiero actualizar marcadores, horarios y sponsors desde consola, para reflejarlos al instante en pantalla.
 - **HU-14 (Operador / Organizador):** Como Organizador en vivo, quiero ejecutar sorteos animados sobre la transmisión con asistentes verificados, para premiar en vivo a la audiencia.
+- **HU-15 (Árbitro / Staff):** Como miembro del Staff, quiero visualizar avisos de nuevas inscripciones o cambios y marcarlos como leídos en mi cuenta, para atender revisiones sin duplicar trabajo.
+- **HU-16 (Espectador / Jugador):** Como usuario móvil, quiero instalar la plataforma como app (PWA) y recibir siempre la versión más reciente, para consultar torneos sin ver datos antiguos.
 
 ---
 
