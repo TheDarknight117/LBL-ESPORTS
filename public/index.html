@@ -75,8 +75,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Squada+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/dist/output.css?v=324">
-    <script type="module" src="/app-version.js?v=324"></script>
+    <link rel="stylesheet" href="/dist/output.css?v=325">
+    <script type="module" src="/app-version.js?v=325"></script>
     <script type="module" src="/auth-core.js?v=321"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
@@ -795,7 +795,7 @@
     <section id="circuito" class="section-afiche w-full px-4 md:px-6 relative z-10 text-center overflow-hidden">
         <!-- CAPA DE FONDO ADAPTATIVA: CIRCUITO COMPETITIVO (Video bajo demanda vía Cloudflare R2 + IntersectionObserver) -->
         <div id="circuito-video-layer" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden -z-10 bg-gradient-to-b from-black via-[#040814] to-black">
-            <div class="absolute inset-0 bg-gradient-to-b from-[#030712]/75 via-[#030712]/40 to-[#030712]/85 z-[1]"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-[#030712]/40 via-transparent to-[#030712]/50 z-[1]"></div>
         </div>
 
         <!-- Luz focal dual ambiental: Oro a la izquierda y Azul a la derecha -->
@@ -1872,11 +1872,15 @@
 
                 let videoEl = null;
                 let sourceLoaded = false;
+                let isSectionVisible = false;
 
                 const revealVideo = () => {
                     if (!videoEl) return;
                     videoEl.classList.remove('opacity-0');
                     videoEl.classList.add(targetOpacity);
+                    if (isSectionVisible && videoEl.paused) {
+                        videoEl.play().catch(() => {});
+                    }
                 };
 
                 const ensureVideo = () => {
@@ -1889,10 +1893,11 @@
                         videoEl.playsInline = true;
                         videoEl.preload = 'auto';
                         videoEl.setAttribute('muted', '');
+                        videoEl.setAttribute('autoplay', '');
                         videoEl.setAttribute('playsinline', '');
                         videoEl.setAttribute('webkit-playsinline', '');
                         videoEl.setAttribute('aria-hidden', 'true');
-                        videoEl.className = `w-full h-full object-cover opacity-0 transition-opacity duration-700`;
+                        videoEl.className = `w-full h-full object-cover object-center opacity-0 transition-opacity duration-500`;
                         videoEl.addEventListener('loadeddata', revealVideo, { once: true });
                         videoEl.addEventListener('canplay', revealVideo, { once: true });
                         videoEl.addEventListener('playing', revealVideo, { once: true });
@@ -1917,9 +1922,13 @@
 
                 const observer = new IntersectionObserver((entries) => {
                     entries.forEach(entry => {
+                        isSectionVisible = entry.isIntersecting;
                         if (entry.isIntersecting) {
                             const vid = ensureVideo();
-                            if (vid) vid.play().catch(() => {});
+                            if (vid) {
+                                vid.muted = true;
+                                vid.play().catch(() => {});
+                            }
                         } else if (videoEl) {
                             videoEl.pause();
                         }
@@ -1943,8 +1952,8 @@
                     sectionId: 'circuito',
                     layerId: 'circuito-video-layer',
                     fileName: 'overlaylol.mp4',
-                    rootMargin: '250px 0px',
-                    targetOpacity: 'opacity-75'
+                    rootMargin: '350px 0px',
+                    targetOpacity: 'opacity-100'
                 });
             };
 
