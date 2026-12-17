@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=326">
+    <link rel="stylesheet" href="/dist/output.css?v=327">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -689,7 +689,7 @@
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=326";
+        import "/app-version.js?v=327";
         import "/auth-core.js?v=321";
 
         // ══════════════════════════════════════════════════════════════════
@@ -1460,7 +1460,32 @@
                 division: 'Scouting 3',
                 formatoLabel: 'Doble Eliminación',
                 estado: 'finalizado',
-                creadoEn: '2026-10-18T00:00:00.000Z'
+                creadoEn: '2026-10-18T00:00:00.000Z',
+                resumenConteo: { equipos: 54, matches: 107 }
+            },
+            {
+                id: 'wcup2026lbl',
+                nombre: 'WINTER CUP - LBL 2026',
+                slug: 'WCUP2026LBL',
+                challongeId: '16167943',
+                categoria: 'liga_lbl',
+                division: 'Tier 1 & 2',
+                formatoLabel: 'Doble Eliminación',
+                estado: 'finalizado',
+                creadoEn: '2026-07-01T00:00:00.000Z',
+                resumenConteo: { equipos: 20, matches: 39 }
+            },
+            {
+                id: 'lpxcbba_lbl',
+                nombre: 'La Paz vs Cochabamba',
+                slug: 'LPxCbba_LBL',
+                challongeId: '',
+                categoria: 'abierto',
+                division: 'Mid Elo, Low Elo',
+                formatoLabel: 'Doble Eliminación',
+                estado: 'vivo',
+                creadoEn: '2026-12-01T00:00:00.000Z',
+                resumenConteo: { equipos: 16, matches: 31 }
             }
         ];
 
@@ -1562,17 +1587,54 @@
             return deduplicarTorneos(Array.from(mapa.values()));
         }
 
+        const TORNEOS_CATALOG_CACHE_KEY = 'lbl_torneos_catalog_cache_v1';
+
+        function guardarCacheTorneosSeguro(lista) {
+            if (!Array.isArray(lista) || lista.length === 0) return;
+            try {
+                const resumen = lista.map(t => {
+                    const datos = t.datosChallonge || {};
+                    const rawP = datos.participantes || t.participantes || [];
+                    const rawM = datos.matches || t.matches || [];
+                    const eqCount = Array.isArray(rawP) && rawP.length > 0
+                        ? rawP.filter(p => !esEquipoFantasma(p)).length
+                        : (t.resumenConteo?.equipos ?? datos.totalEquipos ?? 0);
+                    const mCount = Array.isArray(rawM) && rawM.length > 0
+                        ? rawM.filter(m => !esPartidaContraFantasma(m)).length
+                        : (t.resumenConteo?.matches ?? 0);
+                    return {
+                        id: t.id,
+                        nombre: t.nombre,
+                        slug: t.slug,
+                        challongeId: t.challongeId || '',
+                        categoria: t.categoria,
+                        division: t.division,
+                        formatoLabel: t.formatoLabel,
+                        estado: datos.estado || t.estado,
+                        creadoEn: t.creadoEn || '',
+                        actualizadoEn: t.actualizadoEn || '',
+                        ultimaSincronizacionTimestamp: t.ultimaSincronizacionTimestamp || 0,
+                        resumenConteo: { equipos: eqCount, matches: mCount }
+                    };
+                });
+                localStorage.setItem(TORNEOS_CATALOG_CACHE_KEY, JSON.stringify(resumen));
+            } catch (_) {}
+            try {
+                localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(lista));
+            } catch (_) {}
+        }
+
         let listaTorneosRegistrados = [...DEFAULT_TORNEOS_INICIALES];
         let _tieneCacheInicialTorneos = false;
         try {
-            const cached = localStorage.getItem('lbl_torneos_registrados_cache');
             const eliminados = JSON.parse(localStorage.getItem('lbl_torneos_eliminados_ids') || '[]');
-            if (cached) {
-                const parsed = JSON.parse(cached);
+            const rawCache = localStorage.getItem('lbl_torneos_registrados_cache') || localStorage.getItem(TORNEOS_CATALOG_CACHE_KEY);
+            if (rawCache) {
+                const parsed = JSON.parse(rawCache);
                 if (Array.isArray(parsed) && parsed.length > 0) {
                     const validos = parsed.filter(t => !eliminados.includes(t.id) && t.id !== 'winter_cup');
                     listaTorneosRegistrados = combinarTorneosConDefaults(validos);
-                    localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(listaTorneosRegistrados));
+                    guardarCacheTorneosSeguro(listaTorneosRegistrados);
                     _tieneCacheInicialTorneos = true;
                 }
             }
@@ -1860,9 +1922,7 @@
             const esPrimeraCargaFS = !window._firstFirestoreSnapshotLoaded;
 
             listaTorneosRegistrados = nuevaDeduplicada;
-            try {
-                localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(nuevaDeduplicada));
-            } catch (_) {}
+            guardarCacheTorneosSeguro(nuevaDeduplicada);
 
             if (torneoSeleccionadoId) {
                 const realSelected = buscarTorneoPorReferencia(torneoSeleccionadoId);
@@ -1927,8 +1987,18 @@
             if (!realDocId) return;
 
             const estado = (docTorneo?.datosChallonge?.estado || docTorneo?.estado || '').toLowerCase();
+            const tienePartidasCargadas = Array.isArray(docTorneo?.datosChallonge?.matches) && docTorneo.datosChallonge.matches.length > 0;
             if (estado === 'finalizado' || estado === 'complete' || estado === 'awaiting_review') {
                 detenerSincronizacionDetalleActivo();
+                if (!tienePartidasCargadas) {
+                    getDoc(doc(db, 'torneos_registrados', realDocId)).then((docSnap) => {
+                        if (!docSnap.exists()) return;
+                        const updatedDoc = { ...docSnap.data(), id: docSnap.id };
+                        listaTorneosRegistrados = combinarTorneosConDefaults([updatedDoc, ...listaTorneosRegistrados]);
+                        guardarCacheTorneosSeguro(listaTorneosRegistrados);
+                        if (torneoSeleccionadoId) renderizarTorneoDetalle(false);
+                    }).catch(() => {});
+                }
                 return;
             }
             if (_activeDetailSubscribedId === realDocId && _activeDetailDocUnsub) return;
@@ -1978,10 +2048,44 @@
             actualizarURL(false);
 
             try {
-                // Una sola consulta getDocs para el catálogo (evita doble descarga de 769 kB y canal WebChannel abierto en catálogo)
+                let catalogoResuelto = false;
+                let unsubRecovery = null;
+                const activarRecuperacionSnapshot = () => {
+                    if (catalogoResuelto || unsubRecovery) return;
+                    try {
+                        unsubRecovery = onSnapshot(collection(db, 'torneos_registrados'), (snap) => {
+                            if (snap && !snap.empty) {
+                                catalogoResuelto = true;
+                                aplicarSnapshotTorneosFirestore(snap);
+                                if (typeof unsubRecovery === 'function') {
+                                    try { unsubRecovery(); } catch (_) {}
+                                    unsubRecovery = null;
+                                }
+                            }
+                        }, (err) => console.warn("Snapshot recovery torneos:", err.message));
+                    } catch (_) {}
+                };
+
+                const slowTimer = setTimeout(activarRecuperacionSnapshot, 2500);
                 getDocs(collection(db, 'torneos_registrados'))
-                    .then(aplicarSnapshotTorneosFirestore)
-                    .catch(e => console.warn("Snapshot rápido torneos warning:", e));
+                    .then((snap) => {
+                        clearTimeout(slowTimer);
+                        if (snap && !snap.empty) {
+                            catalogoResuelto = true;
+                            if (typeof unsubRecovery === 'function') {
+                                try { unsubRecovery(); } catch (_) {}
+                                unsubRecovery = null;
+                            }
+                            aplicarSnapshotTorneosFirestore(snap);
+                        } else {
+                            activarRecuperacionSnapshot();
+                        }
+                    })
+                    .catch((e) => {
+                        clearTimeout(slowTimer);
+                        console.warn("Snapshot rápido torneos warning:", e);
+                        activarRecuperacionSnapshot();
+                    });
             } catch (err) {
                 console.warn("Error cargando Firestore torneos:", err);
             }
@@ -2146,11 +2250,11 @@
                 const rawPartsCat = datos.participantes || t.participantes || [];
                 const realPartsCount = Array.isArray(rawPartsCat) && rawPartsCat.length > 0
                     ? rawPartsCat.filter(p => !esEquipoFantasma(p)).length
-                    : (datos.totalEquipos ?? 0);
+                    : (t.resumenConteo?.equipos ?? datos.totalEquipos ?? 0);
                 const rawMatchesCat = datos.matches || t.matches || [];
-                const numMatches = Array.isArray(rawMatchesCat)
+                const numMatches = Array.isArray(rawMatchesCat) && rawMatchesCat.length > 0
                     ? rawMatchesCat.filter(m => !esPartidaContraFantasma(m)).length
-                    : 0;
+                    : (t.resumenConteo?.matches ?? 0);
                 const numEquipos = realPartsCount;
                 const rawFormato = (t.formatoLabel || '').split(',').map(s => s.trim()).filter(Boolean).pop();
                 const formatoLabel = rawFormato || (datos.tipoFormat === 'double_elimination' ? 'Doble Eliminación' : (datos.tipoFormat || 'Oficial LBL'));
