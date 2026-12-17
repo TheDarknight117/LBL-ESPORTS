@@ -670,7 +670,7 @@
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=309";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=322";
+        import "/app-version.js?v=323";
         import "/auth-core.js?v=321";
 
         // ══════════════════════════════════════════════════════════════════
@@ -1440,7 +1440,7 @@
                 categoria: 'clasificacion_lbl',
                 division: 'Scouting 3',
                 formatoLabel: 'Doble Eliminación',
-                estado: 'vivo',
+                estado: 'finalizado',
                 creadoEn: '2026-10-18T00:00:00.000Z'
             }
         ];
@@ -1828,10 +1828,45 @@
             regularAlturaTorneo(true);
         });
 
+        function aplicarSnapshotTorneosFirestore(snapshot) {
+            const lista = [];
+            snapshot.forEach(docSnap => {
+                lista.push({ ...docSnap.data(), id: docSnap.id });
+            });
+            if (lista.length === 0) return;
+
+            const nuevaDeduplicada = combinarTorneosConDefaults(lista);
+            const currentFp = calcularFingerprintTorneos(listaTorneosRegistrados);
+            const newFp = calcularFingerprintTorneos(nuevaDeduplicada);
+            const esPrimeraCargaFS = !window._firstFirestoreSnapshotLoaded;
+
+            listaTorneosRegistrados = nuevaDeduplicada;
+            try {
+                localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(nuevaDeduplicada));
+            } catch (_) {}
+
+            if (torneoSeleccionadoId) {
+                const realSelected = buscarTorneoPorReferencia(torneoSeleccionadoId);
+                if (realSelected && realSelected.id) {
+                    torneoSeleccionadoId = realSelected.id;
+                }
+            }
+
+            window._firstFirestoreSnapshotLoaded = true;
+            if (window._torneosColdFallbackTimer) {
+                clearTimeout(window._torneosColdFallbackTimer);
+                window._torneosColdFallbackTimer = null;
+            }
+
+            if (currentFp !== newFp || esPrimeraCargaFS) {
+                renderizarVista(false);
+            }
+        }
+
         // --- CARGA DE DATOS DESDE FIRESTORE / LOCALSTORAGE (PARALELIZADO Y OPTIMIZADO) ---
         async function cargarTorneosDesdeFirestore() {
             // Renderizado inicial: si hay caché local o ruta de torneo específico, pintar de inmediato.
-            // Si el catálogo abre en frío (sin caché local), mostrar estado de carga hasta recibir Firestore (o máx 1.5s) para evitar parpadeo de defaults.
+            // Si el catálogo abre en frío (sin caché local), esperar a Firestore getDocs/onSnapshot hasta 4.5s antes de caer a defaults.
             procesarRutaURL();
             if (_tieneCacheInicialTorneos || torneoSeleccionadoId) {
                 renderizarVista(false);
@@ -1845,26 +1880,34 @@
                             <p class="text-cyan-300 text-xs font-black tracking-widest">Cargando torneos oficiales...</p>
                         </div>`;
                 }
-                setTimeout(() => {
+                if (window._torneosColdFallbackTimer) {
+                    clearTimeout(window._torneosColdFallbackTimer);
+                }
+                window._torneosColdFallbackTimer = setTimeout(() => {
+                    window._torneosColdFallbackTimer = null;
                     if (!window._firstFirestoreSnapshotLoaded && !torneoSeleccionadoId) {
                         renderizarVista(false);
                     }
-                }, 1500);
+                }, 4500);
             }
             actualizarURL(false);
 
             try {
-                // 1. Cargar catálogo de equipos aceptados
+                // 1. Cargar catálogo de equipos aceptados y torneos en paralelo (getDocs evita demora inicial de WebChannel)
                 getDocs(query(collection(db, "inscripciones_pendientes"), where("estado", "==", "Aceptado")))
                     .then(snapEq => {
                         const equipos = [];
                         snapEq.forEach(d => equipos.push({ id: d.id, ...d.data() }));
                         if (equipos.length > 0) {
                             listaEquiposAceptadosCache = equipos;
-                            localStorage.setItem('lbl_equipos_aceptados_cache', JSON.stringify(equipos));
+                            try { localStorage.setItem('lbl_equipos_aceptados_cache', JSON.stringify(equipos)); } catch (_) {}
                         }
                     })
                     .catch(e => console.warn("Cache equipos warning:", e));
+
+                getDocs(collection(db, 'torneos_registrados'))
+                    .then(aplicarSnapshotTorneosFirestore)
+                    .catch(e => console.warn("Snapshot rápido torneos warning:", e));
 
                 // 2. Sincronización en tiempo real única (WebSockets): 
                 // onSnapshot entrega los datos actuales y escucha cualquier cambio futuro de marcadores
@@ -1880,36 +1923,7 @@
 
                 if (!window._torneosRealtimeSubscribed) {
                     window._torneosRealtimeSubscribed = true;
-                    onSnapshot(collection(db, 'torneos_registrados'), (snapshot) => {
-                        const lista = [];
-                        snapshot.forEach(docSnap => {
-                            lista.push({ ...docSnap.data(), id: docSnap.id });
-                        });
-                        if (lista.length > 0) {
-                            const nuevaDeduplicada = combinarTorneosConDefaults(lista);
-                            const currentFp = calcularFingerprintTorneos(listaTorneosRegistrados);
-                            const newFp = calcularFingerprintTorneos(nuevaDeduplicada);
-                            
-                            const esPrimeraCargaFS = !window._firstFirestoreSnapshotLoaded;
-                            // Sincronizar referencia en memoria y caché local
-                            listaTorneosRegistrados = nuevaDeduplicada;
-                            localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(nuevaDeduplicada));
-
-                            if (torneoSeleccionadoId) {
-                                const realSelected = buscarTorneoPorReferencia(torneoSeleccionadoId);
-                                if (realSelected && realSelected.id) {
-                                    torneoSeleccionadoId = realSelected.id;
-                                }
-                            }
-
-                            window._firstFirestoreSnapshotLoaded = true;
-
-                            // Solo re-renderizar la vista si los datos reales difieren de lo ya renderizado o si esperaba la primera carga
-                            if (currentFp !== newFp || esPrimeraCargaFS) {
-                                renderizarVista(false);
-                            }
-                        }
-                    }, (err) => {
+                    onSnapshot(collection(db, 'torneos_registrados'), aplicarSnapshotTorneosFirestore, (err) => {
                         console.warn("Realtime onSnapshot torneos:", err.message);
                     });
                 }
