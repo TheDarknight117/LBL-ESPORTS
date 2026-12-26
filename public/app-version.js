@@ -5,7 +5,7 @@
  * y limpie automáticamente CacheStorage y localStorage sin requerir que el usuario borre datos de navegación.
  */
 
-export const APP_BUILD_VERSION = 'lbl-v2026.12.17-328';
+export const APP_BUILD_VERSION = 'lbl-v2026.12.26-331';
 
 export function inicializarControlDeVersiones() {
     try {

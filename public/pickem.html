@@ -12,14 +12,14 @@
 
       gtag('config', 'G-TERHMJ40W1');
     </script>
-    <title>Pick'em Copa Legion | LBL Esports</title>
-    <meta name="description" content="Participa en el Pick'em Copa Legion (Scouting Tournament 3 - LBL Esports). Predice los ganadores del bracket de Doble Eliminación desde Octavos de Final y compite en el Ranking Global.">
+    <title>Pick'ems Oficiales | LBL Esports</title>
+    <meta name="description" content="Explora los Pick'ems oficiales de la Liga Boliviana de League of Legends (LBL Esports), revisa tus predicciones anteriores y compite en el Ranking Global.">
 
     <!-- OpenGraph -->
     <meta property="og:site_name" content="LBL Esports">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Pick'em Copa Legion | LBL Esports">
-    <meta property="og:description" content="Arma tus predicciones del bracket de Doble Eliminación de la Copa Legion y compite por el Top 1 del Ranking.">
+    <meta property="og:title" content="Pick'ems Oficiales | LBL Esports">
+    <meta property="og:description" content="Elige un torneo, arma tus predicciones y revisa tu historial de Pick'ems en LBL Esports.">
     <meta property="og:image" content="https://lbl-esports.web.app/assets/SEO%20LBL%20etiqueta.png">
 
     <!-- Favicon & Fonts -->
@@ -28,7 +28,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Squada+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/dist/output.css?v=322">
+    <link rel="stylesheet" href="/dist/output.css?v=331">
     <script src="/sc3-logos.js?v=251"></script>
 
     <style>
@@ -286,8 +286,8 @@
                     <span class="text-sm sm:text-lg md:text-xl font-black tracking-wider uppercase italic leading-none text-white whitespace-nowrap">
                         LBL <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-cyan-400">PICK'EM</span>
                     </span>
-                    <span class="text-[9px] font-black tracking-widest text-red-500 uppercase hidden sm:block whitespace-nowrap">
-                        Copa Legion
+                    <span id="header-pickem-subtitle" class="text-[9px] font-black tracking-widest text-yellow-400 uppercase hidden sm:block whitespace-nowrap">
+                        Centro de Pick'ems
                     </span>
                 </div>
             </a>
@@ -299,11 +299,14 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <button type="button" id="btn-header-hub-back" onclick="window.volverAlHubPickems()" class="hidden text-yellow-300 hover:text-yellow-200 font-black text-xs px-2.5 sm:px-3 py-2 rounded-xl bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/35 transition-all items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-arrow-left text-xs"></i> <span class="hidden sm:inline">Todos los Pick'ems</span><span class="sm:hidden">Hub</span>
+            </button>
             <a href="/" class="text-slate-300 hover:text-white font-bold text-xs px-2.5 sm:px-3 py-2 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all hidden md:flex items-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-home text-slate-400 text-xs"></i> <span>Inicio</span>
             </a>
-            <a href="/torneos/TS3LBL" class="text-slate-300 hover:text-cyan-300 font-bold text-xs px-2.5 sm:px-3 py-2 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all hidden sm:flex items-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-trophy text-yellow-400 text-xs"></i> <span>Torneo Scouting 3</span>
+            <a href="/torneos" id="btn-header-torneo-link" class="text-slate-300 hover:text-cyan-300 font-bold text-xs px-2.5 sm:px-3 py-2 rounded-xl hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/25 transition-all hidden sm:flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-trophy text-yellow-400 text-xs"></i> <span id="label-header-torneo-link">Torneos</span>
             </a>
             <!-- Contenedor de Login / ID Registrado -->
             <div id="lbl-auth-nav-desktop" class="shrink-0"></div>
@@ -338,20 +341,86 @@
     <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-grow w-full px-3 sm:px-6 py-5 space-y-5">
 
+        <!-- ===============================================================
+             VISTA 1: HUB MODULAR DE PICK'EMS (/pickem)
+             =============================================================== -->
+        <div id="view-pickem-hub" class="max-w-[1440px] mx-auto space-y-6">
+            <section class="glass-panel rounded-3xl p-6 sm:p-8 border-t-4 border-yellow-400 shadow-2xl relative overflow-hidden">
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 text-[10px] sm:text-xs font-black uppercase tracking-widest">
+                            <i class="fas fa-bullseye text-yellow-400"></i> Centro de Predicciones LBL
+                        </span>
+                        <h1 class="text-3xl sm:text-5xl font-black uppercase italic tracking-tight text-white leading-none">
+                            PICK'EMS <span class="text-yellow-400">DE LA LBL</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            Selecciona un torneo para armar tu bracket, revisar resultados oficiales y consultar el historial de todos tus Pick'ems anteriores.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <a href="/torneos" class="px-4 py-2.5 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all">
+                            <i class="fas fa-trophy text-cyan-400"></i> Ver Torneos
+                        </a>
+                        <a href="/cuenta" class="px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 hover:text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all">
+                            <i class="fas fa-user-cog text-slate-300"></i> Mi Cuenta
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filtros del Hub: En Curso | Pasados | Mis Pick'ems -->
+            <div class="glass-panel p-2 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+                    <button type="button" id="hub-tab-en_curso" onclick="window.cambiarTabHubPickems('en_curso')" class="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span> En Curso (<span id="hub-count-en_curso">0</span>)
+                    </button>
+                    <button type="button" id="hub-tab-finalizado" onclick="window.cambiarTabHubPickems('finalizado')" class="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+                        <i class="fas fa-flag-checkered text-slate-400"></i> Pasados (<span id="hub-count-finalizado">0</span>)
+                    </button>
+                    <button type="button" id="hub-tab-mis_pickems" onclick="window.cambiarTabHubPickems('mis_pickems')" class="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap text-yellow-300 hover:bg-yellow-500/10 border border-transparent">
+                        <i class="fas fa-history text-yellow-400"></i> Mis Pick'ems (<span id="hub-count-mis_pickems">0</span>)
+                    </button>
+                </div>
+                <span class="text-[11px] font-bold text-gray-500 px-2 hidden md:inline">
+                    Selecciona un torneo para abrir su bracket interactivo y ranking
+                </span>
+            </div>
+
+            <!-- Grid de Tarjetas de Pick'ems -->
+            <div id="hub-tournaments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div class="col-span-full glass-panel rounded-3xl p-10 text-center text-gray-400 text-xs font-bold uppercase">
+                    <i class="fas fa-circle-notch fa-spin text-2xl text-cyan-400 mb-3 block"></i>
+                    Cargando catálogo de Pick'ems...
+                </div>
+            </div>
+        </div>
+
+        <!-- ===============================================================
+             VISTA 2: LAYOUT INTERACTIVO DEL TORNEO SELECCIONADO (/pickem/:slug)
+             =============================================================== -->
+        <div id="view-pickem-detail" class="hidden space-y-5">
+
         <!-- HERO DE ESTADO Y RESUMEN DE PUNTOS (INDICADOR EN BOX) -->
         <section class="max-w-[1640px] mx-auto glass-panel rounded-3xl p-4 sm:p-6 border-t-4 border-cyan-500 shadow-2xl relative overflow-hidden">
-            <!-- Portada difuminada en la parte derecha en baja opacidad (Copa Legion x SC3) -->
+            <!-- Portada difuminada en la parte derecha en baja opacidad -->
             <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-full sm:w-3/5 md:w-1/2 lg:w-5/12 overflow-hidden flex items-center justify-end z-0 select-none">
-                <img src="/assets/LEGION_X_SC3.png" alt="Legion X SC3" class="h-[130%] max-h-[220px] w-auto object-contain object-right opacity-30 drop-shadow-[0_0_25px_rgba(239,68,68,0.3)]" style="mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 35%, rgba(0,0,0,1) 85%); -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 35%, rgba(0,0,0,1) 85%);">
+                <img id="detail-pickem-hero-img" src="/assets/LEGION_X_SC3.png" alt="Torneo Pick'em" class="h-[130%] max-h-[220px] w-auto object-contain object-right opacity-30 drop-shadow-[0_0_25px_rgba(239,68,68,0.3)]" style="mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 35%, rgba(0,0,0,1) 85%); -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 35%, rgba(0,0,0,1) 85%);">
             </div>
 
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <!-- Título y Descripción: PICK'EM COPA LEGION (Letras Rojas) -->
-                <div class="space-y-1.5 max-w-2xl">
+                <!-- Título y Descripción dinámicos -->
+                <div class="space-y-2 max-w-2xl">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="window.volverAlHubPickems()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-black uppercase tracking-wider text-gray-300 hover:text-white transition-all cursor-pointer">
+                            <i class="fas fa-arrow-left text-cyan-400"></i> Todos los Pick'ems
+                        </button>
+                        <span id="detail-pickem-status-badge" class="hidden px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider"></span>
+                    </div>
                     <h1 class="text-2xl sm:text-4xl font-black uppercase italic tracking-tight text-white leading-none">
-                        PICK'EM <span class="text-red-500 font-black drop-shadow-[0_0_18px_rgba(239,68,68,0.55)]">COPA LEGION</span>
+                        <span id="detail-pickem-title">PICK'EM</span> <span id="detail-pickem-accent" class="text-red-500 font-black drop-shadow-[0_0_18px_rgba(239,68,68,0.55)]">COPA LEGION</span>
                     </h1>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                    <p id="detail-pickem-subtitle" class="text-xs sm:text-sm text-gray-400 leading-relaxed">
                         Haz clic en los equipos para elegir al ganador de cada llave y simular el avance en cascada por Winner y Loser Bracket hasta coronar a tu Campeón.
                     </p>
                 </div>
@@ -478,8 +547,8 @@
             <div class="glass-panel rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
                 <div class="p-4 sm:p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 bg-[#050a14]">
                     <div>
-                        <h2 class="text-lg sm:text-xl font-black uppercase italic text-white flex items-center gap-2">
-                            <i class="fas fa-trophy text-yellow-400"></i> Tabla de Posiciones Oficial • Pick'em Copa Legion
+                        <h2 id="detail-leaderboard-title" class="text-lg sm:text-xl font-black uppercase italic text-white flex items-center gap-2">
+                            <i class="fas fa-trophy text-yellow-400"></i> Tabla de Posiciones Oficial • Pick'em
                         </h2>
                         <p class="text-xs text-gray-400 mt-0.5">Clasificación actualizada según los ganadores oficiales del bracket en Challonge.</p>
                     </div>
@@ -508,6 +577,8 @@
             </div>
         </div>
 
+        </div> <!-- /#view-pickem-detail -->
+
     </main>
 
     <!-- MODAL DE REGLAS Y TABLA DE PUNTUACIÓN (SOLO GANADORES) -->
@@ -516,7 +587,7 @@
             <div class="p-5 sm:p-6 border-b border-gray-800 flex items-center justify-between bg-[#040810]">
                 <div class="flex items-center gap-2.5">
                     <i class="fas fa-award text-yellow-400 text-xl"></i>
-                    <h3 class="text-lg font-black uppercase italic text-white">Puntuación Oficial • Pick'em Copa Legion</h3>
+                    <h3 class="text-lg font-black uppercase italic text-white">Puntuación Oficial • Pick'em LBL</h3>
                 </div>
                 <button onclick="window.toggleModalReglasPickem()" class="w-8 h-8 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center cursor-pointer">
                     <i class="fas fa-times text-xs"></i>
@@ -552,7 +623,7 @@
                                 <td class="p-3 text-center text-emerald-400">+60 PTS</td>
                             </tr>
                             <tr class="bg-yellow-500/10">
-                                <td class="p-3 text-yellow-300 font-black">🏆 GRAN FINAL COPA LEGION (Campeón)</td>
+                                <td class="p-3 text-yellow-300 font-black">🏆 GRAN FINAL (Campeón del Torneo)</td>
                                 <td class="p-3 text-center text-yellow-400 font-black">+100 PTS</td>
                             </tr>
                         </tbody>
@@ -562,8 +633,8 @@
         </div>
     </div>
 
-    <footer class="w-full glass-panel border-t border-gray-800/80 p-5 text-center text-xs text-gray-500 font-bold uppercase tracking-widest mt-8">
-        Liga Boliviana de Esports &copy; 2026 — Pick'em Copa Legion
+    <footer id="pickem-footer-label" class="w-full glass-panel border-t border-gray-800/80 p-5 text-center text-xs text-gray-500 font-bold uppercase tracking-widest mt-8">
+        Liga Boliviana de Esports &copy; 2026 — Centro de Pick'ems LBL
     </footer>
 
     <!-- MOTOR LÓGICO DEL PICK'EM EN CASCADA + ORDENAMIENTO DE ÁRBOL CHALLONGE -->
@@ -573,18 +644,28 @@
             collection,
             doc,
             getDoc,
+            getDocs,
             setDoc,
             onSnapshot,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge } from "/challonge-core.js?v=270";
+        import { procesarTorneoChallonge } from "/challonge-core.js?v=330";
         import {
             obtenerUsuarioActual,
             obtenerIdRegistradoUsuario,
             abrirModalLoginFlotante,
             mostrarToastAuth
-        } from "/auth-core.js?v=321";
-        import "/app-version.js?v=322";
+        } from "/auth-core.js?v=330";
+        import {
+            LEGACY_PICKEM_TOURNAMENTS,
+            combinarCatalogoPickems,
+            obtenerPickemPorSlugOId,
+            obtenerClavesStoragePickem,
+            resolverSegmentosColeccionPickem,
+            extraerSlugDesdeUrlPickem,
+            cargarResumenPickemsUsuario
+        } from "/pickem-registry.js?v=331";
+        import "/app-version.js?v=331";
 
         // =========================================================================
         // 1. CONSTANTES DE GEOMETRÍA Y TAGS
@@ -702,8 +783,31 @@
 
         let pickemConfig = {
             globalLocked: false,
-            allowEditPlayedAdmin: false
+            allowEditPlayedAdmin: false,
+            tournamentEnded: false
         };
+
+        let pickemCatalog = combinarCatalogoPickems([]);
+        let activeTournament = LEGACY_PICKEM_TOURNAMENTS[0];
+        let activeHubTab = 'en_curso';
+        let userPickemHistory = [];
+        let isHubViewActive = true;
+        let unsubscribeLeaderboard = null;
+        let unsubscribePickemConfig = null;
+        let _authListenerRegistrado = false;
+
+        function getStorageKeys(uid = '') {
+            return obtenerClavesStoragePickem(activeTournament, uid);
+        }
+
+        function escHtmlPickem(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         let leaderboardEntries = [];
         let currentViewMode = 'completa';
@@ -814,30 +918,413 @@
         // =========================================================================
         let unsubscribeTorneoScouting3 = null;
 
-        async function iniciarSincronizacionTorneoScouting3() {
-            let matchesCargados = false;
+        function aplicarMetadatosTorneoEnDOM(cfg) {
+            if (!cfg) return;
+            const titleEl = document.getElementById('detail-pickem-title');
+            const accentEl = document.getElementById('detail-pickem-accent');
+            const subEl = document.getElementById('detail-pickem-subtitle');
+            const heroImg = document.getElementById('detail-pickem-hero-img');
+            const statusBadge = document.getElementById('detail-pickem-status-badge');
+            const hdrSub = document.getElementById('header-pickem-subtitle');
+            const hdrTorneoLink = document.getElementById('btn-header-torneo-link');
+            const hdrTorneoLbl = document.getElementById('label-header-torneo-link');
+            const lbTitle = document.getElementById('detail-leaderboard-title');
+            const footerLbl = document.getElementById('pickem-footer-label');
 
-            // 1. Carga instantánea desde caché local si existe
+            if (titleEl) titleEl.textContent = cfg.title || "PICK'EM";
+            if (accentEl) accentEl.textContent = cfg.accentTitle || cfg.fullName || cfg.slug;
+            if (subEl) subEl.textContent = cfg.subtitle || 'Haz clic en los equipos para elegir al ganador de cada llave y simular el avance en cascada.';
+            if (heroImg) {
+                heroImg.src = cfg.heroImage || '/assets/logo.webp';
+                heroImg.alt = cfg.fullName || 'Pickem';
+            }
+            if (hdrSub) hdrSub.textContent = cfg.accentTitle || cfg.fullName || "Centro de Pick'ems";
+            if (hdrTorneoLink) hdrTorneoLink.href = `/torneos/${encodeURIComponent(cfg.slug || cfg.id)}`;
+            if (hdrTorneoLbl) hdrTorneoLbl.textContent = `Ver Torneo`;
+            if (lbTitle) lbTitle.innerHTML = `<i class="fas fa-trophy text-yellow-400"></i> Tabla de Posiciones Oficial • ${escHtmlPickem(cfg.fullName || cfg.accentTitle)}`;
+            if (footerLbl) footerLbl.textContent = `Liga Boliviana de Esports © 2026 — ${cfg.fullName || "Pick'ems LBL"}`;
+
+            if (statusBadge) {
+                if (cfg.estado === 'finalizado') {
+                    statusBadge.innerHTML = `<i class="fas fa-flag-checkered mr-1"></i> Pasado • Solo Lectura`;
+                    statusBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-700/60 text-slate-200 border border-slate-500/40';
+                } else if (cfg.estado === 'proximamente') {
+                    statusBadge.innerHTML = `<i class="fas fa-clock mr-1"></i> Próximamente`;
+                    statusBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                } else {
+                    statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 mr-1.5 animate-pulse"></span> En Curso`;
+                    statusBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+                }
+            }
+            document.title = `${cfg.fullName || cfg.accentTitle} • Pick'em | LBL Esports`;
+        }
+
+        function actualizarTabsHubUI() {
+            const activos = pickemCatalog.filter(t => t.estado === 'en_curso' || t.estado === 'proximamente');
+            const pasados = pickemCatalog.filter(t => t.estado === 'finalizado');
+
+            const cVivo = document.getElementById('hub-count-en_curso');
+            const cFin = document.getElementById('hub-count-finalizado');
+            const cMis = document.getElementById('hub-count-mis_pickems');
+            if (cVivo) cVivo.textContent = activos.length;
+            if (cFin) cFin.textContent = pasados.length;
+            if (cMis) cMis.textContent = userPickemHistory.length;
+
+            ['en_curso', 'finalizado', 'mis_pickems'].forEach(tab => {
+                const btn = document.getElementById(`hub-tab-${tab}`);
+                if (!btn) return;
+                if (tab === activeHubTab) {
+                    const activeCls = tab === 'mis_pickems'
+                        ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-[0_0_12px_rgba(234,179,8,0.25)]'
+                        : (tab === 'finalizado'
+                            ? 'bg-slate-700/60 text-white border-slate-500/50 shadow'
+                            : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-[0_0_12px_rgba(6,182,212,0.25)]');
+                    btn.className = `px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${activeCls}`;
+                } else {
+                    btn.className = `px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border border-transparent ${tab === 'mis_pickems' ? 'text-yellow-300/80 hover:bg-yellow-500/10' : 'text-gray-400 hover:text-white hover:bg-white/5'}`;
+                }
+            });
+        }
+
+        function renderizarHubPickems() {
+            const grid = document.getElementById('hub-tournaments-grid');
+            if (!grid) return;
+
+            actualizarTabsHubUI();
+            const currentUser = obtenerUsuarioActual();
+            const historyById = new Map(userPickemHistory.map(h => [h.tournament.id, h.entry]));
+
+            if (activeHubTab === 'mis_pickems') {
+                if (!currentUser?.uid) {
+                    grid.innerHTML = `
+                        <div class="col-span-full glass-panel rounded-3xl p-10 text-center space-y-4 border border-yellow-500/25">
+                            <div class="w-14 h-14 mx-auto rounded-2xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-400">
+                                <i class="fas fa-user-lock text-xl"></i>
+                            </div>
+                            <h3 class="text-lg font-black uppercase italic text-white">Inicia Sesión para Ver Tus Pick'ems</h3>
+                            <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto">
+                                Accede con tu cuenta para consultar el historial de predicciones guardadas, tus campeones elegidos y tu puntuación en cada torneo.
+                            </p>
+                            <button type="button" onclick="window.abrirModalLoginDesdeHub()" class="px-6 py-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer transition-all shadow-lg">
+                                <i class="fas fa-sign-in-alt mr-1.5"></i> Iniciar Sesión
+                            </button>
+                        </div>`;
+                    return;
+                }
+
+                if (userPickemHistory.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full glass-panel rounded-3xl p-10 text-center space-y-3 border border-white/10">
+                            <i class="fas fa-history text-3xl text-gray-600"></i>
+                            <h3 class="text-base sm:text-lg font-black uppercase text-white">Aún no tienes Pick'ems guardados</h3>
+                            <p class="text-xs text-gray-400">Cuando guardes tus predicciones en un torneo, aparecerán aquí para consultarlas en cualquier momento.</p>
+                            <button type="button" onclick="window.cambiarTabHubPickems('finalizado')" class="mt-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-cyan-300 text-xs font-black uppercase cursor-pointer">
+                                Ver Torneos Anteriores
+                            </button>
+                        </div>`;
+                    return;
+                }
+
+                grid.innerHTML = userPickemHistory.map(({ tournament, entry }) => {
+                    const champ = entry.championPick;
+                    const estadoBadge = tournament.estado === 'finalizado'
+                        ? `<span class="px-2.5 py-1 rounded-full bg-slate-700/70 text-slate-200 border border-slate-500/40 text-[10px] font-black uppercase">🏁 Pasado</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-black uppercase">● En Curso</span>`;
+                    const picksCount = entry.picksCount || (entry.picks ? Object.keys(entry.picks).length : 0);
+                    return `
+                        <article onclick="window.abrirTorneoPickem('${escHtmlPickem(tournament.slug || tournament.id)}')" class="glass-panel rounded-3xl p-5 border border-yellow-500/35 hover:border-yellow-400 transition-all cursor-pointer flex flex-col justify-between gap-4 group shadow-xl">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-yellow-500/15 text-yellow-300 border border-yellow-500/35 text-[10px] font-black uppercase tracking-wider">
+                                        <i class="fas fa-check-circle mr-1"></i> Participaste
+                                    </span>
+                                    ${estadoBadge}
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest text-cyan-400">${escHtmlPickem(tournament.categoryLabel || 'Torneo LBL')}</span>
+                                    <h3 class="text-lg font-black uppercase italic text-white group-hover:text-yellow-300 transition-colors leading-snug mt-0.5">${escHtmlPickem(tournament.fullName)}</h3>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 text-center bg-[#040811] rounded-2xl p-3 border border-white/10">
+                                    <div>
+                                        <span class="text-[9px] font-black uppercase text-gray-500 block">Tus Puntos</span>
+                                        <span class="text-lg font-black text-yellow-400">${entry.livePoints ?? entry.totalPoints ?? 0}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-[9px] font-black uppercase text-gray-500 block">Aciertos</span>
+                                        <span class="text-lg font-black text-emerald-400">${entry.liveHits ?? entry.totalHits ?? 0}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-[9px] font-black uppercase text-gray-500 block">Predicciones</span>
+                                        <span class="text-lg font-black text-cyan-300">${picksCount}</span>
+                                    </div>
+                                </div>
+                                ${champ ? `
+                                    <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-yellow-500/10 border border-yellow-500/25">
+                                        <img src="${escHtmlPickem(champ.logo || '/assets/logo.webp')}" onerror="this.src='/assets/logo.webp'" class="w-8 h-8 rounded-lg object-contain bg-black/40 p-0.5 shrink-0" alt="${escHtmlPickem(champ.tag || '')}">
+                                        <div class="min-w-0">
+                                            <span class="text-[9px] font-black uppercase text-yellow-400 block">Campeón Elegido</span>
+                                            <span class="text-xs font-black text-white uppercase truncate block">${escHtmlPickem(champ.nombre || champ.tag || '')}</span>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-black uppercase">
+                                <span class="text-gray-400">${escHtmlPickem(tournament.formatLabel || 'Doble Eliminación')}</span>
+                                <span class="text-yellow-300 group-hover:translate-x-0.5 transition-transform">Ver Mi Bracket <i class="fas fa-arrow-right ml-1"></i></span>
+                            </div>
+                        </article>`;
+                }).join('');
+                return;
+            }
+
+            const filtered = pickemCatalog.filter(t =>
+                activeHubTab === 'finalizado'
+                    ? t.estado === 'finalizado'
+                    : (t.estado === 'en_curso' || t.estado === 'proximamente')
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full glass-panel rounded-3xl p-10 text-center space-y-3 border border-white/10">
+                        <i class="fas fa-bullseye text-3xl text-gray-600"></i>
+                        <h3 class="text-base sm:text-lg font-black uppercase text-white">
+                            ${activeHubTab === 'en_curso' ? 'No hay Pick\'ems activos en este momento' : 'No hay Pick\'ems anteriores registrados'}
+                        </h3>
+                        <p class="text-xs text-gray-400 max-w-md mx-auto">
+                            ${activeHubTab === 'en_curso'
+                                ? 'Cuando se habilite el próximo torneo desde el Gestor de Torneos aparecerá aquí. Mientras tanto puedes explorar el historial.'
+                                : 'Los torneos finalizados con Pick\'em quedarán archivados aquí.'}
+                        </p>
+                        ${activeHubTab === 'en_curso' && pickemCatalog.some(t => t.estado === 'finalizado') ? `
+                            <button type="button" onclick="window.cambiarTabHubPickems('finalizado')" class="mt-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-black uppercase cursor-pointer">
+                                Ver Pick'ems Anteriores <i class="fas fa-arrow-right ml-1"></i>
+                            </button>` : ''}
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(cfg => {
+                const userEntry = historyById.get(cfg.id);
+                const isEnded = cfg.estado === 'finalizado';
+                const statusBadge = isEnded
+                    ? `<span class="px-2.5 py-1 rounded-full bg-slate-700/70 text-slate-200 border border-slate-500/40 text-[10px] font-black uppercase">🏁 Pasado</span>`
+                    : (cfg.estado === 'proximamente'
+                        ? `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase">⏳ Próximo</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-black uppercase flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> En Curso</span>`);
+                return `
+                    <article onclick="window.abrirTorneoPickem('${escHtmlPickem(cfg.slug || cfg.id)}')" class="glass-panel rounded-3xl p-5 sm:p-6 border border-white/10 hover:border-cyan-400/60 transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between gap-4 group shadow-xl">
+                        <div class="pointer-events-none absolute -right-4 -bottom-4 opacity-15 group-hover:opacity-25 transition-opacity">
+                            <img src="${escHtmlPickem(cfg.heroImage || '/assets/logo.webp')}" onerror="this.src='/assets/logo.webp'" class="h-28 w-auto object-contain" alt="">
+                        </div>
+                        <div class="relative z-10 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 text-cyan-300 border border-cyan-500/25 text-[10px] font-black uppercase tracking-wider">${escHtmlPickem(cfg.categoryLabel || 'LBL')}</span>
+                                ${statusBadge}
+                            </div>
+                            <div>
+                                <h3 class="text-lg sm:text-xl font-black uppercase italic text-white group-hover:text-cyan-300 transition-colors leading-snug">${escHtmlPickem(cfg.fullName)}</h3>
+                                <p class="text-xs text-gray-400 mt-1 leading-relaxed">${escHtmlPickem(cfg.subtitle || '')}</p>
+                            </div>
+                            ${userEntry ? `
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-black uppercase">
+                                    <i class="fas fa-check-circle"></i> Tu Pick'em guardado (${userEntry.livePoints ?? userEntry.totalPoints ?? 0} PTS)
+                                </span>
+                            ` : ''}
+                        </div>
+                        <div class="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-black uppercase">
+                            <span class="text-gray-400">${escHtmlPickem(cfg.formatLabel || 'Doble Eliminación')}</span>
+                            <span class="${isEnded ? 'text-yellow-300' : 'text-cyan-300'} group-hover:translate-x-0.5 transition-transform">
+                                ${isEnded ? 'Ver Resultados' : 'Jugar Pick\'em'} <i class="fas fa-arrow-right ml-1"></i>
+                            </span>
+                        </div>
+                    </article>`;
+            }).join('');
+        }
+
+        window.cambiarTabHubPickems = (tab) => {
+            activeHubTab = ['en_curso', 'finalizado', 'mis_pickems'].includes(tab) ? tab : 'en_curso';
+            renderizarHubPickems();
+        };
+
+        window.abrirModalLoginDesdeHub = () => {
+            abrirModalLoginFlotante({
+                onSuccess: async () => {
+                    await refrescarHistorialUsuarioHub();
+                    renderizarHubPickems();
+                }
+            });
+        };
+
+        async function refrescarHistorialUsuarioHub() {
+            const u = obtenerUsuarioActual();
+            if (!u?.uid) {
+                userPickemHistory = [];
+                actualizarTabsHubUI();
+                return;
+            }
+            userPickemHistory = await cargarResumenPickemsUsuario(db, u.uid, pickemCatalog, { doc, getDoc });
+            actualizarTabsHubUI();
+        }
+
+        async function cargarCatalogoPickemsDesdeFirestore() {
+            let docsList = [];
             try {
-                const cachedTorneo = localStorage.getItem('lbl_scouting3_bracket_cache_v2');
-                if (cachedTorneo) {
-                    const parsed = JSON.parse(cachedTorneo);
-                    const m = parsed?.datosChallonge?.matches || parsed?.matches || [];
-                    if (m.length > 0) {
-                        procesarEstructuraBracket(parsed);
-                        matchesCargados = true;
+                const snap = await getDocs(collection(db, "torneos_registrados"));
+                snap.forEach(d => docsList.push({ ...d.data(), id: d.id }));
+            } catch (e) {
+                try {
+                    const cached = JSON.parse(localStorage.getItem('lbl_torneos_registrados_cache') || '[]');
+                    if (Array.isArray(cached)) docsList = cached;
+                } catch (_) {}
+            }
+            pickemCatalog = combinarCatalogoPickems(docsList);
+            // Asegurar que cada torneo legado tenga su bracket cargado para calcular puntos reales en el Hub
+            await Promise.all(pickemCatalog.map(async (cfg) => {
+                const hasMatches = Array.isArray(cfg.torneoDoc?.datosChallonge?.matches || cfg.torneoDoc?.matches) && (cfg.torneoDoc?.datosChallonge?.matches || cfg.torneoDoc?.matches).length > 0;
+                if (hasMatches) return;
+                try {
+                    const snap1 = await getDoc(doc(db, "torneos_registrados", cfg.torneoDocId || cfg.id));
+                    if (snap1.exists()) {
+                        cfg.torneoDoc = snap1.data();
+                    } else if (cfg.torneoFallbackDocId) {
+                        const snap2 = await getDoc(doc(db, "torneos_registrados", cfg.torneoFallbackDocId));
+                        if (snap2.exists()) cfg.torneoDoc = snap2.data();
+                    }
+                } catch (_) {}
+            }));
+            return pickemCatalog;
+        }
+
+        function mostrarVistaHub(pushUrl = false) {
+            isHubViewActive = true;
+            document.getElementById('view-pickem-hub')?.classList.remove('hidden');
+            document.getElementById('view-pickem-detail')?.classList.add('hidden');
+            document.getElementById('btn-header-hub-back')?.classList.add('hidden');
+            document.getElementById('btn-header-hub-back')?.classList.remove('inline-flex');
+            document.getElementById('admin-pickem-control-bar')?.classList.add('hidden');
+
+            const hdrSub = document.getElementById('header-pickem-subtitle');
+            const hdrLink = document.getElementById('btn-header-torneo-link');
+            const hdrLbl = document.getElementById('label-header-torneo-link');
+            if (hdrSub) hdrSub.textContent = "Centro de Pick'ems";
+            if (hdrLink) hdrLink.href = '/torneos';
+            if (hdrLbl) hdrLbl.textContent = 'Torneos';
+            document.title = "Pick'ems Oficiales | LBL Esports";
+
+            if (unsubscribeTorneoScouting3) { unsubscribeTorneoScouting3(); unsubscribeTorneoScouting3 = null; }
+            if (unsubscribeLeaderboard) { unsubscribeLeaderboard(); unsubscribeLeaderboard = null; }
+            if (unsubscribePickemConfig) { unsubscribePickemConfig(); unsubscribePickemConfig = null; }
+
+            if (pushUrl) {
+                window.history.pushState({ view: 'hub' }, '', '/pickem');
+            }
+            renderizarHubPickems();
+        }
+
+        window.volverAlHubPickems = () => {
+            mostrarVistaHub(true);
+            refrescarHistorialUsuarioHub().then(() => renderizarHubPickems());
+        };
+
+        window.abrirTorneoPickem = async (slugOrId, pushUrl = true) => {
+            const cfg = obtenerPickemPorSlugOId(slugOrId, pickemCatalog);
+            if (!cfg) {
+                mostrarVistaHub(false);
+                return;
+            }
+
+            isHubViewActive = false;
+            activeTournament = cfg;
+            inspectedUser = null;
+            myPicks = {};
+            hasUnsavedChanges = false;
+            leaderboardEntries = [];
+            pickemConfig.globalLocked = false;
+            pickemConfig.tournamentEnded = cfg.estado === 'finalizado';
+
+            document.getElementById('view-pickem-hub')?.classList.add('hidden');
+            document.getElementById('view-pickem-detail')?.classList.remove('hidden');
+            const backBtn = document.getElementById('btn-header-hub-back');
+            if (backBtn) {
+                backBtn.classList.remove('hidden');
+                backBtn.classList.add('inline-flex');
+            }
+
+            const u = obtenerUsuarioActual();
+            const adminBar = document.getElementById('admin-pickem-control-bar');
+            if (adminBar) {
+                if (u?.rol === 'ADMIN') adminBar.classList.remove('hidden');
+                else adminBar.classList.add('hidden');
+            }
+
+            aplicarMetadatosTorneoEnDOM(cfg);
+            if (pushUrl) {
+                window.history.pushState({ view: 'detail', slug: cfg.slug || cfg.id }, '', `/pickem/${encodeURIComponent(cfg.slug || cfg.id)}`);
+            }
+
+            // Restaurar borrador local si existe y aún no confirmó
+            if (u?.uid) {
+                const keys = getStorageKeys(u.uid);
+                const isConf = localStorage.getItem(keys.confirmedKey) === 'true';
+                if (!isConf) {
+                    const draft = localStorage.getItem(keys.draftKey);
+                    if (draft) {
+                        try { myPicks = JSON.parse(draft); } catch (_) {}
                     }
                 }
-            } catch (e) {}
+            }
 
-            // 2. Intentar leer desde Firestore (scouting3 o ts3lbl)
+            iniciarListenersConfigYAuth();
+            iniciarSuscripcionLeaderboard();
+            await iniciarSincronizacionTorneoActivo(cfg);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        async function iniciarSincronizacionTorneoActivo(cfg = activeTournament) {
+            if (!cfg) return;
+            const keys = getStorageKeys();
+            let matchesCargados = false;
+
+            const canvas = document.getElementById('pickem-canvas');
+            if (canvas) {
+                canvas.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-[520px] text-center p-8 relative overflow-hidden">
+                        <img src="${escHtmlPickem(cfg.watermarkImage || '/assets/logo.webp')}" alt="${escHtmlPickem(cfg.fullName || '')}" class="w-44 sm:w-56 object-contain opacity-15 mb-3 select-none pointer-events-none">
+                        <i class="fas fa-circle-notch fa-spin text-3xl text-cyan-400 mb-3"></i>
+                        <p class="text-sm font-black uppercase tracking-widest text-white">Cargando Llaves Oficiales de ${escHtmlPickem(cfg.fullName || cfg.accentTitle)}...</p>
+                    </div>`;
+            }
+
+            // 1. Carga instantánea desde caché local o torneoDoc ya traído en el catálogo
+            if (cfg.torneoDoc) {
+                const mDoc = cfg.torneoDoc?.datosChallonge?.matches || cfg.torneoDoc?.matches || [];
+                if (mDoc.length > 0) {
+                    procesarEstructuraBracket(cfg.torneoDoc);
+                    matchesCargados = true;
+                }
+            }
+            if (!matchesCargados) {
+                try {
+                    const cachedTorneo = localStorage.getItem(keys.bracketCacheKey);
+                    if (cachedTorneo) {
+                        const parsed = JSON.parse(cachedTorneo);
+                        const m = parsed?.datosChallonge?.matches || parsed?.matches || [];
+                        if (m.length > 0) {
+                            procesarEstructuraBracket(parsed);
+                            matchesCargados = true;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Leer desde Firestore (doc principal o fallback)
             let tDoc = null;
             try {
-                const snap1 = await getDoc(doc(db, "torneos_registrados", "scouting3"));
+                const snap1 = await getDoc(doc(db, "torneos_registrados", cfg.torneoDocId || cfg.id));
                 if (snap1.exists()) {
                     tDoc = snap1.data();
-                } else {
-                    const snap2 = await getDoc(doc(db, "torneos_registrados", "ts3lbl"));
+                } else if (cfg.torneoFallbackDocId) {
+                    const snap2 = await getDoc(doc(db, "torneos_registrados", cfg.torneoFallbackDocId));
                     if (snap2.exists()) tDoc = snap2.data();
                 }
             } catch (e) {}
@@ -845,27 +1332,31 @@
             const matchesExistentes = tDoc?.datosChallonge?.matches || tDoc?.matches || [];
             if (matchesExistentes && matchesExistentes.length > 0) {
                 try {
-                    localStorage.setItem('lbl_scouting3_bracket_cache_v2', JSON.stringify(tDoc));
+                    localStorage.setItem(keys.bracketCacheKey, JSON.stringify(tDoc));
                 } catch (e2) {}
                 procesarEstructuraBracket(tDoc);
                 matchesCargados = true;
             }
 
-            // 3. Estado de espera si an no hay partidas en Firestore
-            if (!matchesCargados) {
-                console.log("[Pick'em] Esperando sincronización oficial de torneos desde Firestore...");
+            if (!matchesCargados && canvas) {
+                canvas.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-[420px] text-center p-8">
+                        <i class="fas fa-sitemap text-4xl text-gray-600 mb-3"></i>
+                        <p class="text-sm font-black uppercase tracking-widest text-white">Bracket aún no sincronizado</p>
+                        <p class="text-xs text-gray-400 mt-1 max-w-md">Este torneo todavía no tiene partidas publicadas en Firestore para generar el Pick'em.</p>
+                    </div>`;
             }
 
-            // 4. Escucha en tiempo real de Firestore para recibir syncs del Staff desde /dashboard
+            // 3. Escucha en tiempo real de Firestore para recibir syncs del Staff desde /dashboard
             try {
                 if (unsubscribeTorneoScouting3) unsubscribeTorneoScouting3();
-                unsubscribeTorneoScouting3 = onSnapshot(doc(db, "torneos_registrados", "scouting3"), (snap) => {
-                    if (snap.exists()) {
+                unsubscribeTorneoScouting3 = onSnapshot(doc(db, "torneos_registrados", cfg.torneoDocId || cfg.id), (snap) => {
+                    if (snap.exists() && activeTournament?.id === cfg.id && !isHubViewActive) {
                         const pushDoc = snap.data();
                         const pMatches = pushDoc?.datosChallonge?.matches || pushDoc?.matches || [];
                         if (pMatches.length > 0) {
                             try {
-                                localStorage.setItem('lbl_scouting3_bracket_cache_v2', JSON.stringify(pushDoc));
+                                localStorage.setItem(keys.bracketCacheKey, JSON.stringify(pushDoc));
                             } catch (e4) {}
                             procesarEstructuraBracket(pushDoc);
                         }
@@ -1002,8 +1493,14 @@
             });
 
             const wbRounds = [...new Set(matches.filter(m => m.round > 0).map(m => m.round))].sort((a, b) => a - b);
+            if (wbRounds.length === 0) {
+                renderizarTodoPickem();
+                return;
+            }
             const foundWb8 = wbRounds.find(r => matches.filter(m => m.round === r).length === 8);
-            wbStartRound = foundWb8 !== undefined ? foundWb8 : 3;
+            wbStartRound = foundWb8 !== undefined
+                ? foundWb8
+                : (activeTournament?.roundsRule === 'scouting3_double_elim' ? 3 : wbRounds[0]);
 
             const maxPosRound = Math.max(...wbRounds);
             grandFinalRound = maxPosRound;
@@ -1012,7 +1509,9 @@
 
             const lbRounds = [...new Set(matches.filter(m => m.round < 0).map(m => m.round))].sort((a, b) => b - a);
             const foundLb8 = lbRounds.find(r => Math.abs(r) >= 3 && matches.filter(m => m.round === r).length === 8);
-            lbStartRound = foundLb8 !== undefined ? foundLb8 : -3;
+            lbStartRound = foundLb8 !== undefined
+                ? foundLb8
+                : (activeTournament?.roundsRule === 'scouting3_double_elim' ? -3 : (lbRounds[0] ?? -1));
             lbRoundsList = lbRounds.filter(r => r <= lbStartRound);
 
             const gfCandidates = matches.filter(m => m.round === grandFinalRound);
@@ -1189,7 +1688,8 @@
             if (!u || !u.uid) return false;
             const isAdmin = u.rol === 'ADMIN';
             if (isAdmin && pickemConfig.allowEditPlayedAdmin) return false; // Staff en modo pruebas
-            if (localStorage.getItem(`lbl_pickem_confirmed_${u.uid}`) === 'true') return true;
+            const keys = getStorageKeys(u.uid);
+            if (localStorage.getItem(keys.confirmedKey) === 'true') return true;
             const entry = leaderboardEntries.find(x => x.uid === u.uid);
             if (entry && entry.picks && Object.keys(entry.picks).length > 0) return true;
             return false;
@@ -1203,8 +1703,8 @@
             // Staff en modo pruebas tiene permiso especial si está habilitado
             if (isAdmin && pickemConfig.allowEditPlayedAdmin) return false;
 
-            // 1. Si el Staff cerró el Pick'em globalmente, todo queda 100% estático
-            if (pickemConfig.globalLocked) return true;
+            // 1. Si el torneo está finalizado (pasado) o el Staff cerró el Pick'em globalmente
+            if (pickemConfig.globalLocked || pickemConfig.tournamentEnded) return true;
 
             // 2. Si el usuario ya confirmó y guardó su Pick'em de forma única e individual
             if (usuarioTienePicksConfirmados()) return true;
@@ -1304,8 +1804,8 @@
         function guardarBorradorLocal() {
             try {
                 const u = obtenerUsuarioActual();
-                const key = u?.uid ? `lbl_pickem_draft_${u.uid}` : 'lbl_pickem_draft_guest';
-                localStorage.setItem(key, JSON.stringify(myPicks));
+                const keys = getStorageKeys(u?.uid || '');
+                localStorage.setItem(keys.draftKey, JSON.stringify(myPicks));
             } catch (e) {}
         }
 
@@ -1351,7 +1851,7 @@
             if (hitsEl) hitsEl.textContent = evalResult.totalHits;
             if (progEl) progEl.textContent = `${completedPicksCount}/${totalPickable}`;
             const isConfirmed = usuarioTienePicksConfirmados();
-            const isGlobalLocked = Boolean(pickemConfig.globalLocked);
+            const isGlobalLocked = Boolean(pickemConfig.globalLocked || pickemConfig.tournamentEnded);
             const btnSave = document.getElementById('btn-save-pickem');
             const btnClear = document.getElementById('btn-clear-pickem');
 
@@ -1543,7 +2043,9 @@
             canvas.style.height = `${totalCanvasH}px`;
             canvas.style.transform = `scale(${currentZoom})`;
 
-            // Marca de agua oficial de Copa Legion en el fondo de las llaves (Visible y en baja opacidad por colaboración)
+            // Marca de agua dinámica del torneo en el fondo de las llaves
+            const wmSrc = escHtmlPickem(activeTournament?.watermarkImage || '/assets/logo.webp');
+            const wmAlt = escHtmlPickem(activeTournament?.fullName || 'LBL Esports');
             let watermarkHtml = '';
             const midX = Math.round(maxX / 2);
             if (showWB && showLB) {
@@ -1552,10 +2054,10 @@
                 watermarkHtml = `
                     <div class="pickem-watermark-layer" style="position:absolute; left:0; top:0; width:${totalCanvasW}px; height:${totalCanvasH}px; pointer-events:none; z-index:0; overflow:hidden;">
                         <div style="position:absolute; left:${midX}px; top:${wbMidY}px; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; opacity:0.16;">
-                            <img src="/assets/logo_copa_legion.png" alt="Copa Legion" style="width:520px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
+                            <img src="${wmSrc}" alt="${wmAlt}" style="width:520px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
                         </div>
                         <div style="position:absolute; left:${midX}px; top:${lbMidY}px; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; opacity:0.16;">
-                            <img src="/assets/logo_copa_legion.png" alt="Copa Legion" style="width:520px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
+                            <img src="${wmSrc}" alt="${wmAlt}" style="width:520px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
                         </div>
                     </div>
                 `;
@@ -1564,7 +2066,7 @@
                 watermarkHtml = `
                     <div class="pickem-watermark-layer" style="position:absolute; left:0; top:0; width:${totalCanvasW}px; height:${totalCanvasH}px; pointer-events:none; z-index:0; overflow:hidden;">
                         <div style="position:absolute; left:${midX}px; top:${midY}px; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; opacity:0.16;">
-                            <img src="/assets/logo_copa_legion.png" alt="Copa Legion" style="width:560px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
+                            <img src="${wmSrc}" alt="${wmAlt}" style="width:560px; max-width:85vw; object-fit:contain; filter:drop-shadow(0 0 50px rgba(239,68,68,0.45)); user-select:none; pointer-events:none;">
                         </div>
                     </div>
                 `;
@@ -1684,7 +2186,7 @@
                         <div class="w-11 h-11 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-400 mb-2">
                             <i class="fas fa-trophy text-lg"></i>
                         </div>
-                        <span class="text-[10px] font-black uppercase tracking-widest text-yellow-400">CAMPEÓN COPA LEGION</span>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-yellow-400">CAMPEÓN DEL TORNEO</span>
                         <span class="text-xs font-bold text-gray-500 mt-0.5">Elige en la Gran Final</span>
                     </div>
                 `;
@@ -1769,8 +2271,8 @@
             }
 
             const isAdmin = user.rol === 'ADMIN';
-            if (pickemConfig.globalLocked && !(isAdmin && pickemConfig.allowEditPlayedAdmin)) {
-                mostrarToastAuth("Las predicciones oficiales están cerradas por el Staff.", "warning");
+            if ((pickemConfig.globalLocked || pickemConfig.tournamentEnded) && !(isAdmin && pickemConfig.allowEditPlayedAdmin)) {
+                mostrarToastAuth("Las predicciones oficiales están cerradas o el torneo ya finalizó.", "warning");
                 return;
             }
 
@@ -1788,7 +2290,7 @@
 
             const confirmMsg = currentPicksCount < totalPickable
                 ? `⚠️ Has completado ${currentPicksCount} de ${totalPickable} partidas.\n\n¿Deseas confirmar tus predicciones ahora?\nUna vez confirmadas, tu selección quedará registrada de forma única e individual y no podrá ser reiniciada con 'Clear'.`
-                : `⚠️ ¿Confirmar tus predicciones de la Copa Legion?\n\nUna vez confirmadas, tu selección quedará registrada de forma definitiva y única en el ranking oficial.`;
+                : `⚠️ ¿Confirmar tus predicciones de ${activeTournament?.fullName || 'este torneo'}?\n\nUna vez confirmadas, tu selección quedará registrada de forma definitiva y única en el ranking oficial.`;
 
             if (!confirm(confirmMsg)) return;
 
@@ -1826,14 +2328,16 @@
             };
 
             guardarBorradorLocal();
-            localStorage.setItem(`lbl_pickem_confirmed_${user.uid}`, 'true');
+            const keysSave = getStorageKeys(user.uid);
+            const colSegs = resolverSegmentosColeccionPickem(activeTournament);
+            localStorage.setItem(keysSave.confirmedKey, 'true');
 
             try {
-                const localList = JSON.parse(localStorage.getItem('lbl_pickems_scouting3_local_list') || '[]');
+                const localList = JSON.parse(localStorage.getItem(keysSave.leaderboardKey) || '[]');
                 const idx = localList.findIndex(x => x.uid === user.uid);
                 if (idx >= 0) localList[idx] = payload;
                 else localList.push(payload);
-                localStorage.setItem('lbl_pickems_scouting3_local_list', JSON.stringify(localList));
+                localStorage.setItem(keysSave.leaderboardKey, JSON.stringify(localList));
 
                 const memIdx = leaderboardEntries.findIndex(x => x.uid === user.uid);
                 if (memIdx >= 0) leaderboardEntries[memIdx] = payload;
@@ -1843,8 +2347,9 @@
             } catch (e) {}
 
             try {
-                await setDoc(doc(db, "pickems_scouting3", user.uid), {
+                await setDoc(doc(db, ...colSegs, user.uid), {
                     ...payload,
+                    tournamentId: activeTournament?.id || 'scouting3',
                     confirmedAt: serverTimestamp(),
                     updatedAt: serverTimestamp()
                 }, { merge: true });
@@ -1859,17 +2364,31 @@
         // 11. LEADERBOARD EN TIEMPO REAL & RANKING GLOBAL OFICIAL
         // =========================================================================
         function iniciarSuscripcionLeaderboard() {
+            const cfg = activeTournament;
+            if (!cfg) return;
+            const keys = getStorageKeys();
+            const colSegs = resolverSegmentosColeccionPickem(cfg);
+
+            if (unsubscribeLeaderboard) {
+                try { unsubscribeLeaderboard(); } catch (_) {}
+                unsubscribeLeaderboard = null;
+            }
+
             try {
-                const localList = JSON.parse(localStorage.getItem('lbl_pickems_scouting3_local_list') || '[]');
+                const localList = JSON.parse(localStorage.getItem(keys.leaderboardKey) || '[]');
                 if (Array.isArray(localList) && localList.length > 0) {
                     leaderboardEntries = localList;
                     const countBadge = document.getElementById('leaderboard-count-badge');
                     if (countBadge) countBadge.textContent = leaderboardEntries.length;
+                } else {
+                    const countBadge = document.getElementById('leaderboard-count-badge');
+                    if (countBadge) countBadge.textContent = '0';
                 }
             } catch (e) {}
 
             try {
-                onSnapshot(collection(db, "pickems_scouting3"), (snap) => {
+                unsubscribeLeaderboard = onSnapshot(collection(db, ...colSegs), (snap) => {
+                    if (activeTournament?.id !== cfg.id || isHubViewActive) return;
                     const mapByUid = new Map();
                     snap.forEach(docSnap => {
                         const data = docSnap.data();
@@ -1879,7 +2398,7 @@
                     });
                     leaderboardEntries = Array.from(mapByUid.values());
                     try {
-                        localStorage.setItem('lbl_pickems_scouting3_local_list', JSON.stringify(leaderboardEntries));
+                        localStorage.setItem(keys.leaderboardKey, JSON.stringify(leaderboardEntries));
                     } catch (e) {}
 
                     const countBadge = document.getElementById('leaderboard-count-badge');
@@ -1887,9 +2406,10 @@
 
                     const current = obtenerUsuarioActual();
                     if (current?.uid) {
+                        const curKeys = getStorageKeys(current.uid);
                         const myCloudDoc = leaderboardEntries.find(x => x.uid === current.uid);
                         if (myCloudDoc && myCloudDoc.picks && Object.keys(myCloudDoc.picks).length > 0) {
-                            localStorage.setItem(`lbl_pickem_confirmed_${current.uid}`, 'true');
+                            localStorage.setItem(curKeys.confirmedKey, 'true');
                             if (Object.keys(myPicks).length === 0 || !hasUnsavedChanges) {
                                 myPicks = { ...myCloudDoc.picks };
                             }
@@ -2208,10 +2728,10 @@
 
         window.toggleBloqueoGlobalPickem = async () => {
             const u = obtenerUsuarioActual();
-            if (u?.rol !== 'ADMIN') return;
+            if (u?.rol !== 'ADMIN' || !activeTournament) return;
             const nuevoEstado = !pickemConfig.globalLocked;
             try {
-                await setDoc(doc(db, "pickem_config", "scouting3"), {
+                await setDoc(doc(db, "pickem_config", activeTournament.configDocId || activeTournament.id), {
                     globalLocked: nuevoEstado,
                     updatedBy: u.email,
                     updatedAt: serverTimestamp()
@@ -2222,23 +2742,27 @@
 
         window.sincronizarChallongeYRecalcularAdmin = async () => {
             const u = obtenerUsuarioActual();
-            if (u?.rol !== 'ADMIN') return;
+            if (u?.rol !== 'ADMIN' || !activeTournament) return;
+            const cfg = activeTournament;
+            const targetId = cfg.challongeId || cfg.slug || cfg.torneoDocId;
+            if (!targetId) {
+                mostrarToastAuth("Este torneo no tiene ID/Slug de Challonge vinculado.", "warning");
+                return;
+            }
             const btn = document.getElementById('btn-admin-sync-challonge');
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> <span>Sincronizando Challonge...</span>`;
             }
             try {
-                const fresh = await procesarTorneoChallonge('18498275');
+                const fresh = await procesarTorneoChallonge(targetId);
                 if (fresh && Array.isArray(fresh.matches)) {
-                    await setDoc(doc(db, "torneos_registrados", "scouting3"), {
-                        id: 'scouting3',
-                        nombre: 'COPA LEGION X TORNEO SCOUTING 3',
-                        slug: 'TS3LBL',
-                        challongeId: '18498275',
-                        categoria: 'clasificacion_lbl',
-                        division: 'Scouting 3',
-                        formatoLabel: 'Doble Eliminación',
+                    await setDoc(doc(db, "torneos_registrados", cfg.torneoDocId || cfg.id), {
+                        id: cfg.torneoDocId || cfg.id,
+                        nombre: cfg.fullName || fresh.nombre,
+                        slug: cfg.slug,
+                        challongeId: cfg.challongeId || String(fresh.id || ''),
+                        formatoLabel: cfg.formatLabel || 'Doble Eliminación',
                         estado: fresh.estado === 'complete' ? 'finalizado' : 'vivo',
                         actualizadoEn: new Date().toISOString(),
                         datosChallonge: fresh,
@@ -2260,17 +2784,29 @@
         };
 
         function iniciarListenersConfigYAuth() {
-            try {
-                onSnapshot(doc(db, "pickem_config", "scouting3"), (snap) => {
-                    if (snap.exists()) {
-                        const d = snap.data();
-                        pickemConfig.globalLocked = Boolean(d.globalLocked);
+            const cfg = activeTournament;
+            if (unsubscribePickemConfig) {
+                try { unsubscribePickemConfig(); } catch (_) {}
+                unsubscribePickemConfig = null;
+            }
+            if (cfg) {
+                try {
+                    unsubscribePickemConfig = onSnapshot(doc(db, "pickem_config", cfg.configDocId || cfg.id), (snap) => {
+                        if (activeTournament?.id !== cfg.id) return;
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            pickemConfig.globalLocked = Boolean(d.globalLocked);
+                        } else {
+                            pickemConfig.globalLocked = false;
+                        }
                         const statusTxt = document.getElementById('admin-lock-status-text');
                         const btnLock = document.getElementById('btn-admin-global-lock');
                         if (statusTxt) {
-                            statusTxt.innerHTML = pickemConfig.globalLocked
-                                ? `Estado: <strong class="text-rose-400">🔒 Bloqueado Globalmente</strong>`
-                                : `Estado: <strong class="text-emerald-400">🔓 Abierto para Predicciones</strong>`;
+                            statusTxt.innerHTML = pickemConfig.tournamentEnded
+                                ? `Estado: <strong class="text-slate-300">🏁 Torneo Finalizado (Solo Lectura)</strong>`
+                                : (pickemConfig.globalLocked
+                                    ? `Estado: <strong class="text-rose-400">🔒 Bloqueado Globalmente</strong>`
+                                    : `Estado: <strong class="text-emerald-400">🔓 Abierto para Predicciones</strong>`);
                         }
                         if (btnLock) {
                             btnLock.innerHTML = pickemConfig.globalLocked
@@ -2278,41 +2814,52 @@
                                 : `<i class="fas fa-lock"></i> <span>Bloquear Pick'em Global</span>`;
                         }
                         renderizarTodoPickem();
-                    }
-                });
-            } catch (e) {}
+                    });
+                } catch (e) {}
+            }
+
+            if (_authListenerRegistrado) return;
+            _authListenerRegistrado = true;
 
             window.addEventListener('lbl-auth-changed', async (e) => {
                 const profile = e.detail;
                 const adminBar = document.getElementById('admin-pickem-control-bar');
                 if (adminBar) {
-                    if (profile?.rol === 'ADMIN') {
+                    if (profile?.rol === 'ADMIN' && !isHubViewActive) {
                         adminBar.classList.remove('hidden');
                     } else {
                         adminBar.classList.add('hidden');
                     }
                 }
 
-                if (profile?.uid) {
+                await refrescarHistorialUsuarioHub();
+                if (isHubViewActive) {
+                    renderizarHubPickems();
+                    return;
+                }
+
+                if (profile?.uid && activeTournament) {
+                    const colSegs = resolverSegmentosColeccionPickem(activeTournament);
+                    const keys = getStorageKeys(profile.uid);
                     try {
-                        const snap = await getDoc(doc(db, "pickems_scouting3", profile.uid));
+                        const snap = await getDoc(doc(db, ...colSegs, profile.uid));
                         if (snap.exists() && snap.data().picks && Object.keys(snap.data().picks).length > 0) {
                             myPicks = { ...snap.data().picks };
                             hasUnsavedChanges = false;
-                            localStorage.setItem(`lbl_pickem_confirmed_${profile.uid}`, 'true');
+                            localStorage.setItem(keys.confirmedKey, 'true');
                         } else {
-                            const isConf = localStorage.getItem(`lbl_pickem_confirmed_${profile.uid}`) === 'true';
+                            const isConf = localStorage.getItem(keys.confirmedKey) === 'true';
                             if (!isConf) {
-                                const draft = localStorage.getItem(`lbl_pickem_draft_${profile.uid}`) || localStorage.getItem('lbl_pickem_draft_guest');
+                                const draft = localStorage.getItem(keys.draftKey) || localStorage.getItem(getStorageKeys().draftKey);
                                 if (draft) {
                                     myPicks = JSON.parse(draft);
                                 }
                             }
                         }
                     } catch (err) {
-                        const isConf = localStorage.getItem(`lbl_pickem_confirmed_${profile.uid}`) === 'true';
+                        const isConf = localStorage.getItem(keys.confirmedKey) === 'true';
                         if (!isConf) {
-                            const draft = localStorage.getItem(`lbl_pickem_draft_${profile.uid}`) || localStorage.getItem('lbl_pickem_draft_guest');
+                            const draft = localStorage.getItem(keys.draftKey) || localStorage.getItem(getStorageKeys().draftKey);
                             if (draft) {
                                 try { myPicks = JSON.parse(draft); } catch (e2) {}
                             }
@@ -2323,26 +2870,34 @@
             });
         }
 
+        window.addEventListener('popstate', () => {
+            const slug = extraerSlugDesdeUrlPickem(window.location.pathname, window.location.search);
+            if (slug) {
+                window.abrirTorneoPickem(slug, false);
+            } else {
+                mostrarVistaHub(false);
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', async () => {
             inicializarDragScrollViewport();
-            iniciarListenersConfigYAuth();
-            iniciarSuscripcionLeaderboard();
+            await cargarCatalogoPickemsDesdeFirestore();
+            await refrescarHistorialUsuarioHub();
 
-            const cachedUser = obtenerUsuarioActual();
-            if (cachedUser?.rol === 'ADMIN') {
-                document.getElementById('admin-pickem-control-bar')?.classList.remove('hidden');
-            }
-            if (cachedUser?.uid) {
-                const isConf = localStorage.getItem(`lbl_pickem_confirmed_${cachedUser.uid}`) === 'true';
-                if (!isConf) {
-                    const draft = localStorage.getItem(`lbl_pickem_draft_${cachedUser.uid}`);
-                    if (draft) {
-                        try { myPicks = JSON.parse(draft); } catch (e) {}
-                    }
+            // Si no hay torneos En Curso, iniciar el Hub directamente en Pasados para mostrar resultados al instante
+            const hayActivos = pickemCatalog.some(t => t.estado === 'en_curso' || t.estado === 'proximamente');
+            activeHubTab = hayActivos ? 'en_curso' : 'finalizado';
+
+            const initialSlug = extraerSlugDesdeUrlPickem(window.location.pathname, window.location.search);
+            if (initialSlug) {
+                const matched = obtenerPickemPorSlugOId(initialSlug, pickemCatalog);
+                if (matched) {
+                    await window.abrirTorneoPickem(matched.slug || matched.id, false);
+                    return;
                 }
             }
-
-            await iniciarSincronizacionTorneoScouting3();
+            iniciarListenersConfigYAuth();
+            mostrarVistaHub(false);
         });
     </script>
 </body>

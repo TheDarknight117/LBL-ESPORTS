@@ -294,13 +294,8 @@ function actualizarBadgesStaffPagina(isAdmin) {
     }
     const mobileStaffWrap = document.getElementById('mobile-staff-badge-wrap');
     if (mobileStaffWrap) {
-        if (isAdmin) {
-            mobileStaffWrap.classList.remove('hidden');
-            mobileStaffWrap.classList.add('block');
-        } else {
-            mobileStaffWrap.classList.add('hidden');
-            mobileStaffWrap.classList.remove('block');
-        }
+        mobileStaffWrap.classList.add('hidden');
+        mobileStaffWrap.classList.remove('block');
     }
     const mobileStaffLink = document.getElementById('mobile-staff-link');
     if (mobileStaffLink) {
@@ -1462,7 +1457,7 @@ export function renderizarWidgetsAuthNavbar() {
             <div class="p-3.5 rounded-2xl space-y-2.5" style="background-color: #070c16; border: 1px solid #1e293b;">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <img src="${escapeHtml(avatarUrl)}" alt="Avatar" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_USER_AVATAR}'" class="w-8 h-8 rounded-xl object-cover border border-white/15 shrink-0">
+                        <img src="${escapeHtml(avatarUrl)}" alt="Avatar" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_USER_AVATAR}'" class="w-9 h-9 rounded-xl object-cover border border-white/15 shrink-0">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <span class="text-xs font-black text-white truncate">${registeredId}</span>
@@ -1471,21 +1466,14 @@ export function renderizarWidgetsAuthNavbar() {
                             <span class="text-[10px] text-gray-400 block truncate">${escapeHtml(currentUserProfile.email)}</span>
                         </div>
                     </div>
-                    <a href="/cuenta" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-black uppercase shrink-0">
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-gray-800">
+                    <a href="/cuenta" class="flex-1 py-2 px-3 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-black uppercase text-center transition-colors hover:bg-cyan-500/25">
                         <i class="fas fa-user-cog mr-1"></i> Mi Cuenta
                     </a>
-                </div>
-                <div class="flex items-center gap-2 pt-1 border-t border-gray-800">
-                    <a href="/pickem" class="flex-1 py-2 px-3 rounded-xl bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-[11px] font-black uppercase text-center">
-                        <i class="fas fa-bullseye mr-1"></i> Pick'em
-                    </a>
-                    ${isAdmin ? `
-                        <a href="/dashboard" class="py-2 px-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-[11px] font-black uppercase text-center">
-                            <i class="fas fa-shield-alt mr-1"></i> Staff
-                        </a>
-                    ` : ''}
-                    <button onclick="window.cerrarSesionGlobal()" class="py-2 px-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-black uppercase cursor-pointer">
+                    <button onclick="window.cerrarSesionGlobal()" class="py-2 px-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-black uppercase cursor-pointer transition-colors hover:bg-rose-500/25 flex items-center gap-1.5" title="Cerrar Sesión">
                         <i class="fas fa-sign-out-alt"></i>
+                        <span>Salir</span>
                     </button>
                 </div>
             </div>

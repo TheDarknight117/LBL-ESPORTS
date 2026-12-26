@@ -1106,6 +1106,11 @@ export function obtenerCooldownRecomendadoMs(estadoTorneo = 'vivo') {
 export async function verificarYAutoSincronizarTorneo(torneoDoc, equiposLBL = [], updateFirestoreCallback = null) {
     if (!torneoDoc) return { synced: false, data: torneoDoc, reason: 'sin_documento' };
 
+    const modoCrono = (torneoDoc.cronogramaModo || '').toLowerCase();
+    if (torneoDoc.sinChallonge === true || modoCrono === 'manual') {
+        return { synced: false, data: torneoDoc, reason: 'modo_manual' };
+    }
+
     const estado = (torneoDoc.estado || '').toLowerCase();
     const esActivo = estado === 'en_curso' || estado === 'activo' || estado === 'vivo' || estado === 'underway' || estado === 'group_stages' || estado === 'group_stages_underway' || estado === 'awaiting_review';
     
@@ -1148,6 +1153,10 @@ export async function verificarYAutoSincronizarTorneo(torneoDoc, equiposLBL = []
                 nombre: resultado.nombre || torneoDoc.nombre,
                 estado: autoEstado,
                 estadoManual: Boolean(torneoDoc.estadoManual),
+                sinChallonge: Boolean(torneoDoc.sinChallonge),
+                cronogramaModo: torneoDoc.cronogramaModo || 'auto',
+                cronogramaManual: Array.isArray(torneoDoc.cronogramaManual) ? torneoDoc.cronogramaManual : [],
+                cronogramaOcultosIds: Array.isArray(torneoDoc.cronogramaOcultosIds) ? torneoDoc.cronogramaOcultosIds : [],
                 datosChallonge: resultado,
                 partidas: resultado.matches || [],
                 matches: resultado.matches || [],

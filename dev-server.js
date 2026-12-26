@@ -584,6 +584,14 @@ const server = http.createServer((req, res) => {
         }
     }
 
+    // 1b. REWRITE: /pickem/* y /pickems/* -> pickem.html (igual que Firebase)
+    if (pathname.startsWith('/pickem/') || pathname === '/pickem' || pathname.startsWith('/pickems/') || pathname === '/pickems') {
+        const pickemFile = path.join(PUBLIC_DIR, 'pickem.html');
+        if (fs.existsSync(pickemFile)) {
+            return serveFile(res, pickemFile);
+        }
+    }
+
     // 2. Ruta directa de archivo
     let filePath = path.join(PUBLIC_DIR, pathname);
 

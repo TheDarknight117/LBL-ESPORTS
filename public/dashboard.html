@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=322">
+    <link rel="stylesheet" href="/dist/output.css?v=330">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -355,8 +355,8 @@
                 <button onclick="abrirModalGestorTorneos()" class="px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-300 font-black text-[10px] sm:text-sm uppercase tracking-wider flex items-center gap-1.5 sm:gap-2 transition-all shadow-md active:scale-95 cursor-pointer whitespace-nowrap" title="Abrir Gestor Multitorneo LBL">
                     <i class="fas fa-trophy text-cyan-400"></i> <span class="hidden sm:inline">Torneos</span>
                 </button>
-                <a href="/pickem" class="hidden min-[400px]:flex px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 font-black text-[10px] sm:text-sm uppercase tracking-wider items-center gap-1.5 transition-all whitespace-nowrap" title="Control Pick'em Scouting 3">
-                    <i class="fas fa-bullseye text-yellow-400"></i> <span class="hidden sm:inline">Pick'em</span>
+                <a href="/pickem" class="hidden min-[400px]:flex px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 font-black text-[10px] sm:text-sm uppercase tracking-wider items-center gap-1.5 transition-all whitespace-nowrap" title="Centro de Pick'ems LBL">
+                    <i class="fas fa-bullseye text-yellow-400"></i> <span class="hidden sm:inline">Pick'ems</span>
                 </a>
                 <a href="/" class="text-gray-500 hover:text-white text-sm font-bold px-3 py-2 transition-colors hidden sm:block"><i class="fas fa-home mr-1"></i> Inicio</a>
                 <button onclick="cerrarSesion()" class="border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-[10px] sm:text-sm font-bold px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg transition-all shadow-lg shadow-red-900/20 whitespace-nowrap"><i class="fas fa-sign-out-alt sm:mr-1"></i> <span class="hidden sm:inline">Salir</span></button>
@@ -858,21 +858,35 @@
                 <input type="hidden" id="t-division" value="Tier 1">
                 <input type="hidden" id="t-formato" value="Doble Eliminación">
 
-                <!-- IMPORTAR DIRECTO DE MI CUENTA CHALLONGE -->
-                <div class="bg-[#030712] border border-cyan-500/30 rounded-2xl p-3.5 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-cyan-300 uppercase tracking-wider text-[11px] flex items-center gap-2">
-                            <i class="fas fa-magic text-cyan-400"></i> Importar desde mi Cuenta Challonge
-                        </span>
-                        <button type="button" onclick="cargarTorneosDeCuentaChallonge()" class="text-[10px] text-cyan-400 hover:underline font-bold flex items-center gap-1 cursor-pointer">
-                            <i class="fas fa-sync-alt"></i> Refrescar
-                        </button>
+                <!-- MODO MANUAL / HÍBRIDO O IMPORTAR DESDE CHALLONGE -->
+                <div class="bg-[#030712] border border-cyan-500/30 rounded-2xl p-3.5 space-y-3">
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer hover:bg-amber-500/15 transition-colors">
+                        <input type="checkbox" id="t-sin-challonge" onchange="toggleModoSinChallonge(this.checked)" class="mt-0.5 accent-amber-400 w-4 h-4 cursor-pointer shrink-0">
+                        <div>
+                            <span class="font-black text-amber-300 uppercase tracking-wider text-[11px] block">
+                                ✍️ Modo Manual / Reestructurado (Sin depender de Challonge API)
+                            </span>
+                            <span class="text-[10px] text-gray-400 block mt-0.5">
+                                Actívalo si descalificaste equipos o armaste llaves/cronogramas fuera de Challonge. No requiere slug oficial de la API.
+                            </span>
+                        </div>
+                    </label>
+
+                    <div id="t-challonge-import-box" class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-cyan-300 uppercase tracking-wider text-[11px] flex items-center gap-2">
+                                <i class="fas fa-magic text-cyan-400"></i> Importar desde mi Cuenta Challonge
+                            </span>
+                            <button type="button" onclick="cargarTorneosDeCuentaChallonge()" class="text-[10px] text-cyan-400 hover:underline font-bold flex items-center gap-1 cursor-pointer">
+                                <i class="fas fa-sync-alt"></i> Refrescar
+                            </button>
+                        </div>
+                        <select id="t-challonge-selector" onchange="seleccionarTorneoCuentaChallonge(this.value)" 
+                                style="color-scheme: dark; background-color: #070c14; color: #ffffff;"
+                                class="w-full bg-[#070c14] text-white border border-gray-800 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-cyan-500 cursor-pointer">
+                            <option value="" class="bg-[#070c14] text-white">-- Elige un torneo de tu cuenta de Challonge para autocompletar --</option>
+                        </select>
                     </div>
-                    <select id="t-challonge-selector" onchange="seleccionarTorneoCuentaChallonge(this.value)" 
-                            style="color-scheme: dark; background-color: #070c14; color: #ffffff;"
-                            class="w-full bg-[#070c14] text-white border border-gray-800 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-cyan-500 cursor-pointer">
-                        <option value="" class="bg-[#070c14] text-white">-- Elige un torneo de tu cuenta de Challonge para autocompletar --</option>
-                    </select>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -887,17 +901,17 @@
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="block font-black text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fas fa-lock text-[10px] text-cyan-400"></i> Slug / ID de Challonge
+                                <i id="t-slug-lock-icon" class="fas fa-lock text-[10px] text-cyan-400"></i> Slug / ID del Torneo
                             </label>
                             <span id="t-slug-status" class="text-[10px] text-cyan-400 font-bold hidden"></span>
                         </div>
                         <div class="relative">
-                            <input type="text" id="t-slug" required readonly class="w-full bg-[#030712]/70 border border-gray-800/80 rounded-xl px-3.5 py-2.5 text-cyan-400 font-mono font-bold outline-none cursor-not-allowed select-all" placeholder="Elige un torneo arriba para vincular">
-                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-cyan-400/80 font-bold bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full pointer-events-none">
+                            <input type="text" id="t-slug" readonly class="w-full bg-[#030712]/70 border border-gray-800/80 rounded-xl px-3.5 py-2.5 text-cyan-400 font-mono font-bold outline-none cursor-not-allowed select-all" placeholder="Elige un torneo arriba para vincular">
+                            <span id="t-slug-badge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-cyan-400/80 font-bold bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full pointer-events-none">
                                 <i class="fas fa-shield-alt text-[9px] mr-1"></i> Oficial
                             </span>
                         </div>
-                        <span class="text-[10px] text-gray-500 mt-1 block">Vinculado a tu cuenta oficial de Challonge para garantizar sincronización 100% libre de errores.</span>
+                        <span id="t-slug-help" class="text-[10px] text-gray-500 mt-1 block">Vinculado a tu cuenta oficial de Challonge para garantizar sincronización 100% libre de errores.</span>
                     </div>
                 </div>
 
@@ -943,15 +957,234 @@
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-gray-800/80 flex justify-end gap-3">
-                    <button type="button" onclick="cerrarModalTorneo()" class="px-5 py-2.5 rounded-xl border border-gray-800/80 text-gray-400 font-bold hover:text-white transition-all cursor-pointer">
-                        Cancelar
+                <!-- SWITCH DE PICK'EM EN EL HUB (/pickem) -->
+                <div class="pt-2 border-t border-gray-800/80">
+                    <div class="p-3.5 rounded-2xl bg-yellow-500/5 border border-yellow-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                            <input type="checkbox" id="t-pickem-habilitado" class="mt-0.5 accent-yellow-400 w-4 h-4 cursor-pointer shrink-0">
+                            <div>
+                                <span class="font-black text-yellow-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                                    <i class="fas fa-bullseye text-yellow-400"></i> Habilitar Pick'em en /pickem
+                                </span>
+                                <span class="text-[10px] text-gray-400 block mt-0.5">
+                                    Publica este torneo en el Hub de Pick'ems usando la colección aislada <code class="text-yellow-300/90">pickems/{id}/entries</code>.
+                                </span>
+                            </div>
+                        </label>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label for="t-pickem-estado" class="text-[10px] font-black text-gray-400 uppercase whitespace-nowrap">Estado Pick'em:</label>
+                            <select id="t-pickem-estado" style="color-scheme: dark;" class="bg-[#030712] text-white border border-gray-700 rounded-xl px-2.5 py-1.5 text-[11px] font-bold outline-none focus:border-yellow-400 cursor-pointer">
+                                <option value="">Automático</option>
+                                <option value="en_curso">En Curso</option>
+                                <option value="finalizado">Pasado / Historial</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-gray-800/80 flex flex-wrap justify-between items-center gap-3">
+                    <button type="button" id="btn-abrir-cronograma-desde-modal" onclick="abrirCronogramaDesdeModalTorneo()" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5">
+                        <i class="far fa-calendar-alt"></i> Cronograma Manual / Híbrido
                     </button>
-                    <button type="submit" id="btn-save-torneo" class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-cyan-500/20">
-                        <i class="fas fa-save mr-1.5"></i> Guardar Torneo
-                    </button>
+                    <div class="flex justify-end gap-3 ml-auto">
+                        <button type="button" onclick="cerrarModalTorneo()" class="px-5 py-2.5 rounded-xl border border-gray-800/80 text-gray-400 font-bold hover:text-white transition-all cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="btn-save-torneo" class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-cyan-500/20">
+                            <i class="fas fa-save mr-1.5"></i> Guardar Torneo
+                        </button>
+                    </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL EDITOR DE CRONOGRAMA MANUAL / HÍBRIDO -->
+    <div id="modal-cronograma-manual" onmousedown="this._mdTarget = event.target" onclick="if(event.target === this && this._mdTarget === this) cerrarModalCronogramaManual()" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-start sm:items-center justify-center z-[55] p-2 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="glass-panel bg-[#070c14] border border-amber-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 max-w-5xl w-full space-y-5 shadow-2xl relative my-3 sm:my-auto max-h-[90vh] overflow-y-auto modal-custom-scrollbar">
+            <input type="hidden" id="cm-torneo-id" value="">
+            <input type="hidden" id="cm-edit-match-id" value="">
+
+            <!-- ENCABEZADO STICKY -->
+            <div class="sticky -top-4 sm:-top-6 md:-top-7 -mx-4 sm:-mx-6 md:-mx-7 px-4 sm:px-6 md:px-7 pt-4 sm:pt-6 md:pt-7 pb-3.5 bg-[#070c14] z-20 flex justify-between items-start sm:items-center gap-3 border-b border-gray-800/80 shadow-md">
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="far fa-calendar-alt text-amber-400"></i> Cronograma Manual / Híbrido
+                    </h3>
+                    <p id="cm-torneo-subtitulo" class="text-[11px] sm:text-xs text-gray-400 mt-0.5 truncate">Torneo seleccionado</p>
+                </div>
+                <button type="button" onclick="cerrarModalCronogramaManual()" class="w-9 h-9 rounded-xl bg-gray-800 hover:bg-rose-600 text-gray-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-lg" title="Cerrar editor">
+                    <i class="fas fa-times text-base"></i>
+                </button>
+            </div>
+
+            <!-- 1. MODO DE CRONOGRAMA -->
+            <div class="bg-[#030712] border border-gray-800/90 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] font-black text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-sliders-h text-amber-400"></i> Origen de Partidas del Torneo (Modo Híbrido)
+                    </span>
+                    <span id="cm-modo-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Automático</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
+                    <button type="button" onclick="setModoCronogramaEditor('auto')" id="cm-btn-modo-auto" class="p-3 rounded-xl border text-left transition-all cursor-pointer">
+                        <div class="text-xs font-black uppercase text-white flex items-center gap-1.5">🤖 Automático (Challonge)</div>
+                        <div class="text-[10px] text-gray-400 mt-1">Usa 100% las partidas sincronizadas desde la API de Challonge.</div>
+                    </button>
+                    <button type="button" onclick="setModoCronogramaEditor('hibrido')" id="cm-btn-modo-hibrido" class="p-3 rounded-xl border text-left transition-all cursor-pointer">
+                        <div class="text-xs font-black uppercase text-white flex items-center gap-1.5">⚡ Híbrido (Challonge + Manual)</div>
+                        <div class="text-[10px] text-gray-400 mt-1">Conserva Challonge, oculta cruces de descalificados y suma tus partidas manuales.</div>
+                    </button>
+                    <button type="button" onclick="setModoCronogramaEditor('manual')" id="cm-btn-modo-manual" class="p-3 rounded-xl border text-left transition-all cursor-pointer">
+                        <div class="text-xs font-black uppercase text-white flex items-center gap-1.5">✍️ 100% Manual (Sin API)</div>
+                        <div class="text-[10px] text-gray-400 mt-1">Ignora las llaves de Challonge; muestra solo tus partidas armadas manualmente.</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. CONSTRUCTOR DE PARTIDA MANUAL -->
+            <div class="bg-[#030712] border border-amber-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800/80 pb-2.5">
+                    <span id="cm-form-title" class="text-xs font-black text-amber-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-plus-circle"></i> Añadir Partida Manual
+                    </span>
+                    <button type="button" onclick="importarChallongeACronogramaManual()" id="cm-btn-importar-challonge" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/30 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5">
+                        <i class="fas fa-download"></i> Importar activas de Challonge como base
+                    </button>
+                </div>
+
+                <datalist id="cm-teams-datalist"></datalist>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Equipo 1</label>
+                            <input type="text" id="cm-p1-name" list="cm-teams-datalist" placeholder="Nombre del equipo 1 o TBD" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">TAG 1</label>
+                            <input type="text" id="cm-p1-tag" maxlength="6" placeholder="Ej. LBL" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-3 py-2 text-cyan-300 font-mono font-bold uppercase outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Equipo 2</label>
+                            <input type="text" id="cm-p2-name" list="cm-teams-datalist" placeholder="Nombre del equipo 2 o TBD" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">TAG 2</label>
+                            <input type="text" id="cm-p2-tag" maxlength="6" placeholder="Ej. SMOK" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-3 py-2 text-cyan-300 font-mono font-bold uppercase outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Fecha y Hora (Hora Local)</label>
+                        <input type="datetime-local" id="cm-fecha-hora" style="color-scheme: dark;" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:border-amber-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Fase / Etiqueta de Ronda</label>
+                        <div class="flex gap-1.5">
+                            <select id="cm-ronda-preset" onchange="aplicarPresetRondaManual(this.value)" style="color-scheme: dark;" class="w-28 bg-[#070c14] border border-gray-800 rounded-xl px-2 py-2 text-gray-300 font-bold outline-none focus:border-amber-400 cursor-pointer shrink-0">
+                                <option value="winner_1">Winner R1</option>
+                                <option value="winner_2">Winner R2</option>
+                                <option value="winner_semis">Semifinal</option>
+                                <option value="winner_final">Final Winner</option>
+                                <option value="loser_1">Loser R1</option>
+                                <option value="loser_semis">Semis Lower</option>
+                                <option value="loser_final">Final Lower</option>
+                                <option value="gran_final">Gran Final</option>
+                                <option value="grupos">Grupos</option>
+                                <option value="custom" selected>Libre</option>
+                            </select>
+                            <input type="text" id="cm-ronda-texto" placeholder="Ej. REESTRUCTURACIÓN R1" class="flex-1 min-w-0 bg-[#070c14] border border-gray-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Formato</label>
+                            <select id="cm-best-of" style="color-scheme: dark;" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none focus:border-amber-400 cursor-pointer">
+                                <option value="1">BO1</option>
+                                <option value="3" selected>BO3</option>
+                                <option value="5">BO5</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Estado</label>
+                            <select id="cm-estado" style="color-scheme: dark;" class="w-full bg-[#070c14] border border-gray-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none focus:border-amber-400 cursor-pointer">
+                                <option value="upcoming">⏳ Próximo</option>
+                                <option value="live">🔴 En Vivo</option>
+                                <option value="completed">🏁 Final</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Marcador y Ganador (Opc.)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="cm-score1" min="0" max="9" placeholder="0" class="w-12 bg-[#070c14] border border-gray-800 rounded-xl px-2 py-2 text-center text-white font-black outline-none focus:border-amber-400">
+                            <span class="text-gray-500 font-black">-</span>
+                            <input type="number" id="cm-score2" min="0" max="9" placeholder="0" class="w-12 bg-[#070c14] border border-gray-800 rounded-xl px-2 py-2 text-center text-white font-black outline-none focus:border-amber-400">
+                            <select id="cm-winner" style="color-scheme: dark;" class="flex-1 min-w-0 bg-[#070c14] border border-gray-800 rounded-xl px-2 py-2 text-gray-300 font-bold outline-none focus:border-amber-400 cursor-pointer">
+                                <option value="">Sin ganador</option>
+                                <option value="p1">Gana Eq. 1</option>
+                                <option value="p2">Gana Eq. 2</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2 pt-1">
+                    <button type="button" id="cm-btn-cancel-edit" onclick="resetFormularioPartidaManual()" class="hidden px-4 py-2 rounded-xl border border-gray-700 text-gray-300 hover:text-white text-xs font-bold cursor-pointer">
+                        Cancelar Edición
+                    </button>
+                    <button type="button" onclick="agregarOActualizarPartidaManual()" id="cm-btn-submit-match" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md">
+                        <i class="fas fa-plus mr-1"></i> Añadir Partida Manual
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. LISTA DE PARTIDAS MANUALES -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-list-ul text-amber-400"></i> Partidas Manuales Configuradas
+                        <span id="cm-manual-count" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px]">0</span>
+                    </span>
+                    <button type="button" onclick="vaciarPartidasManuales()" class="text-[10px] text-rose-400 hover:text-rose-300 font-bold uppercase cursor-pointer">
+                        <i class="fas fa-trash-alt mr-1"></i> Limpiar manuales
+                    </button>
+                </div>
+                <div id="cm-manual-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- 4. PARTIDAS CHALLONGE (PARA OCULTAR DESCALIFICADOS EN MODO HÍBRIDO) -->
+            <div id="cm-challonge-section" class="space-y-2.5 border-t border-gray-800/80 pt-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-black text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-eye-slash text-cyan-400"></i> Partidas de Challonge (Ocultar Descalificados / Reestructuradas)
+                        <span id="cm-challonge-count" class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px]">0</span>
+                    </span>
+                </div>
+                <div id="cm-challonge-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- FOOTER STICKY -->
+            <div class="sticky -bottom-4 sm:-bottom-6 md:-bottom-7 -mx-4 sm:-mx-6 md:-mx-7 px-4 sm:px-6 md:px-7 py-3.5 bg-[#070c14] z-20 flex flex-wrap items-center justify-between gap-3 border-t border-gray-800/80">
+                <span id="cm-save-status" class="text-[11px] text-gray-400 font-bold">Los cambios se aplicarán en /torneos y Overlay Control al guardar.</span>
+                <div class="flex items-center gap-2.5 ml-auto">
+                    <button type="button" onclick="cerrarModalCronogramaManual()" class="px-4 py-2 rounded-xl border border-gray-800 text-gray-400 hover:text-white text-xs font-bold cursor-pointer">
+                        Cerrar
+                    </button>
+                    <button type="button" id="cm-btn-guardar-todo" onclick="guardarCronogramaManualTorneo()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-emerald-500/20">
+                        <i class="fas fa-save mr-1.5"></i> Guardar Cronograma
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1329,7 +1562,7 @@
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { procesarAuditoriaEquipo } from "/auditoria-core.js";
         import { STAFF_DIRECTORY, getStaffNick, formatStaffAuthor } from "/staff-config.js?v=320";
-        import { procesarTorneoChallonge, extraerChallongeSlug, obtenerListaTorneosChallonge, DEFAULT_CHALLONGE_API_KEY, CHALLONGE_API_KEYS, mapearLogoAWebp } from "/challonge-core.js?v=328";
+        import { procesarTorneoChallonge, extraerChallongeSlug, obtenerListaTorneosChallonge, DEFAULT_CHALLONGE_API_KEY, CHALLONGE_API_KEYS, mapearLogoAWebp } from "/challonge-core.js?v=329";
         import {
             obtenerUsuarioActual,
             obtenerIdRegistradoUsuario,
@@ -1337,12 +1570,12 @@
             loginStaffConGoogle,
             cerrarSesionGlobal,
             esCorreoStaff
-        } from "/auth-core.js?v=321";
+        } from "/auth-core.js?v=330";
         import {
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=328";
+        import "/app-version.js?v=330";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -1673,8 +1906,25 @@
 
             const divBadge = t.division ? `<span class="px-1.5 py-0.5 rounded-md bg-gray-800/90 text-gray-300 border border-gray-700/60 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">${t.division}</span>` : '';
 
-            const numMatches = t.datosChallonge?.matches?.length || 0;
+            const modoCrono = (t.cronogramaModo || (t.sinChallonge ? 'manual' : 'auto')).toLowerCase();
+            const manualMatchesList = Array.isArray(t.cronogramaManual) ? t.cronogramaManual : [];
+            const ocultosSet = new Set((t.cronogramaOcultosIds || []).map(x => String(x)));
+            const chMatchesList = (t.datosChallonge?.matches || t.matches || []).filter(m => !ocultosSet.has(String(m?.id)));
+            const numMatches = modoCrono === 'manual'
+                ? manualMatchesList.length
+                : (modoCrono === 'hibrido' ? (chMatchesList.length + manualMatchesList.length) : chMatchesList.length);
+
+            let cronoBadge = '';
+            if (modoCrono === 'manual' || t.sinChallonge) {
+                cronoBadge = `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 text-[9px] font-black uppercase tracking-wider whitespace-nowrap">✍️ Manual</span>`;
+            } else if (modoCrono === 'hibrido') {
+                cronoBadge = `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[9px] font-black uppercase tracking-wider whitespace-nowrap">⚡ Híbrido</span>`;
+            }
+
             const lastSync = t.actualizadoEn ? new Date(t.actualizadoEn).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : 'Nunca';
+            const slugHTML = t.sinChallonge
+                ? `<span class="text-amber-300 font-mono font-bold text-[10px] truncate" title="Torneo en modo manual (sin API Challonge)">${t.slug || t.id}</span>`
+                : `<a href="https://challonge.com/${t.slug}" target="_blank" class="text-cyan-300 hover:text-cyan-200 font-mono font-bold text-[10px] truncate hover:underline" title="Ver torneo en Challonge: ${t.slug}">${t.slug}</a>`;
 
             return `
                 <div class="glass-panel p-4 rounded-2xl border ${cardThemeClasses} space-y-3 shadow-lg flex flex-col justify-between transition-all group">
@@ -1683,6 +1933,7 @@
                             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                                 ${catBadge}
                                 ${divBadge}
+                                ${cronoBadge}
                             </div>
                             <div class="shrink-0">
                                 ${statusBadge}
@@ -1695,11 +1946,9 @@
 
                         <div class="bg-[#030712]/80 rounded-xl p-2.5 border border-gray-800/80 flex items-center justify-between text-[11px] gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <i class="fas fa-link text-cyan-400/80 text-[10px] shrink-0"></i>
-                                <span class="text-gray-400 text-[10px] font-bold uppercase shrink-0">Slug:</span>
-                                <a href="https://challonge.com/${t.slug}" target="_blank" class="text-cyan-300 hover:text-cyan-200 font-mono font-bold text-[10px] truncate hover:underline" title="Ver torneo en Challonge: ${t.slug}">
-                                    ${t.slug}
-                                </a>
+                                <i class="fas fa-${t.sinChallonge ? 'pen-nib text-amber-400/80' : 'link text-cyan-400/80'} text-[10px] shrink-0"></i>
+                                <span class="text-gray-400 text-[10px] font-bold uppercase shrink-0">${t.sinChallonge ? 'ID:' : 'Slug:'}</span>
+                                ${slugHTML}
                             </div>
                             <span class="px-2 py-0.5 rounded-md bg-gray-800/80 border border-gray-700/50 text-gray-300 text-[10px] font-bold shrink-0 flex items-center gap-1">
                                 <i class="fas fa-gamepad text-cyan-400 text-[9px]"></i> ${numMatches} partidas
@@ -1707,14 +1956,18 @@
                         </div>
                     </div>
 
-                    <div class="pt-2.5 border-t border-gray-800/70 flex items-center justify-between text-xs">
-                        <span class="text-[10px] text-gray-400 font-medium flex items-center gap-1">
-                            <i class="far fa-clock text-gray-500 text-[9px]"></i> Sync: <strong class="text-gray-300 font-bold">${lastSync}</strong>
+                    <div class="pt-2.5 border-t border-gray-800/70 flex items-center justify-between gap-2 text-xs">
+                        <span class="text-[10px] text-gray-400 font-medium flex items-center gap-1 truncate">
+                            <i class="far fa-clock text-gray-500 text-[9px]"></i> <strong class="text-gray-300 font-bold">${lastSync}</strong>
                         </span>
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="sincronizarTorneoRegistrado('${t.id}')" class="px-2.5 py-1.5 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 hover:border-cyan-400 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 shadow-sm active:scale-95" title="Sincronizar datos con Challonge">
-                                <i class="fas fa-sync-alt text-[9px]"></i> Sync
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="abrirModalCronogramaManual('${t.id}')" class="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 hover:border-amber-400 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 shadow-sm active:scale-95" title="Gestionar Cronograma Manual / Híbrido">
+                                <i class="far fa-calendar-alt text-[10px]"></i> Cronograma
                             </button>
+                            ${!t.sinChallonge ? `
+                            <button onclick="sincronizarTorneoRegistrado('${t.id}')" class="px-2 py-1.5 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 hover:border-cyan-400 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 shadow-sm active:scale-95" title="Sincronizar datos con Challonge">
+                                <i class="fas fa-sync-alt text-[9px]"></i> Sync
+                            </button>` : ''}
                             <button onclick="abrirModalTorneo('${t.id}')" class="w-8 h-8 rounded-lg bg-gray-800/80 hover:bg-cyan-500/20 text-gray-400 hover:text-cyan-300 border border-gray-700/40 hover:border-cyan-500/40 flex items-center justify-center transition-all cursor-pointer" title="Editar torneo">
                                 <i class="fas fa-edit text-xs"></i>
                             </button>
@@ -2043,6 +2296,50 @@
             renderPillsFormatos();
         };
 
+        window.toggleModoSinChallonge = (isManual) => {
+            const slugInput = document.getElementById('t-slug');
+            const importBox = document.getElementById('t-challonge-import-box');
+            const lockIcon = document.getElementById('t-slug-lock-icon');
+            const badgeEl = document.getElementById('t-slug-badge');
+            const helpEl = document.getElementById('t-slug-help');
+
+            if (slugInput) {
+                if (isManual) {
+                    slugInput.removeAttribute('readonly');
+                    slugInput.classList.remove('cursor-not-allowed', 'bg-[#030712]/70', 'text-cyan-400');
+                    slugInput.classList.add('bg-[#030712]', 'text-amber-300', 'focus:border-amber-400');
+                    slugInput.placeholder = 'Ej. LBL_COPA_MANUAL (si lo dejas vacío se genera automático)';
+                } else {
+                    slugInput.setAttribute('readonly', 'true');
+                    slugInput.classList.add('cursor-not-allowed', 'bg-[#030712]/70', 'text-cyan-400');
+                    slugInput.classList.remove('bg-[#030712]', 'text-amber-300', 'focus:border-amber-400');
+                    slugInput.placeholder = 'Elige un torneo arriba para vincular';
+                }
+            }
+            if (importBox) importBox.classList.toggle('opacity-50', Boolean(isManual));
+            if (lockIcon) lockIcon.className = isManual ? 'fas fa-pen-nib text-[10px] text-amber-400' : 'fas fa-lock text-[10px] text-cyan-400';
+            if (badgeEl) {
+                badgeEl.innerHTML = isManual
+                    ? `<i class="fas fa-pen-nib text-[9px] mr-1"></i> Manual LBL`
+                    : `<i class="fas fa-shield-alt text-[9px] mr-1"></i> Oficial`;
+                badgeEl.className = isManual
+                    ? 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-amber-300 font-bold bg-amber-950/60 border border-amber-500/30 px-2 py-0.5 rounded-full pointer-events-none'
+                    : 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-cyan-400/80 font-bold bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full pointer-events-none';
+            }
+            if (helpEl) {
+                helpEl.textContent = isManual
+                    ? 'Identificador interno en Firestore. No depende de Challonge API.'
+                    : 'Vinculado a tu cuenta oficial de Challonge para garantizar sincronización 100% libre de errores.';
+            }
+        };
+
+        window.abrirCronogramaDesdeModalTorneo = () => {
+            const editId = document.getElementById('t-edit-id')?.value;
+            if (!editId) return;
+            cerrarModalTorneo();
+            abrirModalCronogramaManual(editId);
+        };
+
         window.abrirModalTorneo = (id = null) => {
             const modal = document.getElementById('modal-torneo');
             const titleEl = document.getElementById('modal-torneo-titulo');
@@ -2053,6 +2350,10 @@
             cargarTorneosDeCuentaChallonge();
 
             const estadoHintEl = document.getElementById('t-estado-hint');
+            const chkManual = document.getElementById('t-sin-challonge');
+            const chkPickem = document.getElementById('t-pickem-habilitado');
+            const selPickemEstado = document.getElementById('t-pickem-estado');
+            const btnCrono = document.getElementById('btn-abrir-cronograma-desde-modal');
 
             if (id) {
                 const item = torneosRegistradosList.find(t => t.id === id);
@@ -2066,6 +2367,12 @@
                 document.getElementById('t-categoria').value = cat;
                 const resolvedEstado = resolverEstadoTorneoDashboard(item);
                 document.getElementById('t-estado').value = resolvedEstado;
+
+                if (chkManual) chkManual.checked = Boolean(item.sinChallonge);
+                if (chkPickem) chkPickem.checked = Boolean(item.pickemHabilitado === true || item.id === 'scouting3' || String(item.slug || '').toUpperCase() === 'TS3LBL');
+                if (selPickemEstado) selPickemEstado.value = item.pickemEstado || '';
+                toggleModoSinChallonge(Boolean(item.sinChallonge));
+                if (btnCrono) btnCrono.classList.remove('hidden');
 
                 const chRaw = (item.datosChallonge?.estado || '').toLowerCase();
                 if (estadoHintEl) {
@@ -2085,6 +2392,11 @@
                 editIdEl.value = '';
                 document.getElementById('form-torneo').reset();
                 actualizarContadorNombreTorneo('');
+                if (chkManual) chkManual.checked = false;
+                if (chkPickem) chkPickem.checked = false;
+                if (selPickemEstado) selPickemEstado.value = '';
+                toggleModoSinChallonge(false);
+                if (btnCrono) btnCrono.classList.add('hidden');
                 if (estadoHintEl) {
                     estadoHintEl.textContent = '';
                     estadoHintEl.classList.add('hidden');
@@ -2110,6 +2422,7 @@
 
             const editId = document.getElementById('t-edit-id').value;
             const nombre = document.getElementById('t-nombre').value.trim();
+            const sinChallonge = Boolean(document.getElementById('t-sin-challonge')?.checked);
             let rawSlug = document.getElementById('t-slug').value.trim();
 
             if (!nombre) {
@@ -2120,9 +2433,12 @@
                 alert(`⚠️ ATENCIÓN: El nombre del torneo no puede superar los 60 caracteres (actual: ${nombre.length}).`);
                 return;
             }
-            if (!rawSlug) {
-                alert("⚠️ ATENCIÓN: Debes seleccionar un torneo de tu cuenta oficial de Challonge para vincular el slug e ID oficial.");
+            if (!sinChallonge && !rawSlug) {
+                alert("⚠️ ATENCIÓN: Debes seleccionar un torneo de tu cuenta oficial de Challonge o activar el Modo Manual.");
                 return;
+            }
+            if (sinChallonge && !rawSlug) {
+                rawSlug = (nombre.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32) || `LBL_MANUAL_${Date.now()}`);
             }
 
             if (!participantesSeleccionados || participantesSeleccionados.size === 0) {
@@ -2139,7 +2455,9 @@
             const formatoLabel = Array.from(formatosSeleccionados).pop() || 'Doble Eliminación';
 
             // Extraer slug limpio sin error de prefijo de idioma
-            const slug = extraerChallongeSlug(rawSlug) || rawSlug.trim();
+            const slug = sinChallonge
+                ? rawSlug.trim().replace(/\s+/g, '_')
+                : (extraerChallongeSlug(rawSlug) || rawSlug.trim());
 
             const docId = editId || slug.toLowerCase().replace(/[^a-z0-9_]/g, '_');
 
@@ -2151,31 +2469,48 @@
             } catch (e) {}
 
             const itemExistente = torneosRegistradosList.find(t => t.id === docId);
-            const matchedChallonge = (listaTorneosCuentaChallonge || []).find(tc => {
+            const matchedChallonge = sinChallonge ? null : (listaTorneosCuentaChallonge || []).find(tc => {
                 const u = (tc.url || '').toString().toLowerCase();
                 return u === slug.toLowerCase() || String(tc.id) === slug;
             });
-            const resolvedChallongeId = matchedChallonge?.id
-                ? String(matchedChallonge.id)
-                : (itemExistente?.challongeId || (itemExistente?.datosChallonge?.id ? String(itemExistente.datosChallonge.id) : ''));
+            const resolvedChallongeId = sinChallonge
+                ? ''
+                : (matchedChallonge?.id
+                    ? String(matchedChallonge.id)
+                    : (itemExistente?.challongeId || (itemExistente?.datosChallonge?.id ? String(itemExistente.datosChallonge.id) : '')));
 
-            const chAutoEstado = mapChallongeStateToLocal(itemExistente?.datosChallonge?.estado || matchedChallonge?.state || '');
-            const estadoManual = chAutoEstado
-                ? (estado !== chAutoEstado)
-                : Boolean(editId && itemExistente && (itemExistente.estadoManual || estado !== itemExistente.estado));
+            const chAutoEstado = sinChallonge
+                ? ''
+                : mapChallongeStateToLocal(itemExistente?.datosChallonge?.estado || matchedChallonge?.state || '');
+            const estadoManual = sinChallonge
+                ? true
+                : (chAutoEstado
+                    ? (estado !== chAutoEstado)
+                    : Boolean(editId && itemExistente && (itemExistente.estadoManual || estado !== itemExistente.estado)));
+
+            const cronogramaModoActual = sinChallonge
+                ? (itemExistente?.cronogramaModo && itemExistente.cronogramaModo !== 'auto' ? itemExistente.cronogramaModo : 'manual')
+                : (itemExistente?.cronogramaModo || 'auto');
 
             const torneoData = {
                 id: docId,
                 challongeId: resolvedChallongeId,
                 nombre: nombre,
                 slug: slug,
-                urlChallonge: rawSlug.includes('http') ? rawSlug : `https://challonge.com/es/${slug}`,
+                urlChallonge: sinChallonge ? '' : (rawSlug.includes('http') ? rawSlug : `https://challonge.com/es/${slug}`),
                 categoria: categoria,
                 division: division,
                 estado: estado,
                 estadoManual: estadoManual,
+                sinChallonge: sinChallonge,
+                pickemHabilitado: Boolean(document.getElementById('t-pickem-habilitado')?.checked),
+                pickemEstado: (document.getElementById('t-pickem-estado')?.value || '').trim(),
+                cronogramaModo: cronogramaModoActual,
+                cronogramaManual: Array.isArray(itemExistente?.cronogramaManual) ? itemExistente.cronogramaManual : [],
+                cronogramaOcultosIds: Array.isArray(itemExistente?.cronogramaOcultosIds) ? itemExistente.cronogramaOcultosIds : [],
                 formatoLabel: formatoLabel,
                 actualizadoEn: new Date().toISOString(),
+                ultimaSincronizacionTimestamp: Date.now(),
                 datosChallonge: itemExistente?.datosChallonge || null
             };
 
@@ -2193,9 +2528,9 @@
             cerrarModalTorneo();
             renderizarTablaTorneosRegistrados(torneosRegistradosList);
 
-            // Auto-sincronizar con Challonge solo si es nuevo, cambió el slug o aún no tiene datos en caché
+            // Auto-sincronizar con Challonge solo si NO es manual y (es nuevo, cambió el slug o aún no tiene datos en caché)
             const slugCambio = Boolean(itemExistente && itemExistente.slug && itemExistente.slug !== slug);
-            if (!editId || slugCambio || !itemExistente?.datosChallonge) {
+            if (!sinChallonge && cronogramaModoActual !== 'manual' && (!editId || slugCambio || !itemExistente?.datosChallonge)) {
                 sincronizarTorneoRegistrado(docId);
             }
         };
@@ -2231,6 +2566,11 @@
             const torneoItem = torneosRegistradosList.find(t => t.id === id);
             if (!torneoItem) return;
 
+            if (torneoItem.sinChallonge === true) {
+                alert(`✍️ "${torneoItem.nombre}" está configurado en Modo 100% Manual (sin API de Challonge).\n\nEdita sus partidas desde el botón "📅 Cronograma".`);
+                return;
+            }
+
             const statusEl = document.getElementById('challonge-sync-status');
 
             if (statusEl) {
@@ -2254,6 +2594,12 @@
                     nombre: resultado.nombre || torneoItem.nombre,
                     estado: autoEstado,
                     estadoManual: Boolean(torneoItem.estadoManual),
+                    sinChallonge: Boolean(torneoItem.sinChallonge),
+                    pickemHabilitado: Boolean(torneoItem.pickemHabilitado),
+                    pickemEstado: torneoItem.pickemEstado || '',
+                    cronogramaModo: torneoItem.cronogramaModo || 'auto',
+                    cronogramaManual: Array.isArray(torneoItem.cronogramaManual) ? torneoItem.cronogramaManual : [],
+                    cronogramaOcultosIds: Array.isArray(torneoItem.cronogramaOcultosIds) ? torneoItem.cronogramaOcultosIds : [],
                     totalEquipos: resultado.totalEquipos || resultado.participantes?.length || 0,
                     actualizadoEn: new Date().toISOString(),
                     ultimaSincronizacionTimestamp: Date.now(),
@@ -2305,6 +2651,507 @@
                 }
                 alert(`❌ Error al sincronizar "${torneoItem.nombre}":\n${err.message}`);
             }
+        };
+
+        // --- EDITOR DE CRONOGRAMA MANUAL / HÍBRIDO ---
+        let cronoEditorState = {
+            torneoId: '',
+            modo: 'auto',
+            manualMatches: [],
+            ocultosIds: new Set()
+        };
+
+        function escHtmlCrono(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isoToLocalDatetimeInput(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function localDatetimeInputToIso(val) {
+            if (!val) return null;
+            const d = new Date(val);
+            return isNaN(d.getTime()) ? null : d.toISOString();
+        }
+
+        function inferRoundNumberFromPreset(preset, label) {
+            const p = String(preset || '').toLowerCase();
+            if (p === 'winner_1') return 1;
+            if (p === 'winner_2') return 2;
+            if (p === 'winner_semis') return 3;
+            if (p === 'winner_final') return 4;
+            if (p === 'gran_final') return 5;
+            if (p === 'loser_1') return -1;
+            if (p === 'loser_semis') return -2;
+            if (p === 'loser_final') return -3;
+            if (p === 'grupos') return 1;
+            const l = String(label || '').toLowerCase();
+            if (l.includes('loser') || l.includes('lower')) return -1;
+            return 1;
+        }
+
+        window.aplicarPresetRondaManual = (preset) => {
+            const inp = document.getElementById('cm-ronda-texto');
+            if (!inp) return;
+            const labels = {
+                winner_1: 'WINNER BRACKET • RONDA 1',
+                winner_2: 'WINNER BRACKET • RONDA 2',
+                winner_semis: 'SEMIFINAL WINNER',
+                winner_final: 'FINAL WINNER',
+                loser_1: 'LOSER BRACKET • RONDA 1',
+                loser_semis: 'SEMIFINAL LOWER BRACKET',
+                loser_final: 'FINAL LOWER BRACKET',
+                gran_final: 'GRAN FINAL',
+                grupos: 'FASE DE GRUPOS • JORNADA 1'
+            };
+            if (labels[preset]) inp.value = labels[preset];
+        };
+
+        function actualizarDatalistEquiposCronograma(torneoItem) {
+            const dl = document.getElementById('cm-teams-datalist');
+            if (!dl) return;
+            const namesMap = new Map();
+            const addTeam = (raw) => {
+                const n = String(raw || '').trim();
+                if (!n || n.toUpperCase() === 'TBD' || n.toUpperCase().includes('BYE')) return;
+                if (!namesMap.has(n.toLowerCase())) namesMap.set(n.toLowerCase(), n);
+            };
+            (torneoItem?.datosChallonge?.participantes || torneoItem?.participantes || []).forEach(p => {
+                addTeam(p?.nombre || p?.name || p?.display_name || p?.lblInfo?.nombre);
+            });
+            (cronoEditorState.manualMatches || []).forEach(m => {
+                addTeam(m.player1?.nombre || m.player1?.name);
+                addTeam(m.player2?.nombre || m.player2?.name);
+            });
+            (equiposLocales || []).forEach(eq => addTeam(eq?.nombre || eq?.nombreEquipo));
+            dl.innerHTML = Array.from(namesMap.values())
+                .sort((a, b) => a.localeCompare(b))
+                .map(n => `<option value="${escHtmlCrono(n)}"></option>`)
+                .join('');
+        }
+
+        window.setModoCronogramaEditor = (modo) => {
+            const next = ['auto', 'hibrido', 'manual'].includes(modo) ? modo : 'auto';
+            cronoEditorState.modo = next;
+
+            const styles = {
+                auto: { el: document.getElementById('cm-btn-modo-auto'), active: 'border-cyan-400 bg-cyan-500/15 shadow-[0_0_15px_rgba(6,182,212,0.18)]', text: 'Automático (Challonge)', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+                hibrido: { el: document.getElementById('cm-btn-modo-hibrido'), active: 'border-emerald-400 bg-emerald-500/15 shadow-[0_0_15px_rgba(16,185,129,0.18)]', text: 'Híbrido (Challonge + Manual)', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+                manual: { el: document.getElementById('cm-btn-modo-manual'), active: 'border-amber-400 bg-amber-500/15 shadow-[0_0_15px_rgba(245,158,11,0.18)]', text: '100% Manual (Sin Challonge)', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+            };
+            Object.entries(styles).forEach(([k, cfg]) => {
+                if (!cfg.el) return;
+                cfg.el.className = k === next
+                    ? `p-3 rounded-xl border text-left transition-all cursor-pointer ${cfg.active}`
+                    : 'p-3 rounded-xl border border-gray-800 bg-[#070c14] hover:border-gray-600 text-left transition-all cursor-pointer opacity-80';
+            });
+
+            const badge = document.getElementById('cm-modo-badge');
+            if (badge) {
+                badge.textContent = styles[next].text;
+                badge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${styles[next].badge}`;
+            }
+
+            const chSec = document.getElementById('cm-challonge-section');
+            if (chSec) {
+                chSec.classList.toggle('hidden', next === 'manual');
+            }
+        };
+
+        window.resetFormularioPartidaManual = () => {
+            document.getElementById('cm-edit-match-id').value = '';
+            document.getElementById('cm-p1-name').value = '';
+            document.getElementById('cm-p1-tag').value = '';
+            document.getElementById('cm-p2-name').value = '';
+            document.getElementById('cm-p2-tag').value = '';
+            document.getElementById('cm-fecha-hora').value = '';
+            document.getElementById('cm-ronda-preset').value = 'custom';
+            document.getElementById('cm-ronda-texto').value = '';
+            document.getElementById('cm-best-of').value = '3';
+            document.getElementById('cm-estado').value = 'upcoming';
+            document.getElementById('cm-score1').value = '';
+            document.getElementById('cm-score2').value = '';
+            document.getElementById('cm-winner').value = '';
+            document.getElementById('cm-form-title').innerHTML = `<i class="fas fa-plus-circle"></i> Añadir Partida Manual`;
+            document.getElementById('cm-btn-submit-match').innerHTML = `<i class="fas fa-plus mr-1"></i> Añadir Partida Manual`;
+            document.getElementById('cm-btn-cancel-edit').classList.add('hidden');
+        };
+
+        function renderListaCronogramaManualEditor() {
+            const listEl = document.getElementById('cm-manual-list');
+            const countEl = document.getElementById('cm-manual-count');
+            const chListEl = document.getElementById('cm-challonge-list');
+            const chCountEl = document.getElementById('cm-challonge-count');
+            const torneoItem = torneosRegistradosList.find(t => t.id === cronoEditorState.torneoId);
+
+            if (countEl) countEl.textContent = String(cronoEditorState.manualMatches.length);
+            if (listEl) {
+                if (cronoEditorState.manualMatches.length === 0) {
+                    listEl.innerHTML = `<div class="p-5 text-center text-xs text-gray-500 font-bold uppercase border border-dashed border-gray-800 rounded-xl bg-[#030712]">No hay partidas manuales creadas aún. Usa el formulario arriba o importa desde Challonge.</div>`;
+                } else {
+                    listEl.innerHTML = cronoEditorState.manualMatches.map((m, idx) => {
+                        const p1 = m.player1?.nombre || m.player1?.name || 'TBD';
+                        const p2 = m.player2?.nombre || m.player2?.name || 'TBD';
+                        const dtTxt = m.scheduled_time
+                            ? new Date(m.scheduled_time).toLocaleString('es-BO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+                            : 'Sin fecha/hora';
+                        const st = (m.state || 'upcoming').toLowerCase();
+                        const stBadge = st === 'live'
+                            ? `<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 text-[9px] font-black uppercase">🔴 En Vivo</span>`
+                            : (st === 'completed' || st === 'complete')
+                                ? `<span class="px-2 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-slate-600/50 text-[9px] font-black uppercase">🏁 Final (${escHtmlCrono(m.scores_csv || 'W')})</span>`
+                                : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] font-black uppercase">⏳ Próximo</span>`;
+
+                        return `
+                            <div class="p-3 rounded-xl bg-[#030712] border border-gray-800/90 hover:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs transition-colors">
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[10px] font-mono text-gray-500">#${idx + 1}</span>
+                                        ${stBadge}
+                                        <span class="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 text-[9px] font-black uppercase">${escHtmlCrono(m.rondaTextoManual || `Ronda ${m.round || 1}`)}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 text-[9px] font-bold">BO${m.best_of || 3}</span>
+                                        <span class="text-[10px] text-gray-400"><i class="far fa-clock text-amber-400 mr-1"></i>${escHtmlCrono(dtTxt)}</span>
+                                    </div>
+                                    <div class="font-black text-white uppercase tracking-wide truncate">
+                                        ${escHtmlCrono(p1)} <span class="text-cyan-400 italic mx-1">VS</span> ${escHtmlCrono(p2)}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="cambiarEstadoRapidoPartidaManual('${escHtmlCrono(m.id)}', '${st === 'live' ? 'upcoming' : 'live'}')" class="px-2 py-1 rounded-lg border text-[10px] font-black uppercase cursor-pointer ${st === 'live' ? 'bg-red-500/25 border-red-500/50 text-red-200' : 'bg-gray-800/80 border-gray-700 text-gray-300 hover:text-red-300'}" title="Alternar En Vivo">
+                                        ${st === 'live' ? 'Pausar' : '▶ Vivo'}
+                                    </button>
+                                    <button type="button" onclick="editarPartidaManual('${escHtmlCrono(m.id)}')" class="w-7 h-7 rounded-lg bg-gray-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 border border-gray-700 flex items-center justify-center cursor-pointer" title="Editar partida">
+                                        <i class="fas fa-edit text-[11px]"></i>
+                                    </button>
+                                    <button type="button" onclick="eliminarPartidaManual('${escHtmlCrono(m.id)}')" class="w-7 h-7 rounded-lg bg-gray-800 hover:bg-rose-500/20 text-gray-300 hover:text-rose-400 border border-gray-700 flex items-center justify-center cursor-pointer" title="Eliminar partida">
+                                        <i class="fas fa-trash-alt text-[11px]"></i>
+                                    </button>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+            }
+
+            const chMatches = (torneoItem?.datosChallonge?.matches || torneoItem?.matches || []).filter(m => !m?.isByeMatch);
+            if (chCountEl) chCountEl.textContent = String(chMatches.length);
+            if (chListEl) {
+                if (chMatches.length === 0) {
+                    chListEl.innerHTML = `<div class="p-4 text-center text-[11px] text-gray-500 font-bold uppercase border border-dashed border-gray-800 rounded-xl">Este torneo no tiene partidas sincronizadas desde Challonge.</div>`;
+                } else {
+                    chListEl.innerHTML = chMatches.map(m => {
+                        const mId = String(m.id || '');
+                        const isHidden = cronoEditorState.ocultosIds.has(mId);
+                        const p1 = m.player1?.nombre || m.player1?.name || 'TBD';
+                        const p2 = m.player2?.nombre || m.player2?.name || 'TBD';
+                        const st = (m.state || 'pending').toLowerCase();
+                        return `
+                            <div class="p-2.5 rounded-xl border ${isHidden ? 'bg-rose-950/15 border-rose-500/30 opacity-60' : 'bg-[#030712] border-gray-800/80'} flex items-center justify-between gap-2 text-[11px]">
+                                <div class="min-w-0 truncate">
+                                    <span class="font-mono text-[10px] text-gray-500 mr-1.5">R${m.round ?? 1}</span>
+                                    <span class="font-bold text-white uppercase ${isHidden ? 'line-through text-gray-400' : ''}">${escHtmlCrono(p1)} vs ${escHtmlCrono(p2)}</span>
+                                    <span class="ml-1.5 text-[9px] text-gray-400 uppercase">(${escHtmlCrono(st)})</span>
+                                </div>
+                                <button type="button" onclick="toggleOcultarMatchChallonge('${escHtmlCrono(mId)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer shrink-0 border ${isHidden ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500 hover:text-black' : 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500 hover:text-white'}">
+                                    ${isHidden ? '👁️ Mostrar' : '🚫 Ocultar'}
+                                </button>
+                            </div>`;
+                    }).join('');
+                }
+            }
+        }
+
+        window.abrirModalCronogramaManual = (id) => {
+            const torneoItem = torneosRegistradosList.find(t => t.id === id);
+            if (!torneoItem) return;
+
+            const modal = document.getElementById('modal-cronograma-manual');
+            if (!modal) return;
+
+            cronoEditorState.torneoId = id;
+            cronoEditorState.modo = (torneoItem.cronogramaModo || (torneoItem.sinChallonge ? 'manual' : 'auto')).toLowerCase();
+            cronoEditorState.manualMatches = Array.isArray(torneoItem.cronogramaManual)
+                ? JSON.parse(JSON.stringify(torneoItem.cronogramaManual))
+                : [];
+            cronoEditorState.ocultosIds = new Set((torneoItem.cronogramaOcultosIds || []).map(x => String(x)));
+
+            document.getElementById('cm-torneo-id').value = id;
+            document.getElementById('cm-torneo-subtitulo').textContent = `${torneoItem.nombre} • Slug: ${torneoItem.slug || id}`;
+            document.getElementById('cm-save-status').textContent = 'Los cambios se aplicarán en /torneos y Overlay Control al guardar.';
+
+            actualizarDatalistEquiposCronograma(torneoItem);
+            resetFormularioPartidaManual();
+            setModoCronogramaEditor(cronoEditorState.modo);
+            renderListaCronogramaManualEditor();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.cerrarModalCronogramaManual = () => {
+            const modal = document.getElementById('modal-cronograma-manual');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.agregarOActualizarPartidaManual = () => {
+            const editMatchId = document.getElementById('cm-edit-match-id').value.trim();
+            const p1Name = (document.getElementById('cm-p1-name').value || '').trim() || 'TBD';
+            const p2Name = (document.getElementById('cm-p2-name').value || '').trim() || 'TBD';
+            if (p1Name === 'TBD' && p2Name === 'TBD') {
+                alert('⚠️ Ingresa al menos el nombre de uno de los dos equipos.');
+                return;
+            }
+            const p1Tag = (document.getElementById('cm-p1-tag').value || '').trim().toUpperCase() || p1Name.substring(0, 3).toUpperCase();
+            const p2Tag = (document.getElementById('cm-p2-tag').value || '').trim().toUpperCase() || p2Name.substring(0, 3).toUpperCase();
+            const fechaLocal = document.getElementById('cm-fecha-hora').value;
+            const scheduledIso = localDatetimeInputToIso(fechaLocal);
+            const preset = document.getElementById('cm-ronda-preset').value;
+            const rondaTexto = (document.getElementById('cm-ronda-texto').value || '').trim() || 'PARTIDA MANUAL';
+            const bestOf = parseInt(document.getElementById('cm-best-of').value || '3', 10) || 3;
+            const state = document.getElementById('cm-estado').value || 'upcoming';
+            const s1Raw = document.getElementById('cm-score1').value;
+            const s2Raw = document.getElementById('cm-score2').value;
+            const winnerSide = document.getElementById('cm-winner').value;
+
+            const existing = editMatchId ? cronoEditorState.manualMatches.find(m => String(m.id) === editMatchId) : null;
+            const matchId = existing?.id || `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const p1Id = existing?.player1_id || `${matchId}_p1`;
+            const p2Id = existing?.player2_id || `${matchId}_p2`;
+
+            const scoresCsv = (s1Raw !== '' || s2Raw !== '') ? `${parseInt(s1Raw || '0', 10)}-${parseInt(s2Raw || '0', 10)}` : '';
+            let winnerId = null;
+            if (winnerSide === 'p1') winnerId = p1Id;
+            else if (winnerSide === 'p2') winnerId = p2Id;
+            else if (state === 'completed' && s1Raw !== '' && s2Raw !== '') {
+                const n1 = parseInt(s1Raw, 10);
+                const n2 = parseInt(s2Raw, 10);
+                if (n1 > n2) winnerId = p1Id;
+                else if (n2 > n1) winnerId = p2Id;
+            }
+
+            const roundNum = inferRoundNumberFromPreset(preset, rondaTexto);
+            const matchObj = {
+                id: matchId,
+                manual: true,
+                player1_id: p1Id,
+                player2_id: p2Id,
+                player1: { id: p1Id, name: p1Name, nombre: p1Name, display_name: p1Name, tag: p1Tag },
+                player2: { id: p2Id, name: p2Name, nombre: p2Name, display_name: p2Name, tag: p2Tag },
+                scheduled_time: scheduledIso,
+                underway_at: state === 'live' ? (existing?.underway_at || new Date().toISOString()) : null,
+                completed_at: state === 'completed' ? (existing?.completed_at || new Date().toISOString()) : null,
+                round: roundNum,
+                rondaTextoManual: rondaTexto.toUpperCase(),
+                group_id: preset === 'grupos' ? 1 : null,
+                best_of: bestOf,
+                state: state,
+                scores_csv: scoresCsv,
+                winner_id: winnerId,
+                actualizadoPorStaff: true
+            };
+
+            if (existing) {
+                const idx = cronoEditorState.manualMatches.findIndex(m => String(m.id) === editMatchId);
+                if (idx >= 0) cronoEditorState.manualMatches[idx] = matchObj;
+            } else {
+                cronoEditorState.manualMatches.push(matchObj);
+            }
+
+            // Si aún estaba en modo automático al añadir una partida manual, promover automáticamente a híbrido
+            if (cronoEditorState.modo === 'auto') {
+                setModoCronogramaEditor('hibrido');
+            }
+
+            resetFormularioPartidaManual();
+            renderListaCronogramaManualEditor();
+        };
+
+        window.editarPartidaManual = (matchId) => {
+            const m = cronoEditorState.manualMatches.find(x => String(x.id) === String(matchId));
+            if (!m) return;
+            document.getElementById('cm-edit-match-id').value = m.id;
+            document.getElementById('cm-p1-name').value = m.player1?.nombre || m.player1?.name || '';
+            document.getElementById('cm-p1-tag').value = m.player1?.tag || '';
+            document.getElementById('cm-p2-name').value = m.player2?.nombre || m.player2?.name || '';
+            document.getElementById('cm-p2-tag').value = m.player2?.tag || '';
+            document.getElementById('cm-fecha-hora').value = isoToLocalDatetimeInput(m.scheduled_time || m.underway_at);
+            document.getElementById('cm-ronda-preset').value = 'custom';
+            document.getElementById('cm-ronda-texto').value = m.rondaTextoManual || `RONDA ${m.round || 1}`;
+            document.getElementById('cm-best-of').value = String(m.best_of || 3);
+            document.getElementById('cm-estado').value = (m.state === 'complete' ? 'completed' : m.state) || 'upcoming';
+
+            const parts = String(m.scores_csv || '').split('-');
+            document.getElementById('cm-score1').value = parts[0] !== undefined && parts[0] !== '' ? parts[0].trim() : '';
+            document.getElementById('cm-score2').value = parts[1] !== undefined && parts[1] !== '' ? parts[1].trim() : '';
+            document.getElementById('cm-winner').value = m.winner_id === m.player1_id ? 'p1' : (m.winner_id === m.player2_id ? 'p2' : '');
+
+            document.getElementById('cm-form-title').innerHTML = `<i class="fas fa-edit"></i> Editando Partida Manual`;
+            document.getElementById('cm-btn-submit-match').innerHTML = `<i class="fas fa-check mr-1"></i> Actualizar Partida`;
+            document.getElementById('cm-btn-cancel-edit').classList.remove('hidden');
+        };
+
+        window.eliminarPartidaManual = (matchId) => {
+            cronoEditorState.manualMatches = cronoEditorState.manualMatches.filter(m => String(m.id) !== String(matchId));
+            if (document.getElementById('cm-edit-match-id').value === String(matchId)) {
+                resetFormularioPartidaManual();
+            }
+            renderListaCronogramaManualEditor();
+        };
+
+        window.cambiarEstadoRapidoPartidaManual = (matchId, nextState) => {
+            const idx = cronoEditorState.manualMatches.findIndex(m => String(m.id) === String(matchId));
+            if (idx < 0) return;
+            const cur = cronoEditorState.manualMatches[idx];
+            cronoEditorState.manualMatches[idx] = {
+                ...cur,
+                state: nextState,
+                underway_at: nextState === 'live' ? (cur.underway_at || new Date().toISOString()) : null
+            };
+            renderListaCronogramaManualEditor();
+        };
+
+        window.vaciarPartidasManuales = () => {
+            if (cronoEditorState.manualMatches.length === 0) return;
+            if (!confirm('¿Eliminar todas las partidas manuales configuradas para este torneo?')) return;
+            cronoEditorState.manualMatches = [];
+            resetFormularioPartidaManual();
+            renderListaCronogramaManualEditor();
+        };
+
+        window.toggleOcultarMatchChallonge = (matchId) => {
+            const key = String(matchId);
+            if (cronoEditorState.ocultosIds.has(key)) cronoEditorState.ocultosIds.delete(key);
+            else cronoEditorState.ocultosIds.add(key);
+
+            if (cronoEditorState.modo === 'auto' && cronoEditorState.ocultosIds.size > 0) {
+                setModoCronogramaEditor('hibrido');
+            }
+            renderListaCronogramaManualEditor();
+        };
+
+        window.importarChallongeACronogramaManual = () => {
+            const torneoItem = torneosRegistradosList.find(t => t.id === cronoEditorState.torneoId);
+            const chMatches = (torneoItem?.datosChallonge?.matches || torneoItem?.matches || []);
+            if (chMatches.length === 0) {
+                alert('⚠️ Este torneo no tiene partidas sincronizadas desde Challonge para importar.');
+                return;
+            }
+            const existingOriginIds = new Set(cronoEditorState.manualMatches.map(m => String(m.importedFromChallongeId || m.id)));
+            let agregadas = 0;
+
+            chMatches.forEach(m => {
+                if (!m || m.isByeMatch) return;
+                const p1N = (m.player1?.nombre || m.player1?.name || 'TBD').trim();
+                const p2N = (m.player2?.nombre || m.player2?.name || 'TBD').trim();
+                if (p1N.toUpperCase().includes('BYE') || p2N.toUpperCase().includes('BYE')) return;
+                if (p1N === 'TBD' && p2N === 'TBD') return;
+                if (cronoEditorState.ocultosIds.has(String(m.id))) return;
+                if (existingOriginIds.has(String(m.id))) return;
+                const isComp = m.state === 'completed' || m.state === 'complete' || !!m.winner_id;
+                if (isComp) return; // Priorizar pendientes/reestructurables
+
+                const newId = `manual_ch_${m.id}`;
+                const p1Id = m.player1_id || `${newId}_p1`;
+                const p2Id = m.player2_id || `${newId}_p2`;
+                cronoEditorState.manualMatches.push({
+                    id: newId,
+                    importedFromChallongeId: String(m.id),
+                    manual: true,
+                    player1_id: p1Id,
+                    player2_id: p2Id,
+                    player1: { id: p1Id, name: p1N, nombre: p1N, display_name: p1N, tag: m.player1?.tag || p1N.substring(0, 3).toUpperCase() },
+                    player2: { id: p2Id, name: p2N, nombre: p2N, display_name: p2N, tag: m.player2?.tag || p2N.substring(0, 3).toUpperCase() },
+                    scheduled_time: m.scheduled_time || null,
+                    underway_at: m.underway_at || null,
+                    completed_at: null,
+                    round: m.round || 1,
+                    rondaTextoManual: m.group_id ? `FASE DE GRUPOS • JORNADA ${m.round || 1}` : (m.round < 0 ? `LOSER BRACKET • RONDA ${Math.abs(m.round)}` : `WINNER BRACKET • RONDA ${m.round || 1}`),
+                    group_id: m.group_id || null,
+                    best_of: m.best_of || 3,
+                    state: m.state === 'live' || m.underway_at ? 'live' : 'upcoming',
+                    scores_csv: m.scores_csv || '',
+                    winner_id: null,
+                    actualizadoPorStaff: true
+                });
+                agregadas++;
+            });
+
+            if (agregadas > 0) {
+                setModoCronogramaEditor('manual');
+                renderListaCronogramaManualEditor();
+                alert(`✅ Se importaron ${agregadas} partidas pendientes desde Challonge al editor manual para que puedas reestructurarlas libremente.`);
+            } else {
+                alert('ℹ️ No había partidas pendientes nuevas por importar (puedes añadir nuevas manualmente con el formulario).');
+            }
+        };
+
+        window.guardarCronogramaManualTorneo = async () => {
+            const id = cronoEditorState.torneoId;
+            const torneoItem = torneosRegistradosList.find(t => t.id === id);
+            if (!torneoItem) return;
+
+            const btnSave = document.getElementById('cm-btn-guardar-todo');
+            const statusTxt = document.getElementById('cm-save-status');
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.innerHTML = `<i class="fas fa-spinner fa-spin mr-1.5"></i> Guardando...`;
+            }
+
+            const nowIso = new Date().toISOString();
+            const nowTs = Date.now();
+            const payload = {
+                cronogramaModo: cronoEditorState.modo,
+                cronogramaManual: cronoEditorState.manualMatches,
+                cronogramaOcultosIds: Array.from(cronoEditorState.ocultosIds),
+                sinChallonge: cronoEditorState.modo === 'manual' ? Boolean(torneoItem.sinChallonge || !torneoItem.datosChallonge) : Boolean(torneoItem.sinChallonge),
+                actualizadoEn: nowIso,
+                ultimaSincronizacionTimestamp: nowTs
+            };
+
+            try {
+                await setDoc(doc(db, 'torneos_registrados', id), payload, { merge: true });
+                if (id === 'scouting3') {
+                    try { await setDoc(doc(db, 'torneos_registrados', 'ts3lbl'), payload, { merge: true }); } catch (e) {}
+                } else if (id === 'ts3lbl') {
+                    try { await setDoc(doc(db, 'torneos_registrados', 'scouting3'), payload, { merge: true }); } catch (e) {}
+                }
+            } catch (fsErr) {
+                console.warn("No se pudo guardar cronograma manual en Firestore:", fsErr);
+                alert(`❌ Error al guardar en Firestore: ${fsErr.message}`);
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.innerHTML = `<i class="fas fa-save mr-1.5"></i> Guardar Cronograma`;
+                }
+                return;
+            }
+
+            const updatedItem = { ...torneoItem, ...payload };
+            const idx = torneosRegistradosList.findIndex(t => t.id === id);
+            if (idx >= 0) torneosRegistradosList[idx] = updatedItem;
+            localStorage.setItem('lbl_torneos_registrados_cache', JSON.stringify(torneosRegistradosList));
+            renderizarTablaTorneosRegistrados(torneosRegistradosList);
+
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.innerHTML = `<i class="fas fa-save mr-1.5"></i> Guardar Cronograma`;
+            }
+            if (statusTxt) {
+                statusTxt.textContent = `✅ Guardado a las ${new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })} (${cronoEditorState.manualMatches.length} partidas manuales).`;
+            }
+            cerrarModalCronogramaManual();
+            alert(`✅ Cronograma de "${torneoItem.nombre}" guardado en modo ${cronoEditorState.modo.toUpperCase()}!\nPartidas manuales: ${cronoEditorState.manualMatches.length}`);
         };
 
         window.loginStaffConGoogle = async () => {

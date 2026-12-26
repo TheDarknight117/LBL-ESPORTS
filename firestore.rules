@@ -104,8 +104,19 @@ service cloud.firestore {
                       );
     }
 
-    // Colección de Predicciones Pick'em Scouting 3
+    // Colección de Predicciones Pick'em Scouting 3 (Legado intacto)
     match /pickems_scouting3/{userId} {
+      allow read: if true;
+      allow write: if isStaff()
+                   || (
+                        request.auth != null
+                        && request.auth.uid == userId
+                        && (!('rol' in request.resource.data) || request.resource.data.rol == 'USER')
+                      );
+    }
+
+    // Colección Genérica de Predicciones Pick'em para Futuros Torneos
+    match /pickems/{tournamentId}/entries/{userId} {
       allow read: if true;
       allow write: if isStaff()
                    || (

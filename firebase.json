@@ -117,6 +117,42 @@
         ]
       },
       {
+        "source": "/pickem",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/pickem/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/pickems",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/pickems/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "/",
         "headers": [
           {
@@ -304,6 +340,18 @@
       {
         "source": "/torneos/**",
         "destination": "/torneos.html"
+      },
+      {
+        "source": "/pickem/**",
+        "destination": "/pickem.html"
+      },
+      {
+        "source": "/pickems",
+        "destination": "/pickem.html"
+      },
+      {
+        "source": "/pickems/**",
+        "destination": "/pickem.html"
       }
     ]
   },

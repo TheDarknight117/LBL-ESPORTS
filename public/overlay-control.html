@@ -14,7 +14,7 @@
     <!-- Tailwind Compilado de LBL -->
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
-    <link rel="stylesheet" href="/dist/output.css?v=320">
+    <link rel="stylesheet" href="/dist/output.css?v=329">
 
     <style>
         @font-face {
@@ -763,7 +763,7 @@
         import { doc, getDoc, setDoc, getDocs, collection, onSnapshot, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { esCorreoStaff } from "/auth-core.js?v=321";
         import { getStaffNick } from "/staff-config.js?v=320";
-        import "/app-version.js?v=321";
+        import "/app-version.js?v=329";
         import { OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js";
         import {
             MEDIA_LIBRARY_COLLECTION,
@@ -1727,7 +1727,7 @@
                 if (active.some(a => status.includes(a))) return true;
             }
             if (t.activo === false || t.isActive === false || t.finalizado === true || t.archived === true) return false;
-            return t.matchesCount > 0 || esTorneoLaPazVsCocha(t);
+            return t.matchesCount > 0 || (Array.isArray(t.cronogramaManual) && t.cronogramaManual.length > 0) || esTorneoLaPazVsCocha(t);
         }
 
         function aplicarEstiloVisualControl(theme, persist = false) {
@@ -1947,9 +1947,20 @@
                 };
             }
 
+            // Resolver partidas efectivas (Automático / Híbrido / Manual)
+            const modoCronoOverlay = (tournamentData?.cronogramaModo || (tournamentData?.sinChallonge ? 'manual' : 'auto')).toLowerCase();
+            const manualMatchesOverlay = Array.isArray(tournamentData?.cronogramaManual) ? tournamentData.cronogramaManual : [];
+            const ocultosOverlay = new Set((tournamentData?.cronogramaOcultosIds || []).map(x => String(x)));
+            const chMatchesOverlay = Array.isArray(tournamentData?.matches)
+                ? tournamentData.matches.filter(m => !ocultosOverlay.has(String(m?.id)))
+                : [];
+            const effectiveMatchesOverlay = modoCronoOverlay === 'manual'
+                ? manualMatchesOverlay
+                : (modoCronoOverlay === 'hibrido' ? [...chMatchesOverlay, ...manualMatchesOverlay] : (chMatchesOverlay.length > 0 ? chMatchesOverlay : manualMatchesOverlay));
+
             // Procesar las partidas del torneo si existen en el Gestor de Torneos
-            if (tournamentData && Array.isArray(tournamentData.matches) && tournamentData.matches.length > 0) {
-                const rawMatches = tournamentData.matches;
+            if (tournamentData && Array.isArray(effectiveMatchesOverlay) && effectiveMatchesOverlay.length > 0) {
+                const rawMatches = effectiveMatchesOverlay;
                 const rawParticipantes = tournamentData.participantes || tournamentData.datosChallonge?.participantes || [];
                 
                 const partMap = {};
@@ -2026,7 +2037,7 @@
                         roundNumber: typeof m.round === 'number' ? Math.abs(m.round) : 1,
                         rawRound: m.round,
                         bestOf: computedBestOf,
-                        rondaDisplay: m.round ? `${(typeof m.round === 'number' && m.round < 0) ? 'LOSER BRACKET' : 'WINNER BRACKET'} (R${Math.abs(m.round)})` : 'RONDA 1',
+                        rondaDisplay: m.rondaTextoManual ? String(m.rondaTextoManual).toUpperCase() : (m.round ? `${(typeof m.round === 'number' && m.round < 0) ? 'LOSER BRACKET' : 'WINNER BRACKET'} (R${Math.abs(m.round)})` : 'RONDA 1'),
                         state: m.state || 'upcoming',
                         score1: m.scores_csv ? parseInt(m.scores_csv.split('-')[0]) : (m.score1 || 0),
                         score2: m.scores_csv ? parseInt(m.scores_csv.split('-')[1]) : (m.score2 || 0),

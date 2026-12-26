@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=327">
+    <link rel="stylesheet" href="/dist/output.css?v=330">
     <script src="/sc3-logos.js?v=270"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -468,7 +468,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <a href="/pickem" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-yellow-500/20 to-amber-500/15 hover:from-yellow-500/30 hover:to-amber-500/25 text-yellow-300 border border-yellow-500/45 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.2)]">
-                        <i class="fas fa-bullseye text-yellow-400 animate-pulse"></i> 🎯 Jugar Pick'em Scouting 3
+                        <i class="fas fa-bullseye text-yellow-400"></i> 🎯 Explorar Pick'ems
                     </a>
                     <button onclick="abrirBaseDatosJugadores()" class="px-5 py-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-lg">
                         <i class="fas fa-users-gear text-cyan-400"></i> Base de Datos de Jugadores
@@ -604,8 +604,8 @@
 
                         <!-- ACCIÓN RÁPIDA: PICK'EM Y BASE DE DATOS DE JUGADORES -->
                         <div class="flex flex-wrap items-center gap-3 shrink-0">
-                            <a href="/pickem" class="px-4 py-2.5 rounded-2xl bg-yellow-500/15 hover:bg-yellow-500/25 text-yellow-300 border border-yellow-500/45 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(234,179,8,0.2)]">
-                                <i class="fas fa-bullseye text-yellow-400"></i> 🎯 Jugar Pick'em Oficial
+                            <a href="/pickem" id="btn-detail-pickem" class="px-4 py-2.5 rounded-2xl bg-yellow-500/15 hover:bg-yellow-500/25 text-yellow-300 border border-yellow-500/45 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+                                <i class="fas fa-bullseye text-yellow-400"></i> 🎯 Pick'ems
                             </a>
                             <button id="btn-detail-base-datos" onclick="abrirBaseDatosJugadores()" class="px-4 py-2.5 rounded-2xl bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 border border-cyan-500/40 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-lg">
                                 <i class="fas fa-users text-cyan-400"></i> Base de Datos de Jugadores
@@ -687,10 +687,10 @@
     <script type="module">
         import { db } from "/firebase-config.js";
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=328";
+        import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=329";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js";
-        import "/app-version.js?v=328";
-        import "/auth-core.js?v=321";
+        import "/app-version.js?v=330";
+        import "/auth-core.js?v=330";
 
         // ══════════════════════════════════════════════════════════════════
         //  SINCRONIZACIÓN EN TIEMPO REAL: EQUIPOS Y TAGS DE SCOUTING 3
@@ -1188,7 +1188,7 @@
             }
 
             // 5. Tag propio del participante si está definido y no es un nombre largo
-            if (equipoObj.tag && equipoObj.tag.length <= 4) {
+            if (equipoObj.tag && equipoObj.tag.length <= 6) {
                 return equipoObj.tag.toUpperCase();
             }
             return nombre.substring(0, 3).toUpperCase();
@@ -1359,15 +1359,35 @@
             return unicos;
         }
 
+        function obtenerMatchesCronogramaEfectivos(docTorneo) {
+            if (!docTorneo) return [];
+            const modo = (docTorneo.cronogramaModo || (docTorneo.sinChallonge ? 'manual' : 'auto')).toLowerCase();
+            const manualMatches = Array.isArray(docTorneo.cronogramaManual) ? docTorneo.cronogramaManual : [];
+            const ocultosSet = new Set((docTorneo.cronogramaOcultosIds || []).map(x => String(x)));
+            const baseMatches = docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || [];
+            const challongeVisibles = Array.isArray(baseMatches)
+                ? baseMatches.filter(m => !ocultosSet.has(String(m?.id)))
+                : [];
+
+            if (modo === 'manual' || (docTorneo.sinChallonge && manualMatches.length > 0)) {
+                return [...manualMatches];
+            }
+            if (modo === 'hibrido') {
+                return [...challongeVisibles, ...manualMatches];
+            }
+            if (challongeVisibles.length > 0) return challongeVisibles;
+            return manualMatches.length > 0 ? [...manualMatches] : [];
+        }
+
         function calcularFingerprintTorneos(lista) {
             if (!Array.isArray(lista)) return '';
             const sorted = [...lista].sort((a, b) => (a.id || '').localeCompare(b.id || ''));
             return sorted.map(t => {
-                const matches = t.datosChallonge?.matches || t.matches || [];
-                const mFp = matches.map(m => `${m.id || ''}:${m.state || ''}:${m.scores_csv || ''}`).join('|');
+                const matches = obtenerMatchesCronogramaEfectivos(t);
+                const mFp = matches.map(m => `${m.id || ''}:${m.state || ''}:${m.scores_csv || ''}:${m.scheduled_time || ''}`).join('|');
                 const gList = t.grupos || t.datosChallonge?.grupos || [];
                 const gFp = gList.map(g => (g.posiciones || []).map(p => `${p.id || p.nombre || ''}:${p.pts || 0}:${p.setsGanados || 0}:${p.difSets || 0}:${p.seriesGanadas || 0}`).join(',')).join('|');
-                return `${t.id}:${t.nombre}:${t.estado}:${t.actualizadoEn || ''}:${matches.length}:${mFp}:${gFp}`;
+                return `${t.id}:${t.nombre}:${t.estado}:${t.estadoManual ? '1' : '0'}:${t.cronogramaModo || 'auto'}:${t.sinChallonge ? '1' : '0'}:${(t.cronogramaOcultosIds || []).length}:${t.actualizadoEn || ''}:${matches.length}:${mFp}:${gFp}`;
             }).join(';;');
         }
 
@@ -1595,10 +1615,20 @@
                 const resumen = lista.map(t => {
                     const datos = t.datosChallonge || {};
                     const rawP = datos.participantes || t.participantes || [];
-                    const rawM = datos.matches || t.matches || [];
-                    const eqCount = Array.isArray(rawP) && rawP.length > 0
+                    const rawM = obtenerMatchesCronogramaEfectivos(t);
+                    let eqCount = Array.isArray(rawP) && rawP.length > 0 && t.cronogramaModo !== 'manual'
                         ? rawP.filter(p => !esEquipoFantasma(p)).length
                         : (t.resumenConteo?.equipos ?? datos.totalEquipos ?? 0);
+                    if ((t.cronogramaModo === 'manual' || eqCount === 0) && rawM.length > 0) {
+                        const uniq = new Set();
+                        rawM.forEach(m => {
+                            const n1 = (m.player1?.nombre || m.player1?.name || '').trim().toLowerCase();
+                            const n2 = (m.player2?.nombre || m.player2?.name || '').trim().toLowerCase();
+                            if (n1 && n1 !== 'tbd' && !esEquipoFantasma(m.player1)) uniq.add(n1);
+                            if (n2 && n2 !== 'tbd' && !esEquipoFantasma(m.player2)) uniq.add(n2);
+                        });
+                        if (uniq.size > 0) eqCount = uniq.size;
+                    }
                     const mCount = Array.isArray(rawM) && rawM.length > 0
                         ? rawM.filter(m => !esPartidaContraFantasma(m)).length
                         : (t.resumenConteo?.matches ?? 0);
@@ -1610,7 +1640,10 @@
                         categoria: t.categoria,
                         division: t.division,
                         formatoLabel: t.formatoLabel,
-                        estado: datos.estado || t.estado,
+                        estado: resolverEstadoPublicoTorneo(t),
+                        estadoManual: Boolean(t.estadoManual),
+                        sinChallonge: Boolean(t.sinChallonge),
+                        cronogramaModo: t.cronogramaModo || 'auto',
                         creadoEn: t.creadoEn || '',
                         actualizadoEn: t.actualizadoEn || '',
                         ultimaSincronizacionTimestamp: t.ultimaSincronizacionTimestamp || 0,
@@ -2262,10 +2295,20 @@
                     : `<span class="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-black uppercase tracking-wider">🌐 Torneo Abierto</span>`;
 
                 const rawPartsCat = datos.participantes || t.participantes || [];
-                const realPartsCount = Array.isArray(rawPartsCat) && rawPartsCat.length > 0
+                const rawMatchesCat = obtenerMatchesCronogramaEfectivos(t);
+                let realPartsCount = Array.isArray(rawPartsCat) && rawPartsCat.length > 0 && t.cronogramaModo !== 'manual'
                     ? rawPartsCat.filter(p => !esEquipoFantasma(p)).length
                     : (t.resumenConteo?.equipos ?? datos.totalEquipos ?? 0);
-                const rawMatchesCat = datos.matches || t.matches || [];
+                if ((t.cronogramaModo === 'manual' || realPartsCount === 0) && rawMatchesCat.length > 0) {
+                    const uniqEq = new Set();
+                    rawMatchesCat.forEach(m => {
+                        const n1 = (m.player1?.nombre || m.player1?.name || '').trim().toLowerCase();
+                        const n2 = (m.player2?.nombre || m.player2?.name || '').trim().toLowerCase();
+                        if (n1 && n1 !== 'tbd' && !esEquipoFantasma(m.player1)) uniqEq.add(n1);
+                        if (n2 && n2 !== 'tbd' && !esEquipoFantasma(m.player2)) uniqEq.add(n2);
+                    });
+                    if (uniqEq.size > 0) realPartsCount = uniqEq.size;
+                }
                 const numMatches = Array.isArray(rawMatchesCat) && rawMatchesCat.length > 0
                     ? rawMatchesCat.filter(m => !esPartidaContraFantasma(m)).length
                     : (t.resumenConteo?.matches ?? 0);
@@ -2909,7 +2952,7 @@
         window.escanearCicloDeVidaTorneo = function(torneo) {
             if (!torneo) return { tieneGrupos: false, gruposCompletados: false, playoffsDisponibles: false, soloGruposActivos: false, esPuroBracket: true };
 
-            const matches = torneo.matches || torneo.datosChallonge?.matches || torneo.partidas || [];
+            const matches = obtenerMatchesCronogramaEfectivos(torneo);
             const groupMatches = matches.filter(m => m.group_id !== null && m.group_id !== undefined);
             const tieneGrupos = (Array.isArray(torneo.grupos) && torneo.grupos.length > 0) || groupMatches.length > 0;
 
@@ -3080,7 +3123,7 @@
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
                 estado: estadoActual,
-                matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || [],
+                matches: obtenerMatchesCronogramaEfectivos(docTorneo),
                 participantes: docTorneo.datosChallonge?.participantes || docTorneo.participantes || [],
                 standings: docTorneo.datosChallonge?.standings || docTorneo.standings || [],
                 challongeStandings: docTorneo.datosChallonge?.challongeStandings || docTorneo.challongeStandings || [],
@@ -3269,12 +3312,14 @@
 
         // --- RENDERIZADOR DE LA ETAPA "RESUMEN" (ESTILO LOL ESPORTS OVERVIEW) ---
         function renderizarEtapaResumen(docTorneo, container) {
+            const effectiveMatches = obtenerMatchesCronogramaEfectivos(docTorneo);
+            const esModoManual = (docTorneo.cronogramaModo || '').toLowerCase() === 'manual';
             const torneo = {
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
                 estado: resolverEstadoPublicoTorneo(docTorneo),
-                matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || [],
-                participantes: docTorneo.datosChallonge?.participantes || docTorneo.participantes || [],
+                matches: effectiveMatches,
+                participantes: esModoManual ? [] : (docTorneo.datosChallonge?.participantes || docTorneo.participantes || []),
                 standings: docTorneo.datosChallonge?.standings || docTorneo.standings || [],
                 challongeStandings: docTorneo.datosChallonge?.challongeStandings || docTorneo.challongeStandings || [],
                 podio: docTorneo.datosChallonge?.podio || docTorneo.podio || {}
@@ -3766,7 +3811,7 @@
         // --- RENDERIZADOR DEL CRONOGRAMA VERTICAL DE PARTIDOS (HORARIOS, RESULTADOS, VER MÁS) ---
         function renderizarCronogramaPartidos(docTorneo, animateCards = false) {
             const torneo = docTorneo.datosChallonge || docTorneo;
-            const rawMatches = Array.isArray(torneo.matches) ? [...torneo.matches] : [];
+            const rawMatches = obtenerMatchesCronogramaEfectivos(docTorneo);
             const esLigaLBL = esTorneoLigaActivo(docTorneo || torneo);
 
             // Filtrar partidas opcionales no activadas y cruces automáticos contra equipos fantasmas (BYEs)
@@ -4001,7 +4046,9 @@
                     const esSemisLower = !!(minPlayoffRound && (m.round === minPlayoffRound + 1 || absRound === 9) && playoffNegRounds.length > 2);
 
                     let rondaText = '';
-                    if (m.group_id) {
+                    if (m.rondaTextoManual) {
+                        rondaText = String(m.rondaTextoManual).trim().toUpperCase();
+                    } else if (m.group_id) {
                         rondaText = `FASE DE GRUPOS • JORNADA ${m.round || 1}`;
                     } else if (esGranFinal) {
                         rondaText = 'GRAN FINAL';
@@ -5361,7 +5408,7 @@
             const torneo = {
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
-                matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || []
+                matches: obtenerMatchesCronogramaEfectivos(docTorneo)
             };
 
             const todasMatches = torneo.matches || [];
@@ -5425,7 +5472,7 @@
 
             const estadoStr = (torneo.estado || '').toLowerCase();
             const isCompleted = estadoStr === 'complete' || estadoStr === 'ended' || estadoStr === 'finalizado';
-            const matches = torneo.matches || torneo.datosChallonge?.matches || torneo.partidas || [];
+            const matches = obtenerMatchesCronogramaEfectivos(torneo);
 
             // 1. Obtener o calcular grupos
             let grupos = Array.isArray(torneo.grupos) ? torneo.grupos : [];
@@ -6014,6 +6061,7 @@
         window.sincronizarBracketPlayoffs = async function(forzar = false) {
             const docTorneo = obtenerTorneoActivoSeguro();
             if (!docTorneo) return;
+            if (docTorneo.sinChallonge || (docTorneo.cronogramaModo || '').toLowerCase() === 'manual') return;
 
             const btnSync = document.getElementById('btn-sync-playoffs');
             if (btnSync) {
@@ -6475,7 +6523,7 @@
             const torneo = {
                 ...docTorneo,
                 ...(docTorneo.datosChallonge || {}),
-                matches: docTorneo.datosChallonge?.matches || docTorneo.matches || docTorneo.partidas || []
+                matches: obtenerMatchesCronogramaEfectivos(docTorneo)
             };
 
             const todasMatches = torneo.matches || [];
@@ -6483,8 +6531,8 @@
 
             // Si el torneo aún no tiene partidas de playoffs sincronizadas
             if (playoffMatches.length === 0) {
-                // Auto-sincronizar una vez en background
-                if (!docTorneo._syncingPlayoffs) {
+                // Auto-sincronizar una vez en background solo si usa Challonge
+                if (!docTorneo._syncingPlayoffs && !docTorneo.sinChallonge && (docTorneo.cronogramaModo || '').toLowerCase() !== 'manual') {
                     docTorneo._syncingPlayoffs = true;
                     setTimeout(() => window.sincronizarBracketPlayoffs(true), 300);
                 }
