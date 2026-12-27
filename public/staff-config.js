@@ -26,6 +26,7 @@ export const STAFF_DIRECTORY = {
     "fraaanzm@gmail.com": "LBL Fraaanzm",
     "stiven.apaza.0105@gmail.com": "LBL Stiven",
     "ferchobeltran16001600@gmail.com": "LBL Fercho",
+    "durannicolas32@gmail.com": "LBL Eunha",
 };
 
 /**

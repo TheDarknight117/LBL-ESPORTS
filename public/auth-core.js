@@ -41,7 +41,7 @@ import {
     updateDoc,
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { STAFF_DIRECTORY, getStaffNick, esCorreoStaff } from "/staff-config.js?v=316";
+import { STAFF_DIRECTORY, getStaffNick, esCorreoStaff } from "/staff-config.js?v=334";
 
 export { esCorreoStaff };
 
