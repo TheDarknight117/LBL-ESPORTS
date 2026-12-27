@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from '../public/torneos-registros-config.js';
+
+test('REGISTROS_TORNEOS_CONFIG centraliza las 6 bases de torneos LBL con panel dedicado', () => {
+    const ids = REGISTROS_TORNEOS_CONFIG.map(t => t.id);
+    assert.deepEqual(ids, [
+        'presencial_lpxcbba',
+        'scouting3',
+        'liga_lbl',
+        'scouting2',
+        'qualifier',
+        'scouting1'
+    ]);
+    for (const cfg of REGISTROS_TORNEOS_CONFIG) {
+        assert.equal(cfg.staffLabel, 'Inspeccionar inscripciones');
+        assert.ok(cfg.staffUrl && cfg.staffUrl.length > 0, `Falta staffUrl en ${cfg.id}`);
+    }
+    assert.equal(REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'scouting2')?.staffUrl, '/staff-archivo?torneo=scouting2');
+    assert.equal(REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'qualifier')?.staffUrl, '/staff-archivo?torneo=qualifier');
+    assert.equal(REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'scouting1')?.staffUrl, '/staff-archivo?torneo=scouting1');
+});
+
+test('normalizarRegistrosTorneo procesa titulares y suplentes de Torneo Presencial', () => {
+    const cfg = REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'presencial_lpxcbba');
+    const result = normalizarRegistrosTorneo(cfg, [
+        {
+            id: 'eq_1',
+            estado: 'Aceptado',
+            sedeDepartamento: 'La Paz',
+            equipo: { nombre: 'Aether Core LP', tag: 'ATL' },
+            titulares: [
+                { nombre: 'Juan Perez', ci: '123456', riotIdTorneo: 'Dystrex#ata', rolPrincipal: 'TOP', rangoMax: 'Esmeralda 1', whapp: '70000001', discord: 'dystrex' }
+            ],
+            suplentes: [
+                { nombre: 'Luis Gomez', riotIdTorneo: 'SubPlayer#LAS', rolPrincipal: 'MID', rangoMax: 'Platino 2' }
+            ]
+        }
+    ]);
+    assert.equal(result.teamsCount, 1);
+    assert.equal(result.rows.length, 2);
+    assert.equal(result.rows[0].nombreReal, 'Juan Perez');
+    assert.equal(result.rows[0].ci, '123456');
+    assert.equal(result.rows[0].esSuplente, false);
+    assert.equal(result.rows[1].esSuplente, true);
+    assert.equal(result.rows[1].equipoTag, 'ATL');
+});
+
+test('normalizarRegistrosTorneo procesa archivo histórico Scouting (top/jg/mid/adc/supp)', () => {
+    const cfg = REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'scouting1');
+    const result = normalizarRegistrosTorneo(cfg, [
+        {
+            id: 1,
+            name: 'Osotris Mantravas',
+            tag: 'OMG',
+            top: { name: 'Alejandro', phone: '61143748', discord: 'jandrobot', rank: 'Esmeralda 4', lol_id: 'Renzihto#LAS' }
+        }
+    ]);
+    assert.equal(result.teamsCount, 1);
+    assert.equal(result.rows.length, 1);
+    assert.equal(result.rows[0].riotId, 'Renzihto#LAS');
+    assert.equal(result.rows[0].nombreReal, 'Alejandro');
+    assert.equal(result.rows[0].rol, 'TOP');
+});

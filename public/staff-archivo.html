@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archivo de Inscripciones | Panel de Staff LBL</title>
+    <meta name="description" content="Panel de inspección de inscripciones históricas (Scouting 1, Scouting 2 y Open Qualifier) exclusivo para el Staff de LBL Esports.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
+    <link rel="apple-touch-icon" href="/assets/pwa-icon-192.png">
+    <meta name="theme-color" content="#06b6d4">
+
+    <link rel="stylesheet" href="/dist/output.css?v=337">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #030712; color: #e5e7eb; }
+        .glass-panel { background: rgba(10, 15, 26, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .staff-card {
+            background: #090e17;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            content-visibility: auto;
+            contain-intrinsic-size: 360px;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #060b13; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .ficha-tab-btn {
+            transition: all 0.2s ease;
+            border-bottom: 2px solid transparent;
+            color: #9ca3af;
+            background: transparent;
+        }
+        .ficha-tab-btn:hover { color: #ffffff; background-color: rgba(255,255,255,0.03); }
+        .ficha-tab-active {
+            color: #34d399 !important;
+            border-bottom: 2px solid #10b981 !important;
+            background-color: rgba(16, 185, 129, 0.08) !important;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- GATE DE AUTENTICACIÓN STAFF -->
+    <div id="archivo-auth-loading" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050505] text-white p-4">
+        <div id="archivo-spinner-block" class="flex flex-col items-center gap-3">
+            <div class="w-14 h-14 rounded-2xl bg-cyan-950/60 border border-cyan-500/40 flex items-center justify-center shadow-[0_0_25px_rgba(6,182,212,0.3)]">
+                <i class="fas fa-folder-open text-cyan-400 text-2xl animate-pulse"></i>
+            </div>
+            <p class="text-xs text-gray-400 font-mono tracking-widest uppercase flex items-center gap-2">
+                <i class="fas fa-spinner fa-spin text-cyan-400"></i> Verificando Sesión Staff...
+            </p>
+        </div>
+
+        <div id="archivo-login-fallback" class="hidden max-w-sm w-full bg-[#0a0f16] border border-cyan-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-400 text-xl shadow-lg">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-black uppercase text-white tracking-tight">Acceso Staff Archivo</h3>
+                <p class="text-xs text-gray-400 mt-1">Panel restringido. Inicia sesión en Firebase Auth con una cuenta autorizada del directorio de Staff LBL.</p>
+            </div>
+            <div id="archivo-auth-denied" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-bold">
+                <i class="fas fa-ban text-rose-400 mr-1"></i>
+                <span id="archivo-denied-text">Cuenta no autorizada como Staff</span>
+            </div>
+            <div class="space-y-2.5 pt-1">
+                <button type="button" id="btn-go-dashboard-login"
+                    class="w-full py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer">
+                    <i class="fas fa-arrow-right-to-bracket mr-1.5"></i> Iniciar Sesión Staff (/dashboard)
+                </button>
+                <button type="button" id="btn-archivo-signout" onclick="cerrarSesionStaff()"
+                    class="hidden w-full py-2 px-4 rounded-xl bg-gray-900 hover:bg-red-950/60 border border-red-500/40 text-red-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer">
+                    <i class="fas fa-sign-out-alt mr-1.5"></i> Cerrar Sesión Actual
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div id="archivo-content" class="hidden flex-col min-h-screen">
+        <!-- HEADER -->
+        <header id="archivo-header" class="w-full glass-panel sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-cyan-900/40">
+            <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <a href="/dashboard" class="flex items-center gap-2.5 group shrink-0 min-w-0">
+                        <img src="/assets/logo.webp" decoding="async" onerror="this.src='/assets/logo.png'" alt="LBL Logo" class="h-8 sm:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+                        <div class="flex flex-col text-left min-w-0">
+                            <span class="text-sm sm:text-base md:text-lg font-black tracking-wider uppercase italic leading-none text-white truncate">
+                                LBL <span id="header-torneo-accent" class="text-cyan-400">SCOUTING 2</span>
+                            </span>
+                            <p class="text-[9px] sm:text-[10px] font-bold tracking-widest text-gray-400 uppercase truncate mt-0.5" id="user-display">
+                                Sesión: Staff
+                            </p>
+                        </div>
+                    </a>
+                    <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+                        <a href="/dashboard" class="px-2.5 py-1.5 rounded-xl bg-gray-900/80 border border-gray-700/60 text-gray-300 font-bold text-[11px] uppercase" title="Volver al Dashboard">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <button type="button" onclick="cerrarSesionStaff()" class="border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition-all cursor-pointer">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SELECTOR RÁPIDO ENTRE LOS 3 ARCHIVOS + BOTONES -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <div class="flex items-center gap-1 bg-[#030712] p-1 rounded-xl border border-gray-800">
+                        <button type="button" onclick="cambiarTorneoArchivo('scouting2')" id="switch-scouting2" class="px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all">SC2</button>
+                        <button type="button" onclick="cambiarTorneoArchivo('qualifier')" id="switch-qualifier" class="px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all">Open Q</button>
+                        <button type="button" onclick="cambiarTorneoArchivo('scouting1')" id="switch-scouting1" class="px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all">SC1</button>
+                    </div>
+                    <a href="/dashboard" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700/70 text-gray-200 font-black text-xs uppercase tracking-wider transition-all">
+                        <i class="fas fa-arrow-left text-[10px]"></i> Dashboard
+                    </a>
+                    <button type="button" onclick="exportarArchivoCSV()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-500 border border-emerald-500/40 text-emerald-300 hover:text-black font-black text-[10px] sm:text-xs uppercase tracking-wider transition-all cursor-pointer">
+                        <i class="fas fa-file-csv"></i> CSV
+                    </button>
+                    <button type="button" onclick="cerrarSesionStaff()" class="hidden sm:inline-flex items-center justify-center border border-red-900/50 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer" title="Cerrar sesión">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow w-full max-w-[1440px] mx-auto p-3 sm:p-5 md:p-6 space-y-4 sm:space-y-5">
+            <!-- BANNER TÍTULO DEL TORNEO -->
+            <div id="archivo-title-banner" class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-l-4 border-cyan-500">
+                <div class="min-w-0">
+                    <h1 id="archivo-title" class="text-base sm:text-xl font-black uppercase tracking-wider text-white flex items-center gap-2.5">
+                        <i class="fas fa-shield-halved text-cyan-400"></i> Archivo Oficial: Scouting Tournament 2
+                    </h1>
+                    <p id="archivo-subtitle" class="text-xs text-gray-400 mt-1">
+                        Registro histórico completo de equipos inscritos, titulares, suplentes, Discord, WhatsApp y perfiles OP.GG.
+                    </p>
+                </div>
+                <div class="text-left md:text-right shrink-0">
+                    <span class="block text-[9px] font-black uppercase tracking-widest text-gray-500">Fuente de Datos</span>
+                    <span id="archivo-source-label" class="text-xs font-mono font-bold text-cyan-400">/assets/scouting2.json</span>
+                </div>
+            </div>
+
+            <!-- STATS CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="glass-panel rounded-2xl p-4">
+                    <span class="block text-[10px] font-black uppercase tracking-widest text-gray-400">Total Equipos</span>
+                    <span id="stat-teams" class="block text-2xl sm:text-3xl font-black text-white mt-1">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-4">
+                    <span class="block text-[10px] font-black uppercase tracking-widest text-gray-400">Total Jugadores</span>
+                    <span id="stat-players" class="block text-2xl sm:text-3xl font-black text-cyan-400 mt-1">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-4">
+                    <span class="block text-[10px] font-black uppercase tracking-widest text-gray-400">Titulares</span>
+                    <span id="stat-titulares" class="block text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-4">
+                    <span class="block text-[10px] font-black uppercase tracking-widest text-gray-400">Suplentes</span>
+                    <span id="stat-suplentes" class="block text-2xl sm:text-3xl font-black text-amber-400 mt-1">0</span>
+                </div>
+            </div>
+
+            <!-- TOOLBAR: BÚSQUEDA & TOGGLE VISTA -->
+            <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs font-bold text-gray-400 shrink-0">
+                    <i class="fas fa-filter text-cyan-400"></i>
+                    <span id="archivo-results-label">0 equipos mostrados</span>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 md:max-w-2xl">
+                    <div class="relative flex-1">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                        <input type="text" id="archivo-search" oninput="renderArchivoTeams()" placeholder="Buscar equipo, tag, jugador, Riot ID, celular o Discord..." class="w-full bg-[#030712] border border-gray-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white font-bold outline-none focus:border-cyan-400 transition-colors">
+                    </div>
+                    <div class="flex items-center gap-1 bg-[#030712] p-1 rounded-xl border border-gray-800 shrink-0 self-end sm:self-auto">
+                        <button type="button" id="btn-view-cards" onclick="setArchivoView('cards')" class="px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                            <i class="fas fa-th-large"></i> Tarjetas
+                        </button>
+                        <button type="button" id="btn-view-table" onclick="setArchivoView('table')" class="px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all flex items-center gap-1.5 text-gray-400 hover:text-white border border-transparent">
+                            <i class="fas fa-list"></i> Tabla
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOADING / ERROR -->
+            <div id="archivo-loading" class="hidden glass-panel rounded-2xl py-16 text-center text-gray-400 font-bold text-xs uppercase tracking-widest">
+                <i class="fas fa-spinner fa-spin text-cyan-400 text-xl mb-2 block"></i>
+                Cargando equipos inscritos...
+            </div>
+            <div id="archivo-error" class="hidden glass-panel rounded-2xl py-12 text-center text-rose-300 font-bold text-xs"></div>
+
+            <!-- VISTA TARJETAS (ESTILO /staff-scouting) -->
+            <div id="archivo-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+            <!-- VISTA TABLA -->
+            <div id="archivo-table-wrap" class="hidden glass-panel rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-gray-800 bg-[#0a101c] text-[10px] font-black uppercase tracking-wider text-gray-400">
+                                <th class="py-3 px-4">#</th>
+                                <th class="py-3 px-4">Equipo</th>
+                                <th class="py-3 px-4">Capitán / Referencia</th>
+                                <th class="py-3 px-4">Titulares</th>
+                                <th class="py-3 px-4">Suplentes</th>
+                                <th class="py-3 px-4 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archivo-table-body" class="divide-y divide-gray-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: REVISAR FICHA COMPLETA DEL EQUIPO (ESTILO /staff-presencial & /staff-scouting) -->
+    <div id="modal-ficha-archivo" onmousedown="this._mdTarget = event.target" onclick="if(event.target === this && this._mdTarget === this) cerrarFichaArchivo()" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-start sm:items-center justify-center z-50 p-2 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="glass-panel bg-[#070c14] border border-gray-800 rounded-2xl sm:rounded-3xl max-w-5xl w-full shadow-2xl my-3 sm:my-auto max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- HEADER -->
+            <div class="px-4 sm:px-6 py-4 border-b border-gray-800 bg-[#090f18] flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="ficha-tag-badge" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-black/70 border border-cyan-500/40 flex items-center justify-center text-cyan-300 font-black font-mono text-xs shrink-0">TAG</div>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 id="ficha-team-name" class="text-base sm:text-xl font-black uppercase text-white truncate">Equipo</h3>
+                            <span id="ficha-team-tag-pill" class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 font-mono font-black text-[10px] uppercase">[TAG]</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-black text-[9px] uppercase tracking-wider">Archivo</span>
+                        </div>
+                        <p id="ficha-team-meta" class="text-[11px] font-semibold text-gray-400 truncate mt-0.5">Archivo Histórico</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarFichaArchivo()" class="w-9 h-9 rounded-xl bg-gray-800 hover:bg-rose-600 text-gray-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- TABS FLUSH -->
+            <div class="flex items-center overflow-x-auto no-scrollbar border-b border-gray-800 bg-[#060b13] px-2 sm:px-4 shrink-0">
+                <button type="button" id="ficha-tab-btn-general" onclick="cambiarTabFichaArchivo('general')" class="ficha-tab-btn ficha-tab-active px-4 py-3 text-[11px] font-black uppercase tracking-wider whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-circle-info"></i> General
+                </button>
+                <button type="button" id="ficha-tab-btn-capitan" onclick="cambiarTabFichaArchivo('capitan')" class="ficha-tab-btn px-4 py-3 text-[11px] font-black uppercase tracking-wider whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-crown text-amber-400"></i> Capitán
+                </button>
+                <button type="button" id="ficha-tab-btn-roster" onclick="cambiarTabFichaArchivo('roster')" class="ficha-tab-btn px-4 py-3 text-[11px] font-black uppercase tracking-wider whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-users text-cyan-400"></i> Roster
+                    <span id="ficha-roster-count-badge" class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- CONTENIDO DE TABS -->
+            <div id="ficha-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-[#040811]"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import "/app-version.js?v=337";
+        import { auth } from "/firebase-config.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { esCorreoStaff, getStaffNick } from "/staff-config.js?v=334";
+
+        const TORNEOS_ARCHIVO = {
+            scouting2: {
+                id: 'scouting2',
+                label: 'SCOUTING 2',
+                title: 'Archivo Oficial: Scouting Tournament 2',
+                subtitle: 'Inscripciones históricas del Scouting Tournament 2 con titulares, suplentes, Discord, WhatsApp y perfiles OP.GG.',
+                source: '/assets/scouting2.json',
+                accentText: 'text-cyan-400',
+                accentBorder: 'border-cyan-500',
+                switchActive: 'bg-cyan-500 text-black'
+            },
+            qualifier: {
+                id: 'qualifier',
+                label: 'OPEN QUALIFIER',
+                title: 'Archivo Oficial: Open Qualifier LBL',
+                subtitle: 'Inscripciones históricas del clasificatorio Open Qualifier LBL con titulares, suplentes, contactos y OP.GG.',
+                source: '/assets/qualifier.json',
+                accentText: 'text-purple-400',
+                accentBorder: 'border-purple-500',
+                switchActive: 'bg-purple-500 text-white'
+            },
+            scouting1: {
+                id: 'scouting1',
+                label: 'SCOUTING 1',
+                title: 'Archivo Oficial: Scouting Tournament 1',
+                subtitle: 'Inscripciones históricas del Scouting Tournament 1 (Septiembre 2025) con contactos y perfiles OP.GG.',
+                source: '/assets/scouting1.json',
+                accentText: 'text-sky-400',
+                accentBorder: 'border-sky-500',
+                switchActive: 'bg-sky-500 text-black'
+            }
+        };
+
+        const ROLES_TITULAR = [
+            { key: 'top', label: 'TOP', color: 'text-sky-400' },
+            { key: 'jg', label: 'JG', color: 'text-emerald-400' },
+            { key: 'mid', label: 'MID', color: 'text-amber-400' },
+            { key: 'adc', label: 'ADC', color: 'text-rose-400' },
+            { key: 'supp', label: 'SUPP', color: 'text-teal-400' }
+        ];
+
+        let currentTorneoId = 'scouting2';
+        let currentTeams = [];
+        let currentView = 'cards';
+        let cacheByTorneo = new Map();
+
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+
+        const cleanPhone = (phone) => {
+            const digits = String(phone ?? '').replace(/\D+/g, '');
+            if (!digits) return '';
+            if (digits.length === 8) return `591${digits}`;
+            return digits;
+        };
+
+        const getEquipoTitulares = (team) => ROLES_TITULAR
+            .map(r => ({ ...r, data: team[r.key] }))
+            .filter(r => r.data && typeof r.data === 'object' && (r.data.lol_id || r.data.name));
+
+        const getEquipoSuplentes = (team) => {
+            if (Array.isArray(team.subs)) {
+                return team.subs.filter(s => s && typeof s === 'object' && (s.lol_id || s.name));
+            }
+            if (team.sub && typeof team.sub === 'object' && (team.sub.lol_id || team.sub.name)) {
+                return [team.sub];
+            }
+            return [];
+        };
+
+        const getCapitan = (team) => {
+            const tits = getEquipoTitulares(team);
+            return tits[0]?.data || null;
+        };
+
+        function readTorneoFromUrl() {
+            const p = new URLSearchParams(window.location.search).get('torneo') || '';
+            const norm = p.toLowerCase().trim();
+            if (norm === 'sc1' || norm === 'scouting1') return 'scouting1';
+            if (norm === 'sc2' || norm === 'scouting2') return 'scouting2';
+            if (norm === 'qualifier' || norm === 'openq' || norm === 'open-qualifier') return 'qualifier';
+            return 'scouting2';
+        }
+
+        function applyTorneoTheme(cfg) {
+            document.title = `${cfg.label} | Panel de Staff LBL`;
+            document.getElementById('header-torneo-accent').textContent = cfg.label;
+            document.getElementById('header-torneo-accent').className = cfg.accentText;
+            document.getElementById('archivo-title').innerHTML = `<i class="fas fa-shield-halved ${cfg.accentText}"></i> ${esc(cfg.title)}`;
+            document.getElementById('archivo-subtitle').textContent = cfg.subtitle;
+            document.getElementById('archivo-source-label').textContent = cfg.source;
+            document.getElementById('archivo-source-label').className = `text-xs font-mono font-bold ${cfg.accentText}`;
+            const banner = document.getElementById('archivo-title-banner');
+            banner.className = `glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-l-4 ${cfg.accentBorder}`;
+            const loginBtn = document.getElementById('btn-go-dashboard-login');
+            if (loginBtn) {
+                loginBtn.onclick = () => {
+                    window.location.href = `/dashboard?redirect=${encodeURIComponent('/staff-archivo?torneo=' + cfg.id)}`;
+                };
+            }
+
+            Object.values(TORNEOS_ARCHIVO).forEach(t => {
+                const btn = document.getElementById(`switch-${t.id}`);
+                if (!btn) return;
+                btn.className = `px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all ${t.id === cfg.id ? t.switchActive : 'text-gray-400 hover:text-white'}`;
+            });
+        }
+
+        async function loadTorneoData(torneoId) {
+            currentTorneoId = torneoId;
+            const cfg = TORNEOS_ARCHIVO[torneoId] || TORNEOS_ARCHIVO.scouting2;
+            applyTorneoTheme(cfg);
+
+            const loadingEl = document.getElementById('archivo-loading');
+            const errorEl = document.getElementById('archivo-error');
+            errorEl.classList.add('hidden');
+
+            if (cacheByTorneo.has(torneoId)) {
+                currentTeams = cacheByTorneo.get(torneoId);
+                updateStats();
+                window.renderArchivoTeams();
+                return;
+            }
+
+            loadingEl.classList.remove('hidden');
+            document.getElementById('archivo-cards-grid').innerHTML = '';
+            document.getElementById('archivo-table-body').innerHTML = '';
+
+            try {
+                const resp = await fetch(cfg.source);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status} al leer ${cfg.source}`);
+                const data = await resp.json();
+                currentTeams = Array.isArray(data) ? data : [];
+                cacheByTorneo.set(torneoId, currentTeams);
+                updateStats();
+                window.renderArchivoTeams();
+            } catch (err) {
+                errorEl.textContent = `No se pudo cargar ${cfg.source}: ${err?.message || err}`;
+                errorEl.classList.remove('hidden');
+            } finally {
+                loadingEl.classList.add('hidden');
+            }
+        }
+
+        function updateStats() {
+            let titulares = 0;
+            let suplentes = 0;
+            currentTeams.forEach(t => {
+                titulares += getEquipoTitulares(t).length;
+                suplentes += getEquipoSuplentes(t).length;
+            });
+            document.getElementById('stat-teams').textContent = String(currentTeams.length);
+            document.getElementById('stat-players').textContent = String(titulares + suplentes);
+            document.getElementById('stat-titulares').textContent = String(titulares);
+            document.getElementById('stat-suplentes').textContent = String(suplentes);
+        }
+
+        function getFilteredTeams() {
+            const term = (document.getElementById('archivo-search')?.value || '').trim().toLowerCase();
+            if (!term) return currentTeams;
+            return currentTeams.filter(team => {
+                const parts = [team.name, team.tag];
+                getEquipoTitulares(team).forEach(r => {
+                    parts.push(r.data.name, r.data.lol_id, r.data.discord, r.data.phone, r.data.rank, r.data.sec_role);
+                });
+                getEquipoSuplentes(team).forEach(s => {
+                    parts.push(s.name, s.lol_id, s.discord, s.phone, s.rank, s.sec_role);
+                });
+                return parts.join(' ').toLowerCase().includes(term);
+            });
+        }
+
+        window.renderArchivoTeams = () => {
+            const teams = getFilteredTeams();
+            const label = document.getElementById('archivo-results-label');
+            if (label) label.textContent = `${teams.length} equipo${teams.length === 1 ? '' : 's'} mostrado${teams.length === 1 ? '' : 's'}`;
+
+            const cardsGrid = document.getElementById('archivo-cards-grid');
+            const tableWrap = document.getElementById('archivo-table-wrap');
+            const tableBody = document.getElementById('archivo-table-body');
+
+            cardsGrid.classList.toggle('hidden', currentView !== 'cards');
+            tableWrap.classList.toggle('hidden', currentView !== 'table');
+
+            if (teams.length === 0) {
+                const empty = `<div class="col-span-full py-12 text-center text-gray-500 font-bold uppercase text-xs">No se encontraron equipos con ese filtro.</div>`;
+                cardsGrid.innerHTML = empty;
+                tableBody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-500 font-bold uppercase text-xs">No se encontraron equipos con ese filtro.</td></tr>`;
+                return;
+            }
+
+            if (currentView === 'cards') {
+                cardsGrid.innerHTML = teams.map(team => {
+                    const idx = currentTeams.indexOf(team);
+                    const tag = String(team.tag || team.name?.slice(0, 3) || 'LBL').toUpperCase();
+                    const cap = getCapitan(team);
+                    const waDigits = cleanPhone(cap?.phone);
+                    const titulares = getEquipoTitulares(team);
+                    const subs = getEquipoSuplentes(team);
+
+                    const rosterRows = ROLES_TITULAR.map(r => {
+                        const p = team[r.key];
+                        if (!p || (!p.lol_id && !p.name)) return '';
+                        return `
+                            <div class="flex items-center justify-between gap-2 py-1 text-[11px] border-b border-gray-800/50 last:border-b-0">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-8 font-black text-[9px] uppercase ${r.color} shrink-0">${r.label}</span>
+                                    <span class="font-bold text-gray-100 truncate">${esc(p.lol_id || p.name)}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="text-[10px] text-gray-400 font-semibold max-w-[92px] truncate">${esc(p.rank || 'N/D')}</span>
+                                    ${p.opgg ? `<a href="${esc(p.opgg)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 text-[10px]" title="Ver OP.GG"><i class="fas fa-arrow-up-right-from-square"></i></a>` : ''}
+                                </div>
+                            </div>`;
+                    }).join('');
+
+                    return `
+                        <article class="staff-card rounded-2xl p-4 flex flex-col justify-between gap-3.5 shadow-lg hover:border-cyan-500/40 transition-colors">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-11 h-11 rounded-xl bg-black/70 border border-gray-700/80 flex items-center justify-center font-mono font-black text-xs text-cyan-300 shrink-0">
+                                            ${esc(tag.slice(0, 4))}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-sm font-black uppercase text-white truncate leading-tight">${esc(team.name || 'Equipo')}</h3>
+                                            <div class="flex items-center gap-1.5 mt-0.5 text-[10px] font-bold text-gray-400">
+                                                <span class="text-cyan-400 font-mono">[${esc(tag)}]</span>
+                                                <span>•</span>
+                                                <span>${titulares.length} titulares</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full bg-gray-800/90 border border-gray-700 text-gray-300 text-[9px] font-black uppercase tracking-wider shrink-0">Archivo</span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-800/70">
+                                    <div class="min-w-0">
+                                        <span class="block text-[9px] font-black uppercase tracking-wider text-gray-500">Capitán / Contacto</span>
+                                        <span class="block text-xs font-bold text-gray-200 truncate">${esc(cap?.name || 'Sin nombre')}</span>
+                                    </div>
+                                    ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/35 text-[10px] font-black flex items-center gap-1 shrink-0 transition-all"><i class="fab fa-whatsapp"></i> Chat</a>` : ''}
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <span class="text-[9px] font-black uppercase tracking-widest text-gray-500">Roster Titular</span>
+                                        ${subs.length > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[9px] font-black">+${subs.length} suplente${subs.length === 1 ? '' : 's'}</span>` : `<span class="text-[9px] text-gray-600 font-bold">Sin suplentes</span>`}
+                                    </div>
+                                    <div class="rounded-xl bg-[#040812] border border-gray-800/80 px-3 py-2">
+                                        ${rosterRows || '<div class="text-[11px] text-gray-500 py-2 text-center">Sin jugadores registrados</div>'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-800/70">
+                                <span class="text-[10px] font-mono text-gray-500">ID #${esc(team.id ?? (idx + 1))}</span>
+                                <button type="button" onclick="abrirFichaArchivo(${idx})" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all flex items-center gap-1.5">
+                                    <i class="fas fa-id-card"></i> Revisar Ficha
+                                </button>
+                            </div>
+                        </article>`;
+                }).join('');
+            } else {
+                tableBody.innerHTML = teams.map(team => {
+                    const idx = currentTeams.indexOf(team);
+                    const cap = getCapitan(team);
+                    const waDigits = cleanPhone(cap?.phone);
+                    const tits = getEquipoTitulares(team).length;
+                    const subs = getEquipoSuplentes(team).length;
+                    return `
+                        <tr class="hover:bg-white/[0.03] transition-colors">
+                            <td class="py-2.5 px-4 font-mono text-gray-500">${esc(team.id ?? (idx + 1))}</td>
+                            <td class="py-2.5 px-4">
+                                <div class="font-black text-white uppercase">${esc(team.name || 'Equipo')}</div>
+                                <span class="text-[10px] font-mono text-cyan-400">[${esc(String(team.tag || '').toUpperCase())}]</span>
+                            </td>
+                            <td class="py-2.5 px-4">
+                                <div class="font-bold text-gray-200">${esc(cap?.name || '—')}</div>
+                                ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-emerald-400 hover:underline font-mono"><i class="fab fa-whatsapp mr-1"></i>${esc(cap?.phone)}</a>` : ''}
+                            </td>
+                            <td class="py-2.5 px-4 font-bold text-emerald-400">${tits}</td>
+                            <td class="py-2.5 px-4 font-bold text-amber-400">${subs}</td>
+                            <td class="py-2.5 px-4 text-right">
+                                <button type="button" onclick="abrirFichaArchivo(${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all">
+                                    Revisar Ficha
+                                </button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+        };
+
+        window.setArchivoView = (mode) => {
+            currentView = mode === 'table' ? 'table' : 'cards';
+            const btnCards = document.getElementById('btn-view-cards');
+            const btnTable = document.getElementById('btn-view-table');
+            btnCards.className = `px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all flex items-center gap-1.5 ${currentView === 'cards' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-gray-400 hover:text-white border border-transparent'}`;
+            btnTable.className = `px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all flex items-center gap-1.5 ${currentView === 'table' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-gray-400 hover:text-white border border-transparent'}`;
+            window.renderArchivoTeams();
+        };
+
+        window.cambiarTorneoArchivo = (torneoId) => {
+            if (!TORNEOS_ARCHIVO[torneoId]) return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('torneo', torneoId);
+            window.history.replaceState({}, '', url.toString());
+            loadTorneoData(torneoId);
+        };
+
+        window.copiarDiscordArchivo = async (btn, discordValue) => {
+            if (!discordValue) return;
+            try {
+                await navigator.clipboard.writeText(discordValue);
+                const oldHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check text-emerald-300"></i>';
+                btn.title = '¡Copiado!';
+                setTimeout(() => {
+                    btn.innerHTML = oldHtml;
+                    btn.title = `Copiar Discord: ${discordValue}`;
+                }, 1400);
+            } catch (_) {}
+        };
+
+        let activeFichaIdx = -1;
+        let activeFichaTab = 'general';
+
+        window.copiarTextoFicha = async (btn, texto) => {
+            if (!texto) return;
+            try {
+                await navigator.clipboard.writeText(String(texto));
+                const oldHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check text-emerald-300"></i>';
+                setTimeout(() => { btn.innerHTML = oldHtml; }, 1300);
+            } catch (_) {}
+        };
+
+        const jsAttr = (val) => String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+        function renderFieldBox(label, value, { valueCls = 'text-white', copyable = false, waUrl = '' } = {}) {
+            const str = String(value ?? '').trim();
+            const display = str || 'No registrado';
+            const copyBtn = (copyable && str)
+                ? `<button type="button" onclick="copiarTextoFicha(this, '${jsAttr(str)}')" title="Copiar ${esc(label)}" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-gray-700/80 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer transition-all shrink-0"><i class="far fa-copy text-xs"></i></button>`
+                : '';
+            const chatBtn = (waUrl && str)
+                ? `<a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase flex items-center gap-1 shrink-0 transition-all"><i class="fab fa-whatsapp"></i> Chat</a>`
+                : '';
+            return `
+                <div class="rounded-xl bg-[#070d18] border border-gray-800/90 px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <span class="block text-[9px] font-black uppercase tracking-wider text-gray-500">${esc(label)}</span>
+                        ${waUrl && str
+                            ? `<a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="block text-xs font-bold ${valueCls} hover:underline truncate mt-0.5">${esc(display)} <i class="fas fa-arrow-up-right-from-square text-[9px] ml-0.5 opacity-75"></i></a>`
+                            : `<span class="block text-xs font-bold ${str ? valueCls : 'text-gray-600 italic'} break-words mt-0.5">${esc(display)}</span>`}
+                    </div>
+                    ${(copyBtn || chatBtn) ? `<div class="flex items-center gap-1.5 shrink-0">${copyBtn}${chatBtn}</div>` : ''}
+                </div>`;
+        }
+
+        function renderRichPlayerCard(badgeText, roleCls, p) {
+            const waDigits = cleanPhone(p.phone);
+            const waUrl = waDigits ? `https://wa.me/${waDigits}` : '';
+            return `
+                <article class="rounded-2xl bg-[#09111e] border border-gray-800 p-4 space-y-2.5 shadow-md">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800/80">
+                        <span class="px-2.5 py-1 rounded-lg bg-gray-900 border border-gray-700/80 text-[10px] font-black uppercase tracking-wider ${roleCls}">${esc(badgeText)}</span>
+                        ${p.opgg
+                            ? `<a href="${esc(p.opgg)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500 border border-sky-500/40 text-sky-300 hover:text-black text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"><i class="fas fa-chart-line"></i> OP.GG LAS</a>`
+                            : `<span class="text-[10px] text-gray-600 font-bold uppercase">Sin OP.GG</span>`}
+                    </div>
+                    ${renderFieldBox('Riot ID LAS (Oficial de Juego)', p.lol_id, { valueCls: 'text-white font-mono', copyable: true })}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${renderFieldBox('Nombre Completo', p.name, { valueCls: 'text-gray-100', copyable: true })}
+                        ${renderFieldBox('WhatsApp / Celular', p.phone, { valueCls: 'text-emerald-400 font-mono', copyable: true, waUrl })}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${renderFieldBox('Discord', p.discord, { valueCls: 'text-indigo-300 font-mono', copyable: true })}
+                        ${renderFieldBox('Rango Solo/Dúo', p.rank || 'N/D', { valueCls: 'text-amber-300' })}
+                    </div>
+                    ${renderFieldBox('Rol Secundario', p.sec_role || 'No especificado', { valueCls: 'text-purple-300' })}
+                </article>`;
+        }
+
+        function renderFichaActiveTab() {
+            const team = currentTeams[activeFichaIdx];
+            if (!team) return;
+            const cfg = TORNEOS_ARCHIVO[currentTorneoId] || TORNEOS_ARCHIVO.scouting2;
+            const tits = getEquipoTitulares(team);
+            const subs = getEquipoSuplentes(team);
+            const cap = getCapitan(team);
+            const tag = String(team.tag || team.name?.slice(0, 3) || 'LBL').toUpperCase();
+
+            ['general', 'capitan', 'roster'].forEach(tab => {
+                const btn = document.getElementById(`ficha-tab-btn-${tab}`);
+                if (!btn) return;
+                btn.classList.toggle('ficha-tab-active', tab === activeFichaTab);
+            });
+
+            const body = document.getElementById('ficha-body');
+            if (activeFichaTab === 'general') {
+                body.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-[#09111e] border border-gray-800 p-5 space-y-4">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800">
+                                <h4 class="text-xs font-black uppercase tracking-widest text-rose-400 flex items-center gap-2"><i class="fas fa-id-card"></i> Identidad del Equipo</h4>
+                                <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[9px] font-black uppercase">Región LAS</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                ${renderFieldBox('Nombre Oficial', team.name || 'Equipo', { valueCls: 'text-white uppercase', copyable: true })}
+                                ${renderFieldBox('TAG', `[${tag}]`, { valueCls: 'text-emerald-400 font-mono' })}
+                                ${renderFieldBox('Torneo / Edición', cfg.label, { valueCls: 'text-cyan-300' })}
+                                ${renderFieldBox('ID de Registro', `#${team.id ?? (activeFichaIdx + 1)}`, { valueCls: 'text-gray-200 font-mono' })}
+                            </div>
+                        </div>
+                        <div class="rounded-2xl bg-[#09111e] border border-gray-800 p-5 space-y-4">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800">
+                                <h4 class="text-xs font-black uppercase tracking-widest text-emerald-400 flex items-center gap-2"><i class="fas fa-users-viewfinder"></i> Resumen del Roster</h4>
+                                <span class="text-[10px] font-mono text-gray-400">${esc(cfg.source)}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <div class="rounded-xl bg-[#070d18] border border-gray-800 p-3 text-center">
+                                    <span class="block text-[9px] font-black uppercase text-gray-500">Titulares</span>
+                                    <span class="block text-2xl font-black text-emerald-400 mt-1">${tits.length}</span>
+                                </div>
+                                <div class="rounded-xl bg-[#070d18] border border-gray-800 p-3 text-center">
+                                    <span class="block text-[9px] font-black uppercase text-gray-500">Suplentes</span>
+                                    <span class="block text-2xl font-black text-amber-400 mt-1">${subs.length}</span>
+                                </div>
+                                <div class="rounded-xl bg-[#070d18] border border-gray-800 p-3 text-center">
+                                    <span class="block text-[9px] font-black uppercase text-gray-500">Total</span>
+                                    <span class="block text-2xl font-black text-cyan-400 mt-1">${tits.length + subs.length}</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="cambiarTabFichaArchivo('capitan')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all"><i class="fas fa-crown mr-1.5"></i> Ver Capitán</button>
+                                <button type="button" onclick="cambiarTabFichaArchivo('roster')" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all"><i class="fas fa-users mr-1.5"></i> Ver Roster Completo (${tits.length + subs.length})</button>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            if (activeFichaTab === 'capitan') {
+                if (!cap) {
+                    body.innerHTML = `<div class="rounded-2xl bg-[#09111e] border border-gray-800 p-8 text-center text-gray-500 text-xs font-bold uppercase">Sin capitán o contacto registrado.</div>`;
+                    return;
+                }
+                const waDigits = cleanPhone(cap.phone);
+                const waUrl = waDigits ? `https://wa.me/${waDigits}` : '';
+                body.innerHTML = `
+                    <div class="rounded-2xl bg-[#09111e] border border-gray-800 p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800">
+                            <h4 class="text-xs font-black uppercase tracking-widest text-amber-400 flex items-center gap-2"><i class="fas fa-crown"></i> Capitán / Contacto Principal del Equipo</h4>
+                            ${cap.opgg ? `<a href="${esc(cap.opgg)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500 border border-sky-500/40 text-sky-300 hover:text-black text-[10px] font-black uppercase flex items-center gap-1.5 transition-all"><i class="fas fa-chart-line"></i> OP.GG LAS</a>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${renderFieldBox('Nombre Completo', cap.name, { valueCls: 'text-white', copyable: true })}
+                            ${renderFieldBox('Riot ID LAS', cap.lol_id, { valueCls: 'text-cyan-300 font-mono', copyable: true })}
+                            ${renderFieldBox('WhatsApp (Celular)', cap.phone, { valueCls: 'text-emerald-400 font-mono', copyable: true, waUrl })}
+                            ${renderFieldBox('Discord', cap.discord, { valueCls: 'text-indigo-300 font-mono', copyable: true })}
+                            ${renderFieldBox('Rango Solo/Dúo', cap.rank || 'N/D', { valueCls: 'text-amber-300' })}
+                            ${renderFieldBox('Rol Secundario', cap.sec_role || 'No especificado', { valueCls: 'text-purple-300' })}
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            // Tab ROSTER (2-column rich cards matching screenshot 5)
+            body.innerHTML = `
+                <div class="space-y-6">
+                    <section class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-xs font-black uppercase tracking-widest text-sky-400 flex items-center gap-2"><i class="fas fa-users"></i> Alineación Titular Oficial (${tits.length} Jugadores)</h4>
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] font-black uppercase">${tits.length} Titulares</span>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            ${tits.map((r, i) => renderRichPlayerCard(`[${r.label}] TITULAR ${i + 1}`, r.color, r.data)).join('') || '<p class="text-xs text-gray-500">Sin titulares registrados.</p>'}
+                        </div>
+                    </section>
+                    <section class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-xs font-black uppercase tracking-widest text-amber-400 flex items-center gap-2"><i class="fas fa-user-plus"></i> Suplentes Registrados (${subs.length})</h4>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-black uppercase">${subs.length} Suplente${subs.length === 1 ? '' : 's'}</span>
+                        </div>
+                        ${subs.length > 0
+                            ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${subs.map((s, i) => renderRichPlayerCard(`[${String(s.role || 'SUB').toUpperCase()}] SUPLENTE ${i + 1}`, 'text-amber-400', s)).join('')}</div>`
+                            : `<div class="rounded-2xl bg-[#09111e] border border-gray-800 p-6 text-center text-xs text-gray-500 font-bold uppercase">Este equipo no registró suplentes.</div>`}
+                    </section>
+                </div>`;
+        }
+
+        window.cambiarTabFichaArchivo = (tab) => {
+            activeFichaTab = tab;
+            renderFichaActiveTab();
+        };
+
+        window.abrirFichaArchivo = (idx) => {
+            const team = currentTeams[idx];
+            if (!team) return;
+            activeFichaIdx = idx;
+            activeFichaTab = 'roster'; // Directo al roster completo de inspección profunda
+            const cfg = TORNEOS_ARCHIVO[currentTorneoId] || TORNEOS_ARCHIVO.scouting2;
+            const tag = String(team.tag || team.name?.slice(0, 3) || 'LBL').toUpperCase();
+            const totalPlayers = getEquipoTitulares(team).length + getEquipoSuplentes(team).length;
+
+            document.getElementById('ficha-tag-badge').textContent = tag.slice(0, 4);
+            document.getElementById('ficha-team-name').textContent = team.name || 'Equipo';
+            document.getElementById('ficha-team-tag-pill').textContent = `[${tag}]`;
+            document.getElementById('ficha-team-meta').textContent = `${cfg.label} • ID #${team.id ?? (idx + 1)} • ${cfg.source}`;
+            document.getElementById('ficha-roster-count-badge').textContent = String(totalPlayers);
+
+            renderFichaActiveTab();
+
+            const modal = document.getElementById('modal-ficha-archivo');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.cerrarFichaArchivo = () => {
+            const modal = document.getElementById('modal-ficha-archivo');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.exportarArchivoCSV = () => {
+            const teams = getFilteredTeams();
+            if (!teams.length) return;
+            const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const headers = ['Torneo', 'Equipo', 'TAG', 'Rol', 'Suplente', 'Riot ID', 'Rango', 'Rol Secundario', 'Nombre Real', 'WhatsApp', 'Discord', 'OP.GG'];
+            const lines = [headers.join(',')];
+            teams.forEach(t => {
+                getEquipoTitulares(t).forEach(r => {
+                    const p = r.data;
+                    lines.push([currentTorneoId, t.name, t.tag, r.label, 'NO', p.lol_id, p.rank, p.sec_role, p.name, p.phone, p.discord, p.opgg].map(csvCell).join(','));
+                });
+                getEquipoSuplentes(t).forEach(s => {
+                    lines.push([currentTorneoId, t.name, t.tag, s.role || 'SUB', 'SI', s.lol_id, s.rank, s.sec_role, s.name, s.phone, s.discord, s.opgg].map(csvCell).join(','));
+                });
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lbl_archivo_${currentTorneoId}_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        window.cerrarSesionStaff = async () => {
+            await signOut(auth);
+            window.location.href = '/dashboard';
+        };
+
+        const initialTorneo = readTorneoFromUrl();
+        applyTorneoTheme(TORNEOS_ARCHIVO[initialTorneo]);
+
+        onAuthStateChanged(auth, (user) => {
+            const authOverlay = document.getElementById('archivo-auth-loading');
+            const spinnerBlock = document.getElementById('archivo-spinner-block');
+            const fallback = document.getElementById('archivo-login-fallback');
+            const denied = document.getElementById('archivo-auth-denied');
+            const deniedText = document.getElementById('archivo-denied-text');
+            const signoutBtn = document.getElementById('btn-archivo-signout');
+            const content = document.getElementById('archivo-content');
+
+            if (user && esCorreoStaff(user.email)) {
+                const nick = getStaffNick(user.email) || user.email;
+                document.getElementById('user-display').textContent = `Sesión: ${nick}`;
+                authOverlay.classList.add('hidden');
+                content.classList.remove('hidden');
+                content.classList.add('flex');
+                loadTorneoData(initialTorneo);
+            } else {
+                content.classList.add('hidden');
+                content.classList.remove('flex');
+                authOverlay.classList.remove('hidden');
+                spinnerBlock.classList.add('hidden');
+                fallback.classList.remove('hidden');
+                if (user) {
+                    deniedText.textContent = `La cuenta ${user.email} no tiene permisos de Staff.`;
+                    denied.classList.remove('hidden');
+                    signoutBtn.classList.remove('hidden');
+                } else {
+                    denied.classList.add('hidden');
+                    signoutBtn.classList.add('hidden');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

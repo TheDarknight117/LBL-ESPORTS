@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=330">
+    <link rel="stylesheet" href="/dist/output.css?v=337">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -382,30 +382,33 @@
                 </div>
             </div>
 
-            <!-- ACCESO EXCLUSIVO: SCOUTING TOURNAMENT 3 (GOOGLE SHEETS INTEGRATION) -->
-            <div class="glass-panel p-4 sm:p-5 rounded-3xl mb-6 sm:mb-8 border-l-4 border-emerald-500 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-emerald-950/20 via-transparent to-transparent">
-                <div>
-                    <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            <i class="fas fa-file-excel mr-1"></i> Google Sheets Sync
-                        </span>
-                        <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Módulo Independiente</span>
-                        <a href="/staff-scouting" id="dashboard-sc3-reportes-badge" class="hidden px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40 animate-pulse items-center gap-1.5 hover:bg-amber-500 hover:text-black transition-all">
-                            <i class="fas fa-flag"></i> <span id="dashboard-sc3-reportes-count">0</span> Notas OP.GG / Nick Pendientes
-                        </a>
+            <!-- ACCESO CENTRALIZADO: ARCHIVO & REGISTROS DE TODOS LOS TORNEOS (STAFF) -->
+            <div class="glass-panel p-4 sm:p-5 rounded-3xl mb-6 sm:mb-8 border-l-4 border-amber-500 shadow-xl bg-gradient-to-r from-amber-950/20 via-slate-900/35 to-cyan-950/20">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/35">
+                                <i class="fas fa-database mr-1"></i> Base Centralizada Staff • 6 Torneos
+                            </span>
+                            <a href="/staff-scouting" id="dashboard-sc3-reportes-badge" class="hidden px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40 animate-pulse items-center gap-1.5 hover:bg-amber-500 hover:text-black transition-all">
+                                <i class="fas fa-flag"></i> <span id="dashboard-sc3-reportes-count">0</span> Notas SC3 Pendientes
+                            </a>
+                            <span id="dash-lan-alertas-badge" class="hidden px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-600/30 text-red-300 border border-red-500/50 animate-pulse">
+                                <i class="fas fa-triangle-exclamation mr-1"></i> <span id="dash-lan-alertas-count">0</span> Alertas Anti-Smurf
+                            </span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-black text-white uppercase tracking-wider flex items-center gap-2">
+                            <i class="fas fa-folder-open text-amber-400"></i> Archivo &amp; Registros de Torneos (Todos los Históricos)
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1 max-w-3xl">
+                            Centraliza los registros completos de <strong class="text-gray-200">Torneo Presencial (LP vs Cbba)</strong>, <strong class="text-gray-200">Scouting 3</strong>, <strong class="text-gray-200">Liga LBL</strong>, <strong class="text-gray-200">Scouting 2</strong>, <strong class="text-gray-200">Open Qualifier</strong> y <strong class="text-gray-200">Scouting 1</strong> en una sola ventana con buscador global (equipo, nombre, C.I., celular, Discord y Riot ID).
+                        </p>
                     </div>
-                    <h3 class="text-sm sm:text-base font-black text-white uppercase tracking-wider flex items-center gap-2">
-                        <i class="fas fa-binoculars text-emerald-400"></i> Scouting Tournament 3 — Bandeja de Equipos & Notas Públicas
-                    </h3>
-                    <p class="text-xs text-gray-400 mt-1 max-w-2xl">Control y verificación de inscripciones, sincronización en tiempo real con la Base de Datos Pública (<code class="text-emerald-400">/scouting</code>) y bandeja de reportes de irregularidades de OP.GG o Nick.</p>
-                </div>
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
-                    <a href="/scouting?torneo=scouting3" target="_blank" class="px-4 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-emerald-400 border border-emerald-500/30 text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 w-full sm:w-auto">
-                        <i class="fas fa-users"></i> Vista Pública Jugadores
-                    </a>
-                    <a href="/staff-scouting" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:shadow-emerald-500/25 active:scale-95 w-full sm:w-auto">
-                        <i class="fas fa-arrow-right"></i> Ingresar a Scouting T3
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto shrink-0">
+                        <button type="button" onclick="abrirModalRegistrosTorneos('modulos')" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:shadow-amber-500/25 active:scale-95 w-full sm:w-auto">
+                            <i class="fas fa-folder-open"></i> Abrir Registros
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -463,40 +466,6 @@
                 </div>
             </div>
 
-            <!-- ACCESO EXCLUSIVO: TORNEO PRESENCIAL AMQ (LA PAZ) VS SMOKELANDER (COCHABAMBA) + RASTREATOR ANTI-SMURF -->
-            <div class="glass-panel p-4 sm:p-5 rounded-3xl mb-6 sm:mb-8 border-l-4 border-rose-500 shadow-xl bg-gradient-to-r from-rose-950/25 via-slate-900/40 to-emerald-950/25">
-                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                    <div>
-                        <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                <i class="fas fa-fire mr-1"></i> La Paz (AMQ) vs Cochabamba (SMOK)
-                            </span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
-                                <i class="fas fa-shield-halved mr-1"></i> Tope: Esmeralda 1 • 16 Cupos Globales (Sin límite por sede • Cierre Sáb 05/12 12:00)
-                            </span>
-                            <span id="dash-lan-alertas-badge" class="hidden px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-600/30 text-red-300 border border-red-500/50 animate-pulse">
-                                <i class="fas fa-triangle-exclamation mr-1"></i> <span id="dash-lan-alertas-count">0</span> Alertas Anti-Smurf
-                            </span>
-                        </div>
-                        <h3 class="text-sm sm:text-base font-black text-white uppercase tracking-wider flex items-center gap-2">
-                            <i class="fas fa-user-secret text-rose-400"></i> Torneo Presencial LAN & Rastreator Forense Anti-Smurf (SC1 • SC2 • SC3 • Liga T1/T2)
-                        </h3>
-                        <p class="text-xs text-gray-400 mt-1 max-w-3xl">
-                            Gestiona y aprueba las inscripciones por departamento (<strong class="text-rose-400">La Paz - Aquí Me Quedo</strong> vs <strong class="text-emerald-400">Cochabamba - SMOK LAN CENTER</strong>) y rastrea cualquier celular, C.I., nombre o Riot ID en las 6 bases históricas de LBL.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto shrink-0">
-                        <a href="/torneopresencial" target="_blank" class="px-4 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-cyan-300 border border-cyan-500/30 text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2">
-                            <i class="fas fa-up-right-from-square"></i> Portal Inscripción
-                        </a>
-                        <a href="/staff-presencial" class="px-5 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-emerald-600 hover:from-rose-500 hover:to-emerald-500 text-white text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg">
-                            <i class="fas fa-arrow-right"></i> Ingresar a Torneo Presencial (<span id="dash-lan-total-btn">0</span>)
-                        </a>
-                    </div>
-                </div>
-            </div>
-
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
                 <div id="card-stat-total" onclick="filtrarPorEstado('')" class="glass-panel p-3 sm:p-4 rounded-2xl border-l-4 border-blue-500 cursor-pointer hover:border-blue-400 hover:bg-blue-950/20 transition-all select-none group" title="Ver todos los registros">
                     <p class="text-[10px] sm:text-xs text-gray-500 group-hover:text-blue-400 font-bold uppercase mb-1 transition-colors">Total Registros</p>
@@ -520,7 +489,7 @@
                 </div>
             </div>
 
-            <div class="glass-panel rounded-3xl overflow-hidden">
+            <div id="bandeja-inscripciones-section" class="glass-panel rounded-3xl overflow-hidden">
                 <div class="p-4 sm:p-6 border-b border-gray-800 flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-[#0a0a0a] gap-4">
                     <h2 class="text-lg sm:text-xl font-black uppercase text-gray-300"><i class="fas fa-inbox mr-2 text-blue-500"></i> Bandeja de Inscripciones</h2>
                     <div class="flex items-center gap-3">
@@ -755,6 +724,89 @@
             <div class="p-4 border-t border-gray-800 bg-[#0a0a0a] shrink-0 flex flex-col sm:flex-row justify-between items-stretch sm:items-center rounded-none md:rounded-b-3xl gap-4">
                 <span class="text-xs font-bold text-gray-500 uppercase tracking-widest ml-2 text-center sm:text-left">Cambiar Estado Oficial:</span>
                 <div class="w-full sm:w-auto" id="action-buttons"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ARCHIVO & REGISTROS CENTRALIZADOS DE TODOS LOS TORNEOS (STAFF) -->
+    <div id="modal-registros-torneos" onmousedown="this._mdTarget = event.target" onclick="if(event.target === this && this._mdTarget === this) cerrarModalRegistrosTorneos()" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-start sm:items-center justify-center z-50 p-2 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="glass-panel bg-[#070c14] border border-amber-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 max-w-6xl w-full space-y-5 shadow-2xl relative my-3 sm:my-auto max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- ENCABEZADO -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-800/80 pb-3.5 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg md:text-xl font-black text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-folder-open text-amber-400"></i> Archivo &amp; Registros de Torneos
+                    </h3>
+                    <p class="text-[11px] sm:text-xs text-gray-400 mt-0.5">
+                        Configurado por código en <code class="text-amber-300">public/torneos-registros-config.js</code> • Consulta centralizada de todos los equipos y jugadores históricos.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+                    <button type="button" onclick="cargarTodosRegistrosTorneosStaff(true)" class="px-3 py-2 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                        <i class="fas fa-sync-alt text-[11px]"></i> Actualizar
+                    </button>
+                    <button type="button" onclick="cerrarModalRegistrosTorneos()" class="w-9 h-9 rounded-xl bg-gray-800 hover:bg-rose-600 text-gray-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="Cerrar ventana">
+                        <i class="fas fa-times text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABS -->
+            <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 bg-[#030712] p-1 rounded-xl border border-gray-800">
+                    <button type="button" id="reg-tab-btn-modulos" onclick="cambiarTabRegistrosTorneos('modulos')" class="px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer bg-amber-500 text-black">
+                        <i class="fas fa-th-large mr-1"></i> Torneos (6)
+                    </button>
+                    <button type="button" id="reg-tab-btn-buscador" onclick="cambiarTabRegistrosTorneos('buscador')" class="px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer text-gray-400 hover:text-white">
+                        <i class="fas fa-search mr-1"></i> Buscador Global (<span id="reg-global-total-players">0</span>)
+                    </button>
+                </div>
+                <span id="reg-central-status" class="text-[11px] font-bold text-gray-400">Listo para cargar registros históricos.</span>
+            </div>
+
+            <!-- CONTENIDO SCROLLEABLE -->
+            <div class="flex-1 min-h-0 overflow-y-auto modal-custom-scrollbar space-y-4 pr-1">
+                <!-- TAB 1: TARJETAS DE LOS 6 TORNEOS -->
+                <div id="reg-panel-modulos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+                <!-- TAB 2: BUSCADOR CENTRALIZADO -->
+                <div id="reg-panel-buscador" class="hidden space-y-3">
+                    <div class="flex flex-col md:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                            <input type="text" id="reg-search-input" oninput="filtrarRegistrosCentralizados()" placeholder="Buscar equipo, TAG, nombre real, C.I., celular, Discord o Riot ID..." class="w-full bg-[#030712] border border-gray-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-white font-bold outline-none focus:border-amber-400">
+                        </div>
+                        <select id="reg-filter-torneo" onchange="filtrarRegistrosCentralizados()" style="color-scheme: dark;" class="bg-[#030712] border border-gray-800 rounded-xl px-3 py-2.5 text-xs text-white font-bold outline-none focus:border-amber-400 cursor-pointer">
+                            <option value="todos">Todos los torneos</option>
+                        </select>
+                        <button type="button" onclick="exportarRegistrosCentralizadosCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 text-xs font-black uppercase tracking-wider cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5">
+                            <i class="fas fa-file-csv"></i> Exportar CSV
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-gray-400 font-bold px-1">
+                        <span id="reg-filtered-summary">Mostrando 0 registros</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-gray-800 bg-[#030712]">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="border-b border-gray-800 bg-[#0a101c] text-[10px] font-black uppercase tracking-wider text-gray-400">
+                                    <th class="py-2.5 px-3">Torneo</th>
+                                    <th class="py-2.5 px-3">Equipo / Estado</th>
+                                    <th class="py-2.5 px-3">Rol / Rango</th>
+                                    <th class="py-2.5 px-3">Riot ID / Main</th>
+                                    <th class="py-2.5 px-3">Nombre Real / C.I.</th>
+                                    <th class="py-2.5 px-3">WhatsApp / Discord</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reg-table-body" class="divide-y divide-gray-800/70"></tbody>
+                        </table>
+                    </div>
+                    <div id="reg-show-more-wrap" class="hidden text-center pt-1">
+                        <button type="button" onclick="mostrarMasRegistrosCentralizados()" class="px-5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-cyan-300 text-xs font-black uppercase tracking-wider cursor-pointer">
+                            Mostrar más registros
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1575,7 +1627,8 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=330";
+        import "/app-version.js?v=337";
+        import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=337";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -6455,22 +6508,338 @@
                 if (modalAfluencia && !modalAfluencia.classList.contains('hidden')) {
                     cerrarModalAfluenciaLAN();
                 }
+                const modalReg = document.getElementById('modal-registros-torneos');
+                if (modalReg && !modalReg.classList.contains('hidden')) {
+                    cerrarModalRegistrosTorneos();
+                }
             }
         });
 
-        // Contador en vivo para la tarjeta de acceso directo a /staff-presencial (integrado al listener Auth único)
+        // =========================================================================
+        // ARCHIVO CENTRALIZADO DE REGISTROS DE TODOS LOS TORNEOS (STAFF)
+        // =========================================================================
+        let regCentralLoaded = false;
+        let regCentralLoading = false;
+        let regCentralAllRows = [];
+        let regCentralStats = new Map();
+        let regCentralFilteredRows = [];
+        let regCentralVisibleLimit = 120;
+
+        function escReg(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function poblarSelectorFiltroRegistros() {
+            const sel = document.getElementById('reg-filter-torneo');
+            if (!sel) return;
+            const prev = sel.value || 'todos';
+            sel.innerHTML = `<option value="todos">Todos los torneos (${REGISTROS_TORNEOS_CONFIG.length})</option>` +
+                REGISTROS_TORNEOS_CONFIG.map(cfg => {
+                    const st = regCentralStats.get(cfg.id);
+                    const suffix = st ? ` (${st.teams} eq · ${st.players} jug)` : '';
+                    return `<option value="${escReg(cfg.id)}">${escReg(cfg.shortName)}${suffix}</option>`;
+                }).join('');
+            sel.value = prev;
+        }
+
+        function renderTarjetasModulosRegistros() {
+            const grid = document.getElementById('reg-panel-modulos');
+            if (!grid) return;
+
+            const accentStyles = {
+                rose: 'border-rose-500/40 bg-gradient-to-b from-rose-950/20 to-[#030712]',
+                emerald: 'border-emerald-500/40 bg-gradient-to-b from-emerald-950/20 to-[#030712]',
+                blue: 'border-blue-500/40 bg-gradient-to-b from-blue-950/20 to-[#030712]',
+                cyan: 'border-cyan-500/35 bg-gradient-to-b from-cyan-950/15 to-[#030712]',
+                purple: 'border-purple-500/35 bg-gradient-to-b from-purple-950/15 to-[#030712]'
+            };
+
+            grid.innerHTML = REGISTROS_TORNEOS_CONFIG.map(cfg => {
+                const st = regCentralStats.get(cfg.id);
+                const countTxt = st
+                    ? (st.error ? (st.errorMsg || 'Error al cargar (reintenta)') : `${st.teams} equipos • ${st.players} jugadores`)
+                    : (regCentralLoading ? 'Cargando registros...' : 'Pulsa Actualizar para ver conteo');
+                const cardCls = accentStyles[cfg.accent] || accentStyles.cyan;
+                const actionBtn = cfg.staffUrl.startsWith('#')
+                    ? `<button type="button" onclick="irABandejaDesdeRegistros()" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 text-[11px] font-black uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"><i class="fas fa-clipboard-list"></i> ${escReg(cfg.staffLabel || 'Inspeccionar inscripciones')}</button>`
+                    : `<a href="${escReg(cfg.staffUrl)}" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2"><i class="fas fa-clipboard-list"></i> ${escReg(cfg.staffLabel || 'Inspeccionar inscripciones')}</a>`;
+
+                return `
+                    <div class="rounded-2xl border ${cardCls} p-4 flex flex-col justify-between gap-3 shadow-lg">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-full bg-white/10 text-gray-200 text-[9px] font-black uppercase tracking-wider">${escReg(cfg.estado)}</span>
+                                <span class="text-[10px] font-mono text-gray-400 truncate">${escReg(cfg.sourceRef)}</span>
+                            </div>
+                            <h4 class="text-sm font-black text-white uppercase leading-snug">${escReg(cfg.nombre)}</h4>
+                            <p class="text-[11px] text-gray-400">${escReg(cfg.etapa)}</p>
+                            <div class="px-2.5 py-1.5 rounded-xl bg-black/50 border border-gray-800 text-[11px] font-bold ${st?.error ? 'text-rose-300' : 'text-amber-300'}">
+                                <i class="fas ${st?.error ? 'fa-triangle-exclamation text-rose-400' : (st ? 'fa-users text-amber-400' : 'fa-spinner fa-spin text-amber-400')} mr-1.5"></i>${escReg(countTxt)}
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-gray-800/70">
+                            ${actionBtn}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderTablaRegistrosCentralizados() {
+            const tbody = document.getElementById('reg-table-body');
+            const summary = document.getElementById('reg-filtered-summary');
+            const moreWrap = document.getElementById('reg-show-more-wrap');
+            if (!tbody) return;
+
+            const total = regCentralFilteredRows.length;
+            const visible = regCentralFilteredRows.slice(0, regCentralVisibleLimit);
+            if (summary) {
+                summary.textContent = `Mostrando ${visible.length} de ${total} registros de jugadores`;
+            }
+            if (moreWrap) {
+                moreWrap.classList.toggle('hidden', total <= regCentralVisibleLimit);
+            }
+
+            if (visible.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-500 font-bold uppercase text-xs">No se encontraron registros con el filtro actual.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = visible.map(r => `
+                <tr class="hover:bg-white/[0.03] transition-colors">
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded bg-gray-800 text-cyan-300 font-black text-[9px] uppercase">${escReg(r.torneoNombre)}</span>
+                        ${r.sede ? `<span class="block text-[9px] text-gray-500 mt-0.5">${escReg(r.sede)}</span>` : ''}
+                    </td>
+                    <td class="py-2 px-3 min-w-[150px]">
+                        <div class="font-black text-white">${escReg(r.equipoNombre)} ${r.equipoTag ? `<span class="text-cyan-400 font-mono text-[10px]">[${escReg(r.equipoTag)}]</span>` : ''}</div>
+                        <span class="text-[9px] uppercase font-bold ${String(r.estado).toLowerCase() === 'aceptado' ? 'text-emerald-400' : (String(r.estado).toLowerCase() === 'rechazado' ? 'text-rose-400' : 'text-amber-400')}">${escReg(r.estado)}</span>
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <span class="font-black text-gray-200">${escReg(r.rol)}${r.esSuplente ? ' <span class="text-amber-400">(SUB)</span>' : ''}</span>
+                        <span class="block text-[10px] text-gray-400">${escReg(r.rango)}</span>
+                    </td>
+                    <td class="py-2 px-3 min-w-[140px]">
+                        <div class="font-mono font-bold text-cyan-200">${escReg(r.riotId || '—')}</div>
+                        ${r.riotIdMain ? `<div class="text-[10px] text-purple-300 font-mono">Main${r.regionMain ? ` [${escReg(r.regionMain)}]` : ''}: ${escReg(r.riotIdMain)}</div>` : ''}
+                    </td>
+                    <td class="py-2 px-3 min-w-[140px]">
+                        <div class="font-bold text-gray-200">${escReg(r.nombreReal || '—')}</div>
+                        ${r.ci ? `<div class="text-[10px] text-amber-300 font-mono">CI: ${escReg(r.ci)}</div>` : ''}
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap text-[10px]">
+                        ${r.telefono ? `<div class="text-emerald-300 font-mono"><i class="fab fa-whatsapp mr-1"></i>${escReg(r.telefono)}</div>` : ''}
+                        ${r.discord ? `<div class="text-indigo-300 font-mono"><i class="fab fa-discord mr-1"></i>${escReg(r.discord)}</div>` : ''}
+                        ${(!r.telefono && !r.discord) ? '<span class="text-gray-600">—</span>' : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.filtrarRegistrosCentralizados = () => {
+            const term = (document.getElementById('reg-search-input')?.value || '').trim().toLowerCase();
+            const torneoFilter = document.getElementById('reg-filter-torneo')?.value || 'todos';
+            regCentralVisibleLimit = 120;
+
+            regCentralFilteredRows = regCentralAllRows.filter(r => {
+                if (torneoFilter !== 'todos' && r.torneoId !== torneoFilter) return false;
+                if (!term) return true;
+                const hay = `${r.equipoNombre} ${r.equipoTag} ${r.nombreReal} ${r.ci} ${r.riotId} ${r.riotIdMain} ${r.telefono} ${r.discord} ${r.rol} ${r.rango} ${r.sede} ${r.estado} ${r.torneoNombre}`.toLowerCase();
+                return hay.includes(term);
+            });
+            renderTablaRegistrosCentralizados();
+        };
+
+        window.mostrarMasRegistrosCentralizados = () => {
+            regCentralVisibleLimit += 120;
+            renderTablaRegistrosCentralizados();
+        };
+
+        window.exportarRegistrosCentralizadosCSV = () => {
+            if (!regCentralFilteredRows.length) {
+                alert('No hay registros filtrados para exportar.');
+                return;
+            }
+            const headers = ['Torneo', 'Sede/Div', 'Equipo', 'TAG', 'Estado', 'Rol', 'Suplente', 'Rango', 'Riot ID', 'Riot ID Main', 'Region Main', 'Nombre Real', 'CI', 'WhatsApp', 'Discord'];
+            const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const lines = [
+                headers.join(','),
+                ...regCentralFilteredRows.map(r => [
+                    r.torneoNombre, r.sede, r.equipoNombre, r.equipoTag, r.estado, r.rol,
+                    r.esSuplente ? 'SI' : 'NO', r.rango, r.riotId, r.riotIdMain, r.regionMain,
+                    r.nombreReal, r.ci, r.telefono, r.discord
+                ].map(csvCell).join(','))
+            ];
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lbl_registros_torneos_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        window.cargarTodosRegistrosTorneosStaff = async (force = false) => {
+            if (regCentralLoading) return;
+            if (regCentralLoaded && !force) return;
+            regCentralLoading = true;
+            const statusEl = document.getElementById('reg-central-status');
+            if (statusEl) statusEl.innerHTML = `<i class="fas fa-spinner fa-spin text-amber-400 mr-1"></i> Cargando las ${REGISTROS_TORNEOS_CONFIG.length} bases de datos...`;
+
+            const combinedRows = [];
+            const nextStats = new Map();
+            let errorCount = 0;
+
+            await Promise.all(REGISTROS_TORNEOS_CONFIG.map(async (cfg) => {
+                try {
+                    let rawTeams = [];
+                    if (cfg.sourceType === 'firestore_collection') {
+                        const snap = await getDocs(collection(db, cfg.sourceRef));
+                        snap.forEach(d => rawTeams.push({ id: d.id, ...d.data() }));
+                        // Fallback seguro a datos en vivo ya cargados en el Dashboard
+                        if (rawTeams.length === 0 && cfg.id === 'liga_lbl' && Array.isArray(equiposLocales) && equiposLocales.length > 0) {
+                            rawTeams = equiposLocales.slice();
+                        }
+                        if (rawTeams.length === 0 && cfg.id === 'presencial_lpxcbba' && Array.isArray(livePresencialDocs) && livePresencialDocs.length > 0) {
+                            rawTeams = livePresencialDocs.slice();
+                        }
+                    } else if (cfg.sourceType === 'firestore_doc_array') {
+                        const [colName, docId] = cfg.sourceRef.split('/');
+                        const snap = await getDoc(doc(db, colName, docId));
+                        if (snap.exists()) {
+                            const data = snap.data() || {};
+                            rawTeams = Array.isArray(data[cfg.arrayField || 'equipos']) ? data[cfg.arrayField || 'equipos'] : [];
+                        }
+                    } else if (cfg.sourceType === 'static_json') {
+                        const resp = await fetch(cfg.sourceRef);
+                        if (resp.ok) {
+                            const json = await resp.json();
+                            rawTeams = Array.isArray(json) ? json : [];
+                        }
+                    }
+                    const { teamsCount, rows } = normalizarRegistrosTorneo(cfg, rawTeams);
+                    nextStats.set(cfg.id, { teams: teamsCount, players: rows.length });
+                    combinedRows.push(...rows);
+                } catch (err) {
+                    console.warn(`[Registros Centralizados] No se pudo cargar ${cfg.id}:`, err);
+                    let fallbackTeams = [];
+                    if (cfg.id === 'liga_lbl' && Array.isArray(equiposLocales) && equiposLocales.length > 0) {
+                        fallbackTeams = equiposLocales.slice();
+                    } else if (cfg.id === 'presencial_lpxcbba' && Array.isArray(livePresencialDocs) && livePresencialDocs.length > 0) {
+                        fallbackTeams = livePresencialDocs.slice();
+                    } else if (cfg.id === 'scouting3') {
+                        try {
+                            const cachedSc3 = localStorage.getItem('lbl_scouting_equipos_cache');
+                            if (cachedSc3) {
+                                const parsed = JSON.parse(cachedSc3);
+                                if (Array.isArray(parsed)) fallbackTeams = parsed;
+                            }
+                        } catch (_) {}
+                    }
+                    if (fallbackTeams.length > 0) {
+                        const { teamsCount, rows } = normalizarRegistrosTorneo(cfg, fallbackTeams);
+                        nextStats.set(cfg.id, { teams: teamsCount, players: rows.length });
+                        combinedRows.push(...rows);
+                    } else {
+                        errorCount++;
+                        const reason = err?.code || err?.message || 'sin conexión';
+                        nextStats.set(cfg.id, { teams: 0, players: 0, error: true, errorMsg: `Error: ${reason}` });
+                    }
+                }
+            }));
+
+            regCentralAllRows = combinedRows;
+            regCentralStats = nextStats;
+            regCentralLoaded = true;
+            regCentralLoading = false;
+
+            const totalBadge = document.getElementById('reg-global-total-players');
+            if (totalBadge) totalBadge.textContent = String(regCentralAllRows.length);
+            if (statusEl) {
+                const okCount = REGISTROS_TORNEOS_CONFIG.length - errorCount;
+                statusEl.textContent = errorCount > 0
+                    ? `⚠️ ${regCentralAllRows.length} jugadores cargados (${okCount}/${REGISTROS_TORNEOS_CONFIG.length} torneos OK, ${errorCount} con error).`
+                    : `✅ ${regCentralAllRows.length} registros de jugadores cargados de ${REGISTROS_TORNEOS_CONFIG.length} torneos.`;
+            }
+
+            poblarSelectorFiltroRegistros();
+            renderTarjetasModulosRegistros();
+            window.filtrarRegistrosCentralizados();
+        };
+
+        window.cambiarTabRegistrosTorneos = (tab) => {
+            const isBusc = tab === 'buscador';
+            document.getElementById('reg-panel-modulos')?.classList.toggle('hidden', isBusc);
+            document.getElementById('reg-panel-buscador')?.classList.toggle('hidden', !isBusc);
+            const btnMod = document.getElementById('reg-tab-btn-modulos');
+            const btnBus = document.getElementById('reg-tab-btn-buscador');
+            if (btnMod) btnMod.className = `px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer ${!isBusc ? 'bg-amber-500 text-black' : 'text-gray-400 hover:text-white'}`;
+            if (btnBus) btnBus.className = `px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wider cursor-pointer ${isBusc ? 'bg-amber-500 text-black' : 'text-gray-400 hover:text-white'}`;
+        };
+
+        window.abrirTorneoEnBuscadorRegistros = (torneoId) => {
+            const sel = document.getElementById('reg-filter-torneo');
+            if (sel) sel.value = torneoId;
+            window.cambiarTabRegistrosTorneos('buscador');
+            window.filtrarRegistrosCentralizados();
+        };
+
+        window.irABandejaDesdeRegistros = () => {
+            window.cerrarModalRegistrosTorneos();
+            document.getElementById('bandeja-inscripciones-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.abrirModalRegistrosTorneos = (initialTab = 'modulos') => {
+            const modal = document.getElementById('modal-registros-torneos');
+            if (!modal) return;
+            window.cambiarTabRegistrosTorneos(initialTab);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // Render inmediato en estado "Cargando..." antes de disparar las lecturas
+            const loadPromise = window.cargarTodosRegistrosTorneosStaff(false);
+            renderTarjetasModulosRegistros();
+            poblarSelectorFiltroRegistros();
+            void loadPromise;
+        };
+
+        window.cerrarModalRegistrosTorneos = () => {
+            const modal = document.getElementById('modal-registros-torneos');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        // Contador y caché en vivo de inscripciones presenciales (integrado al listener Auth único)
         let unsubscribeTorneoLanBadge = null;
+        let livePresencialDocs = [];
         function iniciarBadgeTorneoLanStaff() {
             if (unsubscribeTorneoLanBadge) return;
             try {
                 unsubscribeTorneoLanBadge = onSnapshot(collection(db, TORNEO_LAN_COLLECTION), (snap) => {
-                    let count = 0;
+                    const nextDocs = [];
                     snap.forEach(d => {
                         const data = d.data();
-                        if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) count++;
+                        if (!data.torneoId || data.torneoId === TORNEO_LAN_ID) {
+                            nextDocs.push({ id: d.id, ...data });
+                        }
                     });
+                    livePresencialDocs = nextDocs;
                     const btnEl = document.getElementById('dash-lan-total-btn');
-                    if (btnEl) btnEl.textContent = count;
+                    if (btnEl) btnEl.textContent = nextDocs.length;
+                    // Si el modal de registros ya estaba abierto y en 0, refrescar conteo en caliente
+                    if (regCentralLoaded && livePresencialDocs.length > 0 && (!regCentralStats.get('presencial_lpxcbba')?.teams)) {
+                        const cfgLan = REGISTROS_TORNEOS_CONFIG.find(c => c.id === 'presencial_lpxcbba');
+                        if (cfgLan) {
+                            const { teamsCount, rows } = normalizarRegistrosTorneo(cfgLan, livePresencialDocs);
+                            regCentralStats.set('presencial_lpxcbba', { teams: teamsCount, players: rows.length });
+                            renderTarjetasModulosRegistros();
+                        }
+                    }
                 }, () => {});
             } catch (_) {}
         }
