@@ -1879,7 +1879,7 @@
         import { collection, query, where, getDocs, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { getStaffNick } from "/staff-config.js?v=334";
         import { esCorreoStaff } from "/auth-core.js?v=321";
-        import "/app-version.js?v=321";
+        import "/app-version.js?v=342";
 
         // ==============================================================
         // CONFIGURACIÓN OFICIAL INMUTABLE: GOOGLE APPS SCRIPT (SCOUTING T3)
@@ -2662,23 +2662,32 @@
             }).filter(Boolean);
         }
 
-        async function publicarSincronizacionPublicaScouting3() {
+        async function publicarSincronizacionPublicaScouting3(forzarEspejoStaff = false) {
             // 1. Espejo privado exclusivo para Staff (incluye nombreCi, ci y ciudad)
-            try {
-                const staffEquipos = sanitizarEquiposParaEspejoStaffPrivado(equiposScouting);
-                if (staffEquipos.length > 0) {
-                    const hashStaff = JSON.stringify(staffEquipos);
-                    if (hashStaff !== ultimoHashSincronizacionStaffPrivada) {
-                        ultimoHashSincronizacionStaffPrivada = hashStaff;
-                        await setDoc(doc(db, "staff_archivo", "scouting3_full"), {
-                            equipos: staffEquipos,
-                            updatedAt: Date.now(),
-                            updatedBy: staffNickActual || 'Staff LBL'
-                        });
+            if (equiposScouting !== MOCK_INICIAL) {
+                try {
+                    const staffEquipos = sanitizarEquiposParaEspejoStaffPrivado(equiposScouting);
+                    if (staffEquipos.length > 0) {
+                        const hashStaff = JSON.stringify(staffEquipos);
+                        if (forzarEspejoStaff || hashStaff !== ultimoHashSincronizacionStaffPrivada) {
+                            await setDoc(doc(db, "staff_archivo", "scouting3_full"), {
+                                equipos: staffEquipos,
+                                updatedAt: Date.now(),
+                                updatedBy: staffNickActual || 'Staff LBL'
+                            });
+                            ultimoHashSincronizacionStaffPrivada = hashStaff;
+                            console.log(`[Staff Archivo SC3] ✅ Espejo privado guardado (${staffEquipos.length} equipos con nombres y C.I.).`);
+                            if (forzarEspejoStaff) {
+                                mostrarToastNotificacion(`✅ Archivo Staff SC3 sincronizado (${staffEquipos.length} equipos con nombres y C.I.).`);
+                            }
+                        }
+                    }
+                } catch (errPriv) {
+                    console.warn("Aviso al sincronizar espejo privado Staff Scouting 3:", errPriv);
+                    if (forzarEspejoStaff) {
+                        mostrarToastNotificacion(`⚠️ No se pudo guardar nombres SC3 en Firestore: ${errPriv?.code || errPriv?.message}`);
                     }
                 }
-            } catch (errPriv) {
-                console.warn("Aviso al sincronizar espejo privado Staff Scouting 3:", errPriv);
             }
 
             // 2. Espejo público sanitizado (sin nombreCi ni ci)
@@ -2689,12 +2698,12 @@
                 if (nuevoHash === ultimoHashSincronizacionPublica) {
                     return; // Mismos datos: no reescribir Firestore innecesariamente para evitar parpadeos
                 }
-                ultimoHashSincronizacionPublica = nuevoHash;
                 await setDoc(doc(db, "torneos_activos", "scouting3_live_sync"), {
                     equipos: publicEquipos,
                     updatedAt: Date.now(),
                     updatedBy: staffNickActual || 'Staff LBL'
                 });
+                ultimoHashSincronizacionPublica = nuevoHash;
             } catch (err) {
                 console.warn("Aviso al sincronizar vista pública en Firestore:", err);
             }
@@ -2959,7 +2968,7 @@
                     equiposScouting = nuevosEquipos;
                     indexarTodosLosEquipos();
                     localStorage.setItem(STORAGE_KEY_CACHE, jsonStr);
-                    publicarSincronizacionPublicaScouting3();
+                    publicarSincronizacionPublicaScouting3(!silencioso);
                     ultimaSyncTimestamp = Date.now();
                     
                     const ahora = new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

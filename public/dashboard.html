@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=341">
+    <link rel="stylesheet" href="/dist/output.css?v=342">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -1630,7 +1630,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=341";
+        import "/app-version.js?v=342";
         import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=341";
 
         const loginScreen = document.getElementById('login-screen');
@@ -6572,6 +6572,12 @@
                     ? `<button type="button" onclick="irABandejaDesdeRegistros()" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 text-[11px] font-black uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"><i class="fas fa-clipboard-list"></i> ${escReg(cfg.staffLabel || 'Inspeccionar inscripciones')}</button>`
                     : `<a href="${escReg(cfg.staffUrl)}" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2"><i class="fas fa-clipboard-list"></i> ${escReg(cfg.staffLabel || 'Inspeccionar inscripciones')}</a>`;
 
+                const subBadge = (cfg.id === 'scouting3' && st && !st.error)
+                    ? (liveScouting3HasFullNames
+                        ? `<span class="block text-[9px] font-bold text-emerald-400 mt-1"><i class="fas fa-lock-open mr-1"></i>Nombres y C.I. activos (espejo Staff)</span>`
+                        : `<span class="block text-[9px] font-bold text-amber-400/90 mt-1"><i class="fas fa-circle-info mr-1"></i>Solo vista pública (abre /staff-scouting y pulsa Sincronizar)</span>`)
+                    : '';
+
                 return `
                     <div class="rounded-2xl border ${cardCls} p-4 flex flex-col justify-between gap-3 shadow-lg">
                         <div class="space-y-2">
@@ -6583,6 +6589,7 @@
                             <p class="text-[11px] text-gray-400">${escReg(cfg.etapa)}</p>
                             <div class="px-2.5 py-1.5 rounded-xl bg-black/50 border border-gray-800 text-[11px] font-bold ${st?.error ? 'text-rose-300' : 'text-amber-300'}">
                                 <i class="fas ${st?.error ? 'fa-triangle-exclamation text-rose-400' : (st ? 'fa-users text-amber-400' : 'fa-spinner fa-spin text-amber-400')} mr-1.5"></i>${escReg(countTxt)}
+                                ${subBadge}
                             </div>
                         </div>
                         <div class="pt-2 border-t border-gray-800/70">
@@ -6795,6 +6802,20 @@
             return null;
         }
 
+        async function leerScouting3PrivadoViaRest() {
+            const user = auth?.currentUser;
+            if (!user) return [];
+            const idToken = await user.getIdToken();
+            const url = 'https://firestore.googleapis.com/v1/projects/lbl-esports/databases/(default)/documents/staff_archivo/scouting3_full';
+            const resp = await fetch(url, {
+                headers: { Authorization: `Bearer ${idToken}` }
+            });
+            if (!resp.ok) throw new Error(`REST Privado HTTP ${resp.status}`);
+            const json = await resp.json();
+            const arr = json?.fields?.equipos?.arrayValue?.values || [];
+            return arr.map(decodeFirestoreValue).filter(Boolean);
+        }
+
         async function leerScouting3ViaRest() {
             const url = 'https://firestore.googleapis.com/v1/projects/lbl-esports/databases/(default)/documents/torneos_activos/scouting3_live_sync';
             const resp = await fetch(url);
@@ -6875,7 +6896,7 @@
                             rawTeams = livePresencialDocs.slice();
                         }
                     } else if (cfg.sourceType === 'firestore_doc_array') {
-                        // 1. Intentar primero el espejo privado exclusivo de Staff (si existe)
+                        // 1. Intentar primero el espejo privado exclusivo de Staff (SDK y luego REST autenticado)
                         if (cfg.privateSourceRef) {
                             try {
                                 const [privCol, privDoc] = cfg.privateSourceRef.split('/');
@@ -6892,7 +6913,20 @@
                                     }
                                 }
                             } catch (privErr) {
-                                console.warn(`[Registros Centralizados] Espejo privado ${cfg.privateSourceRef} aún no disponible:`, privErr?.message);
+                                console.warn(`[Registros Centralizados] Espejo privado SDK ${cfg.privateSourceRef} falló:`, privErr?.message);
+                            }
+                            // Fallback REST autenticado si SDK falló (ej. WebChannel bloqueado / offline)
+                            if (rawTeams.length === 0 && cfg.id === 'scouting3') {
+                                try {
+                                    const privRest = await leerScouting3PrivadoViaRest();
+                                    if (privRest.length > 0) {
+                                        rawTeams = privRest;
+                                        liveScouting3Docs = privRest.slice();
+                                        liveScouting3HasFullNames = true;
+                                    }
+                                } catch (privRestErr) {
+                                    console.warn(`[Registros Centralizados] Espejo privado REST falló:`, privRestErr?.message);
+                                }
                             }
                         }
                         // 2. Fallback a caché en memoria o fuente pública
@@ -6929,9 +6963,21 @@
                     } else if (cfg.id === 'presencial_lpxcbba' && Array.isArray(livePresencialDocs) && livePresencialDocs.length > 0) {
                         fallbackTeams = livePresencialDocs.slice();
                     } else if (cfg.id === 'scouting3') {
-                        if (liveScouting3Docs.length > 0) {
+                        if (liveScouting3Docs.length > 0 && liveScouting3HasFullNames) {
                             fallbackTeams = liveScouting3Docs.slice();
                         } else {
+                            try {
+                                const privRest = await leerScouting3PrivadoViaRest();
+                                if (privRest.length > 0) {
+                                    fallbackTeams = privRest;
+                                    liveScouting3Docs = privRest.slice();
+                                    liveScouting3HasFullNames = true;
+                                }
+                            } catch (_) {}
+                        }
+                        if (fallbackTeams.length === 0 && liveScouting3Docs.length > 0) {
+                            fallbackTeams = liveScouting3Docs.slice();
+                        } else if (fallbackTeams.length === 0) {
                             try {
                                 const restTeams = await leerScouting3ViaRest();
                                 if (restTeams.length > 0) {
