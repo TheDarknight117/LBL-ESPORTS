@@ -146,7 +146,7 @@ export function normalizarRegistrosTorneo(torneoCfg, rawTeams = []) {
                 torneoId: torneoCfg.id,
                 torneoNombre: torneoCfg.shortName || torneoCfg.nombre,
                 equipoId: cleanStr(raw.id || `${torneoCfg.id}_${idx}`),
-                equipoNombre: cleanStr(raw.equipo?.nombre || raw.nombreEquipo || raw.name || 'Equipo'),
+                equipoNombre: cleanStr(raw.equipo?.nombre || raw.nombreEquipo || raw.nombre || raw.name || 'Equipo'),
                 equipoTag: cleanStr(raw.equipo?.tag || raw.tag || '').toUpperCase(),
                 estado: cleanStr(raw.estado || 'Registrado'),
                 sede: cleanStr(raw.sedeDepartamento || ''),

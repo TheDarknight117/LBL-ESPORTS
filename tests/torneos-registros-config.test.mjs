@@ -62,3 +62,22 @@ test('normalizarRegistrosTorneo procesa archivo histórico Scouting (top/jg/mid/
     assert.equal(result.rows[0].nombreReal, 'Alejandro');
     assert.equal(result.rows[0].rol, 'TOP');
 });
+
+test('normalizarRegistrosTorneo lee raw.nombre en Scouting 3 (scouting3_live_sync)', () => {
+    const cfg = REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'scouting3');
+    const result = normalizarRegistrosTorneo(cfg, [
+        {
+            rowId: 12,
+            nombre: 'NOX REIGN ESPORTS',
+            tag: 'NRE',
+            estado: 'Aceptado',
+            titulares: [
+                { posicion: 'SUPP', riotIdLas: 'NRE Eunha#NRE', riotIdMain: 'T1 Eunha #4917', rangoSoloQ: 'Diamante III - IV', telefono: '+591 78913326', discord: 'T1 Eunha' }
+            ]
+        }
+    ]);
+    assert.equal(result.teamsCount, 1);
+    assert.equal(result.rows[0].equipoNombre, 'NOX REIGN ESPORTS');
+    assert.equal(result.rows[0].equipoTag, 'NRE');
+    assert.equal(result.rows[0].riotId, 'NRE Eunha#NRE');
+});
