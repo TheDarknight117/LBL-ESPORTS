@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=342">
+    <link rel="stylesheet" href="/dist/output.css?v=343">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -1630,8 +1630,8 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=342";
-        import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=341";
+        import "/app-version.js?v=343";
+        import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=343";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -6802,6 +6802,93 @@
             return null;
         }
 
+        const DEFAULT_SC3_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbz6hv8P9i4bC7Mm-QmAI0DJHQNE7wYLZ7-RhM-C9v8moDT0UEo72Db6QsFh1VNYQCD0/exec";
+
+        async function leerColeccionViaRest(collectionName) {
+            const user = auth?.currentUser;
+            const headers = {};
+            if (user) {
+                const idToken = await user.getIdToken();
+                headers.Authorization = `Bearer ${idToken}`;
+            }
+            const docs = [];
+            let pageToken = '';
+            do {
+                const qs = new URLSearchParams({ pageSize: '300' });
+                if (pageToken) qs.set('pageToken', pageToken);
+                const url = `https://firestore.googleapis.com/v1/projects/lbl-esports/databases/(default)/documents/${collectionName}?${qs.toString()}`;
+                const resp = await fetch(url, { headers });
+                if (!resp.ok) throw new Error(`REST ${collectionName} HTTP ${resp.status}`);
+                const json = await resp.json();
+                const arr = Array.isArray(json.documents) ? json.documents : [];
+                arr.forEach(d => {
+                    const id = String(d.name || '').split('/').pop() || '';
+                    const data = {};
+                    const fields = d.fields || {};
+                    for (const k of Object.keys(fields)) data[k] = decodeFirestoreValue(fields[k]);
+                    docs.push({ id, ...data });
+                });
+                pageToken = json.nextPageToken || '';
+            } while (pageToken);
+            return docs;
+        }
+
+        async function leerScouting3DesdeSheetsDirecto() {
+            const resp = await fetch(`${DEFAULT_SC3_SHEETS_API_URL}?_t=${Date.now()}`, { method: 'GET' });
+            if (!resp.ok) throw new Error(`Sheets HTTP ${resp.status}`);
+            const json = await resp.json();
+            if (!json?.success || !Array.isArray(json.equipos)) return [];
+            const mapped = json.equipos.map((eq, idx) => {
+                if (!eq) return null;
+                const cleanPlayer = (p, fallbackPos) => {
+                    if (!p) return null;
+                    const rLas = String(p.riotIdLas || '').trim();
+                    const rMain = String(p.riotIdMain || '').trim();
+                    const nombreCi = String(p.nombreCi || p.nombre || '').trim();
+                    if (!rLas && !rMain && !nombreCi) return null;
+                    return {
+                        posicion: p.posicion || fallbackPos || 'ROSTER',
+                        nombreCi,
+                        ci: String(p.ci || '').trim(),
+                        ciudad: String(p.ciudad || '').trim(),
+                        riotIdLas: rLas,
+                        opggLas: String(p.opggLas || '').trim(),
+                        riotIdMain: rMain,
+                        opggMain: String(p.opggMain || '').trim(),
+                        rangoSoloQ: String(p.rangoSoloQ || 'UNRANKED').trim(),
+                        rolSecundario: String(p.rolSecundario || '').trim(),
+                        telefono: String(p.telefono || p.phone || '').trim(),
+                        discord: String(p.discord || '').trim()
+                    };
+                };
+                return {
+                    rowId: eq.rowId || (idx + 1),
+                    nombre: String(eq.nombre || '').trim(),
+                    tag: String(eq.tag || '').trim(),
+                    estado: String(eq.estado || 'Pendiente').trim(),
+                    capitan: {
+                        nombre: String(eq.capitan?.nombre || '').trim(),
+                        telefono: String(eq.capitan?.telefono || '').trim(),
+                        discord: String(eq.capitan?.discord || '').trim()
+                    },
+                    titulares: Array.isArray(eq.titulares) ? eq.titulares.map((t, i) => cleanPlayer(t, ['TOP','JG','MID','ADC','SUPP'][i])).filter(Boolean) : [],
+                    suplentes: Array.isArray(eq.suplentes) ? eq.suplentes.map(s => cleanPlayer(s, 'SUB')).filter(Boolean) : []
+                };
+            }).filter(Boolean);
+
+            // Persistir automáticamente en el espejo privado exclusivo de Staff (staff_archivo/scouting3_full)
+            if (mapped.length > 0) {
+                try {
+                    await setDoc(doc(db, 'staff_archivo', 'scouting3_full'), {
+                        equipos: mapped,
+                        updatedAt: Date.now(),
+                        updatedBy: 'AutoSync Dashboard'
+                    });
+                } catch (_) {}
+            }
+            return mapped;
+        }
+
         async function leerScouting3PrivadoViaRest() {
             const user = auth?.currentUser;
             if (!user) return [];
@@ -6886,14 +6973,30 @@
                 try {
                     let rawTeams = [];
                     if (cfg.sourceType === 'firestore_collection') {
-                        const snap = await getDocs(collection(db, cfg.sourceRef));
-                        snap.forEach(d => rawTeams.push({ id: d.id, ...d.data() }));
-                        // Fallback seguro a datos en vivo ya cargados en el Dashboard
+                        try {
+                            const snap = await getDocs(collection(db, cfg.sourceRef));
+                            snap.forEach(d => rawTeams.push({ id: d.id, ...d.data() }));
+                        } catch (colErr) {
+                            console.warn(`[Registros Centralizados] SDK ${cfg.sourceRef} falló:`, colErr?.message);
+                        }
+                        // Fallback seguro 1: datos en vivo ya cargados en el Dashboard
                         if (rawTeams.length === 0 && cfg.id === 'liga_lbl' && Array.isArray(equiposLocales) && equiposLocales.length > 0) {
                             rawTeams = equiposLocales.slice();
                         }
                         if (rawTeams.length === 0 && cfg.id === 'presencial_lpxcbba' && Array.isArray(livePresencialDocs) && livePresencialDocs.length > 0) {
                             rawTeams = livePresencialDocs.slice();
+                        }
+                        // Fallback seguro 2: API REST autenticada (esquiva bloqueos de WebChannel)
+                        if (rawTeams.length === 0) {
+                            try {
+                                const restDocs = await leerColeccionViaRest(cfg.sourceRef);
+                                if (restDocs.length > 0) {
+                                    rawTeams = restDocs;
+                                    if (cfg.id === 'presencial_lpxcbba') livePresencialDocs = restDocs.slice();
+                                }
+                            } catch (restColErr) {
+                                console.warn(`[Registros Centralizados] REST ${cfg.sourceRef} falló:`, restColErr?.message);
+                            }
                         }
                     } else if (cfg.sourceType === 'firestore_doc_array') {
                         // 1. Intentar primero el espejo privado exclusivo de Staff (SDK y luego REST autenticado)
@@ -6915,7 +7018,6 @@
                             } catch (privErr) {
                                 console.warn(`[Registros Centralizados] Espejo privado SDK ${cfg.privateSourceRef} falló:`, privErr?.message);
                             }
-                            // Fallback REST autenticado si SDK falló (ej. WebChannel bloqueado / offline)
                             if (rawTeams.length === 0 && cfg.id === 'scouting3') {
                                 try {
                                     const privRest = await leerScouting3PrivadoViaRest();
@@ -6925,11 +7027,24 @@
                                         liveScouting3HasFullNames = true;
                                     }
                                 } catch (privRestErr) {
-                                    console.warn(`[Registros Centralizados] Espejo privado REST falló:`, privRestErr?.message);
+                                    console.warn(`[Registros Centralizados] Espejo privado REST aún vacío:`, privRestErr?.message);
                                 }
                             }
                         }
-                        // 2. Fallback a caché en memoria o fuente pública
+                        // 2. Si el espejo privado no existe aún (404), consultar Google Sheets oficial directo y guardarlo
+                        if (rawTeams.length === 0 && cfg.id === 'scouting3') {
+                            try {
+                                const sheetsTeams = await leerScouting3DesdeSheetsDirecto();
+                                if (sheetsTeams.length > 0) {
+                                    rawTeams = sheetsTeams;
+                                    liveScouting3Docs = sheetsTeams.slice();
+                                    liveScouting3HasFullNames = true;
+                                }
+                            } catch (sheetsErr) {
+                                console.warn(`[Registros Centralizados] Google Sheets directo Scouting 3 falló:`, sheetsErr?.message);
+                            }
+                        }
+                        // 3. Fallback a caché en memoria o fuente pública
                         if (rawTeams.length === 0) {
                             if (cfg.id === 'scouting3' && liveScouting3Docs.length > 0) {
                                 rawTeams = liveScouting3Docs.slice();
@@ -7090,13 +7205,19 @@
                     livePresencialDocs = nextDocs;
                     const btnEl = document.getElementById('dash-lan-total-btn');
                     if (btnEl) btnEl.textContent = nextDocs.length;
-                    // Si el modal de registros ya estaba abierto y en 0, refrescar conteo en caliente
+                    // Si el modal de registros ya estaba abierto y en 0, refrescar conteo y filas en caliente
                     if (regCentralLoaded && livePresencialDocs.length > 0 && (!regCentralStats.get('presencial_lpxcbba')?.teams)) {
                         const cfgLan = REGISTROS_TORNEOS_CONFIG.find(c => c.id === 'presencial_lpxcbba');
                         if (cfgLan) {
                             const { teamsCount, rows } = normalizarRegistrosTorneo(cfgLan, livePresencialDocs);
-                            regCentralStats.set('presencial_lpxcbba', { teams: teamsCount, players: rows.length });
+                            const indexedRows = rows.map(indexarFilaRegistro);
+                            regCentralStats.set('presencial_lpxcbba', { teams: teamsCount, players: indexedRows.length });
+                            regCentralAllRows = regCentralAllRows.filter(r => r.torneoId !== 'presencial_lpxcbba').concat(indexedRows);
+                            lastSearchQueryKey = '';
+                            const totalBadge = document.getElementById('reg-global-total-players');
+                            if (totalBadge) totalBadge.textContent = String(regCentralAllRows.length);
                             renderTarjetasModulosRegistros();
+                            window.filtrarRegistrosCentralizados();
                         }
                     }
                 }, () => {});

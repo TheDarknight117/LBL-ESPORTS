@@ -118,6 +118,7 @@ function pushPlayerRow(rows, meta, jug, fallbackRole, isSub = false) {
     const ci = cleanStr(jug.ci || jug.documento || jug.cedula || parsedNombreCi.ci);
     if (!riotId && !nombreReal) return;
 
+    const secAcc = (jug.cuenta_secundaria && typeof jug.cuenta_secundaria === 'object') ? jug.cuenta_secundaria : null;
     rows.push({
         torneoId: meta.torneoId,
         torneoNombre: meta.torneoNombre,
@@ -126,17 +127,17 @@ function pushPlayerRow(rows, meta, jug, fallbackRole, isSub = false) {
         equipoTag: meta.equipoTag,
         estado: meta.estado,
         sede: meta.sede,
-        rol: cleanStr(jug.rolPrincipal || jug.posicion || jug.role || fallbackRole).toUpperCase() || (isSub ? 'SUB' : 'TITULAR'),
+        rol: cleanStr(jug.rolPrincipal || jug.rol_seleccionado || jug.posicion || jug.role || fallbackRole).toUpperCase() || (isSub ? 'SUB' : 'TITULAR'),
         esSuplente: isSub,
         esCapitan: Boolean(jug.esCapitan),
         nombreReal: (nombreReal && nombreReal.toLowerCase() !== riotId.toLowerCase()) ? nombreReal : (nombreReal || ''),
         ci,
         riotId,
-        riotIdMain: cleanStr(jug.riotIdMain),
-        regionMain: cleanStr(jug.regionMain),
-        rango: cleanStr(jug.rangoMax || jug.rangoSoloQ || jug.rank || 'N/D'),
-        telefono: cleanStr(jug.whapp || jug.telefono || jug.phone || meta.repPhoneFallback),
-        discord: cleanStr(jug.discord || meta.repDiscordFallback)
+        riotIdMain: cleanStr(jug.riotIdMain || secAcc?.riotId2),
+        regionMain: cleanStr(jug.regionMain || secAcc?.servidor),
+        rango: cleanStr(jug.rangoMax || jug.rangoSoloQ || jug.rank || (fallbackRole === 'COACH' ? 'COACH' : 'N/D')),
+        telefono: cleanStr(jug.whapp || jug.telefono || jug.tel || jug.phone || meta.repPhoneFallback),
+        discord: cleanStr(jug.discord || jug.discordId || meta.repDiscordFallback)
     });
 }
 
@@ -171,20 +172,38 @@ export function normalizarRegistrosTorneo(torneoCfg, rawTeams = []) {
             return;
         }
 
-        // Esquema 2: Liga LBL (`inscripciones_pendientes`: `jugadores` array/object o campos `top/jg/mid/adc/supp`)
-        if (torneoCfg.id === 'liga_lbl' && Array.isArray(raw.jugadores)) {
+        // Esquema 2: Liga LBL (`inscripciones_pendientes`: `roster` objeto por rol o array + `suplentes[]` + `coaches[]`, o legado `jugadores[]`)
+        if (torneoCfg.id === 'liga_lbl' || (raw.roster && typeof raw.roster === 'object')) {
+            const rep0 = Array.isArray(raw.representantes) && raw.representantes[0] ? raw.representantes[0] : null;
             const meta = {
                 torneoId: torneoCfg.id,
                 torneoNombre: torneoCfg.shortName || torneoCfg.nombre,
                 equipoId: cleanStr(raw.id || `${torneoCfg.id}_${idx}`),
-                equipoNombre: cleanStr(raw.teamName || raw.nombreEquipo || raw.nombre || 'Equipo'),
-                equipoTag: cleanStr(raw.teamTag || raw.tag || '').toUpperCase(),
+                equipoNombre: cleanStr(raw.equipo?.nombre || raw.teamName || raw.nombreEquipo || raw.nombre || 'Equipo'),
+                equipoTag: cleanStr(raw.equipo?.tag || raw.teamTag || raw.tag || '').toUpperCase(),
                 estado: cleanStr(raw.estado || 'Registrado'),
-                sede: cleanStr(raw.division || raw.tier || ''),
-                repPhoneFallback: cleanStr(raw.repPhone || raw.telefono || ''),
-                repDiscordFallback: cleanStr(raw.repDiscord || raw.discord || '')
+                sede: cleanStr(raw.equipo?.tier || raw.division || raw.tier || ''),
+                repPhoneFallback: cleanStr(rep0?.tel || rep0?.whapp || raw.repPhone || raw.telefono || ''),
+                repDiscordFallback: cleanStr(rep0?.discordId || rep0?.discord || raw.repDiscord || raw.discord || '')
             };
-            raw.jugadores.forEach(j => pushPlayerRow(rows, meta, j, j?.rol || 'TITULAR', Boolean(j?.esSuplente || String(j?.rol || '').toLowerCase().includes('sub'))));
+            if (Array.isArray(raw.jugadores)) {
+                raw.jugadores.forEach(j => pushPlayerRow(rows, meta, j, j?.rol || 'TITULAR', Boolean(j?.esSuplente || String(j?.rol || '').toLowerCase().includes('sub'))));
+            }
+            if (raw.roster && typeof raw.roster === 'object') {
+                if (Array.isArray(raw.roster)) {
+                    raw.roster.forEach(j => pushPlayerRow(rows, meta, j, j?.rol || 'TITULAR', false));
+                } else {
+                    Object.entries(raw.roster).forEach(([rolKey, j]) => {
+                        pushPlayerRow(rows, meta, j, rolKey, false);
+                    });
+                }
+            }
+            if (Array.isArray(raw.suplentes)) {
+                raw.suplentes.forEach(s => pushPlayerRow(rows, meta, s, s?.rol_seleccionado || 'SUB', true));
+            }
+            if (Array.isArray(raw.coaches)) {
+                raw.coaches.forEach(c => pushPlayerRow(rows, meta, c, 'COACH', true));
+            }
             return;
         }
 

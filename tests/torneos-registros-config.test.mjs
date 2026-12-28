@@ -83,3 +83,43 @@ test('normalizarRegistrosTorneo separa nombreCi y lee raw.nombre en Scouting 3',
     assert.equal(result.rows[0].ci, '7891234');
     assert.equal(result.rows[0].riotId, 'NRE Eunha#NRE');
 });
+
+test('normalizarRegistrosTorneo procesa Liga LBL (raw.roster objeto + suplentes + cuenta_secundaria)', () => {
+    const cfg = REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'liga_lbl');
+    const result = normalizarRegistrosTorneo(cfg, [
+        {
+            id: 'lbl_1',
+            estado: 'Aceptado',
+            equipo: { nombre: 'LBL Titans', tag: 'LBT', tier: 'Tier 1' },
+            roster: {
+                TOP: {
+                    nombre: 'Carlos Rojas',
+                    ci: '6543210',
+                    riotId: 'TitansTop#LAS',
+                    tel: '70123456',
+                    discordId: 'carlos_top',
+                    cuenta_secundaria: { servidor: 'lan', riotId2: 'TitansMain#LAN' }
+                }
+            },
+            suplentes: [
+                {
+                    nombre: 'Pedro Vega',
+                    riotId: 'SubMid#LAS',
+                    rol_seleccionado: 'MID',
+                    tel: '70999888',
+                    discordId: 'pedro_sub'
+                }
+            ]
+        }
+    ]);
+    assert.equal(result.teamsCount, 1);
+    assert.equal(result.rows.length, 2);
+    assert.equal(result.rows[0].equipoNombre, 'LBL Titans');
+    assert.equal(result.rows[0].rol, 'TOP');
+    assert.equal(result.rows[0].telefono, '70123456');
+    assert.equal(result.rows[0].discord, 'carlos_top');
+    assert.equal(result.rows[0].riotIdMain, 'TitansMain#LAN');
+    assert.equal(result.rows[0].regionMain, 'lan');
+    assert.equal(result.rows[1].esSuplente, true);
+    assert.equal(result.rows[1].rol, 'MID');
+});
