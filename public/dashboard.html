@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=338">
+    <link rel="stylesheet" href="/dist/output.css?v=339">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -774,7 +774,10 @@
                     <div class="flex flex-col md:flex-row gap-2.5">
                         <div class="relative flex-1">
                             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
-                            <input type="text" id="reg-search-input" oninput="filtrarRegistrosCentralizados()" placeholder="Buscar equipo, TAG, nombre real, C.I., celular, Discord o Riot ID..." class="w-full bg-[#030712] border border-gray-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-white font-bold outline-none focus:border-amber-400">
+                            <input type="text" id="reg-search-input" oninput="programarFiltroRegistrosCentralizados()" placeholder="Buscar equipo, TAG, nombre real, C.I., celular, Discord o Riot ID (ej. boris scouting 2)..." class="w-full bg-[#030712] border border-gray-800 rounded-xl pl-8 pr-9 py-2.5 text-xs text-white font-bold outline-none focus:border-amber-400">
+                            <button type="button" id="reg-search-clear-btn" onclick="limpiarBusquedaRegistros()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md bg-gray-800 hover:bg-rose-600 text-gray-300 hover:text-white text-[10px] items-center justify-center cursor-pointer transition-colors" title="Limpiar búsqueda">
+                                <i class="fas fa-times"></i>
+                            </button>
                         </div>
                         <select id="reg-filter-torneo" onchange="filtrarRegistrosCentralizados()" style="color-scheme: dark;" class="bg-[#030712] border border-gray-800 rounded-xl px-3 py-2.5 text-xs text-white font-bold outline-none focus:border-amber-400 cursor-pointer">
                             <option value="todos">Todos los torneos</option>
@@ -1627,7 +1630,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=338";
+        import "/app-version.js?v=339";
         import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=337";
 
         const loginScreen = document.getElementById('login-screen');
@@ -6640,18 +6643,110 @@
             `).join('');
         }
 
+        function normalizeSearchText(v) {
+            return String(v ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function indexarFilaRegistro(r) {
+            if (!r || r._searchIndex) return r;
+            const phoneDigits = String(r.telefono ?? '').replace(/\D+/g, '');
+            const rawHay = `${r.equipoNombre} ${r.equipoTag} ${r.nombreReal} ${r.ci} ${r.riotId} ${r.riotIdMain} ${r.telefono} ${phoneDigits} ${r.discord} ${r.rol} ${r.rango} ${r.sede} ${r.estado} ${r.torneoNombre}`;
+            r._searchIndex = normalizeSearchText(rawHay);
+            r._searchKeyPrimary = normalizeSearchText(`${r.nombreReal} ${r.riotId} ${r.ci} ${r.equipoTag}`);
+            return r;
+        }
+
+        let regFilterDebounceTimer = null;
+        window.programarFiltroRegistrosCentralizados = () => {
+            const input = document.getElementById('reg-search-input');
+            const clearBtn = document.getElementById('reg-search-clear-btn');
+            if (clearBtn) {
+                const hasVal = Boolean(input && input.value.length > 0);
+                clearBtn.classList.toggle('hidden', !hasVal);
+                clearBtn.classList.toggle('flex', hasVal);
+            }
+            if (regFilterDebounceTimer) clearTimeout(regFilterDebounceTimer);
+            regFilterDebounceTimer = setTimeout(() => {
+                window.filtrarRegistrosCentralizados();
+            }, 90);
+        };
+
+        window.limpiarBusquedaRegistros = () => {
+            const input = document.getElementById('reg-search-input');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            const clearBtn = document.getElementById('reg-search-clear-btn');
+            if (clearBtn) {
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+            }
+            window.filtrarRegistrosCentralizados();
+        };
+
+        let lastSearchQueryKey = '';
+        let lastSearchDurationMs = 0;
+
         window.filtrarRegistrosCentralizados = () => {
-            const term = (document.getElementById('reg-search-input')?.value || '').trim().toLowerCase();
+            const t0 = performance.now();
+            const rawTerm = document.getElementById('reg-search-input')?.value || '';
+            const normTerm = normalizeSearchText(rawTerm);
+            const tokens = normTerm ? normTerm.split(/\s+/).filter(Boolean) : [];
             const torneoFilter = document.getElementById('reg-filter-torneo')?.value || 'todos';
+            const queryKey = `${torneoFilter}::${normTerm}`;
+            const clearBtn = document.getElementById('reg-search-clear-btn');
+            if (clearBtn) {
+                const hasVal = rawTerm.length > 0;
+                clearBtn.classList.toggle('hidden', !hasVal);
+                clearBtn.classList.toggle('flex', hasVal);
+            }
+
+            if (queryKey === lastSearchQueryKey && regCentralFilteredRows.length > 0) {
+                renderTablaRegistrosCentralizados();
+                return;
+            }
+            lastSearchQueryKey = queryKey;
             regCentralVisibleLimit = 120;
 
-            regCentralFilteredRows = regCentralAllRows.filter(r => {
-                if (torneoFilter !== 'todos' && r.torneoId !== torneoFilter) return false;
-                if (!term) return true;
-                const hay = `${r.equipoNombre} ${r.equipoTag} ${r.nombreReal} ${r.ci} ${r.riotId} ${r.riotIdMain} ${r.telefono} ${r.discord} ${r.rol} ${r.rango} ${r.sede} ${r.estado} ${r.torneoNombre}`.toLowerCase();
-                return hay.includes(term);
-            });
+            const matched = [];
+            for (let i = 0; i < regCentralAllRows.length; i++) {
+                const r = regCentralAllRows[i];
+                if (torneoFilter !== 'todos' && r.torneoId !== torneoFilter) continue;
+                if (tokens.length > 0) {
+                    if (!r._searchIndex) indexarFilaRegistro(r);
+                    let ok = true;
+                    for (let j = 0; j < tokens.length; j++) {
+                        if (!r._searchIndex.includes(tokens[j])) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if (!ok) continue;
+                }
+                matched.push(r);
+            }
+
+            // Relevancia: coincidencias en nombre/Riot ID/CI/TAG primero
+            if (tokens.length > 0 && matched.length > 1) {
+                matched.sort((a, b) => {
+                    const aHit = tokens.every(t => (a._searchKeyPrimary || '').includes(t)) ? 0 : 1;
+                    const bHit = tokens.every(t => (b._searchKeyPrimary || '').includes(t)) ? 0 : 1;
+                    return aHit - bHit;
+                });
+            }
+
+            regCentralFilteredRows = matched;
+            lastSearchDurationMs = performance.now() - t0;
             renderTablaRegistrosCentralizados();
+            const summary = document.getElementById('reg-filtered-summary');
+            if (summary && tokens.length > 0) {
+                summary.textContent += ` (${lastSearchDurationMs.toFixed(1)} ms)`;
+            }
         };
 
         window.mostrarMasRegistrosCentralizados = () => {
@@ -6829,7 +6924,8 @@
                 }
             }));
 
-            regCentralAllRows = combinedRows;
+            regCentralAllRows = combinedRows.map(indexarFilaRegistro);
+            lastSearchQueryKey = '';
             regCentralStats = nextStats;
             regCentralLoaded = true;
             regCentralLoading = false;
