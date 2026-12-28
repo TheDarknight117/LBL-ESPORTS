@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=337">
+    <link rel="stylesheet" href="/dist/output.css?v=338">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -1627,7 +1627,7 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=337";
+        import "/app-version.js?v=338";
         import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=337";
 
         const loginScreen = document.getElementById('login-screen');
@@ -6683,9 +6683,64 @@
             URL.revokeObjectURL(url);
         };
 
+        function decodeFirestoreValue(val) {
+            if (!val || typeof val !== 'object') return null;
+            if ('stringValue' in val) return val.stringValue;
+            if ('integerValue' in val) return Number(val.integerValue);
+            if ('doubleValue' in val) return Number(val.doubleValue);
+            if ('booleanValue' in val) return Boolean(val.booleanValue);
+            if ('nullValue' in val) return null;
+            if ('arrayValue' in val) return (val.arrayValue.values || []).map(decodeFirestoreValue);
+            if ('mapValue' in val) {
+                const out = {};
+                const fields = val.mapValue.fields || {};
+                for (const k of Object.keys(fields)) out[k] = decodeFirestoreValue(fields[k]);
+                return out;
+            }
+            return null;
+        }
+
+        async function leerScouting3ViaRest() {
+            const url = 'https://firestore.googleapis.com/v1/projects/lbl-esports/databases/(default)/documents/torneos_activos/scouting3_live_sync';
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error(`REST HTTP ${resp.status}`);
+            const json = await resp.json();
+            const arr = json?.fields?.equipos?.arrayValue?.values || [];
+            return arr.map(decodeFirestoreValue).filter(Boolean);
+        }
+
+        let liveScouting3Docs = [];
+        let unsubscribeScouting3Reg = null;
+        function iniciarListenerScouting3Registros() {
+            if (unsubscribeScouting3Reg) return;
+            try {
+                unsubscribeScouting3Reg = onSnapshot(doc(db, 'torneos_activos', 'scouting3_live_sync'), (snap) => {
+                    if (snap.exists()) {
+                        const arr = snap.data()?.equipos;
+                        if (Array.isArray(arr)) {
+                            liveScouting3Docs = arr;
+                            if (regCentralLoaded && (!regCentralStats.get('scouting3')?.teams || regCentralStats.get('scouting3')?.error)) {
+                                const cfgSc3 = REGISTROS_TORNEOS_CONFIG.find(c => c.id === 'scouting3');
+                                if (cfgSc3) {
+                                    const { teamsCount, rows } = normalizarRegistrosTorneo(cfgSc3, liveScouting3Docs);
+                                    regCentralStats.set('scouting3', { teams: teamsCount, players: rows.length });
+                                    regCentralAllRows = regCentralAllRows.filter(r => r.torneoId !== 'scouting3').concat(rows);
+                                    const totalBadge = document.getElementById('reg-global-total-players');
+                                    if (totalBadge) totalBadge.textContent = String(regCentralAllRows.length);
+                                    renderTarjetasModulosRegistros();
+                                    window.filtrarRegistrosCentralizados();
+                                }
+                            }
+                        }
+                    }
+                }, () => {});
+            } catch (_) {}
+        }
+
         window.cargarTodosRegistrosTorneosStaff = async (force = false) => {
             if (regCentralLoading) return;
             if (regCentralLoaded && !force) return;
+            iniciarListenerScouting3Registros();
             regCentralLoading = true;
             const statusEl = document.getElementById('reg-central-status');
             if (statusEl) statusEl.innerHTML = `<i class="fas fa-spinner fa-spin text-amber-400 mr-1"></i> Cargando las ${REGISTROS_TORNEOS_CONFIG.length} bases de datos...`;
@@ -6708,11 +6763,18 @@
                             rawTeams = livePresencialDocs.slice();
                         }
                     } else if (cfg.sourceType === 'firestore_doc_array') {
-                        const [colName, docId] = cfg.sourceRef.split('/');
-                        const snap = await getDoc(doc(db, colName, docId));
-                        if (snap.exists()) {
-                            const data = snap.data() || {};
-                            rawTeams = Array.isArray(data[cfg.arrayField || 'equipos']) ? data[cfg.arrayField || 'equipos'] : [];
+                        if (cfg.id === 'scouting3' && liveScouting3Docs.length > 0) {
+                            rawTeams = liveScouting3Docs.slice();
+                        } else {
+                            const [colName, docId] = cfg.sourceRef.split('/');
+                            const snap = await getDoc(doc(db, colName, docId));
+                            if (snap.exists()) {
+                                const data = snap.data() || {};
+                                rawTeams = Array.isArray(data[cfg.arrayField || 'equipos']) ? data[cfg.arrayField || 'equipos'] : [];
+                                if (cfg.id === 'scouting3' && rawTeams.length > 0) {
+                                    liveScouting3Docs = rawTeams.slice();
+                                }
+                            }
                         }
                     } else if (cfg.sourceType === 'static_json') {
                         const resp = await fetch(cfg.sourceRef);
@@ -6732,13 +6794,28 @@
                     } else if (cfg.id === 'presencial_lpxcbba' && Array.isArray(livePresencialDocs) && livePresencialDocs.length > 0) {
                         fallbackTeams = livePresencialDocs.slice();
                     } else if (cfg.id === 'scouting3') {
-                        try {
-                            const cachedSc3 = localStorage.getItem('lbl_scouting_equipos_cache');
-                            if (cachedSc3) {
-                                const parsed = JSON.parse(cachedSc3);
-                                if (Array.isArray(parsed)) fallbackTeams = parsed;
+                        if (liveScouting3Docs.length > 0) {
+                            fallbackTeams = liveScouting3Docs.slice();
+                        } else {
+                            try {
+                                const restTeams = await leerScouting3ViaRest();
+                                if (restTeams.length > 0) {
+                                    fallbackTeams = restTeams;
+                                    liveScouting3Docs = restTeams.slice();
+                                }
+                            } catch (restErr) {
+                                console.warn('[Registros Centralizados] Fallback REST Scouting 3 falló:', restErr?.message);
                             }
-                        } catch (_) {}
+                        }
+                        if (fallbackTeams.length === 0) {
+                            try {
+                                const cachedSc3 = localStorage.getItem('lbl_scouting_equipos_cache');
+                                if (cachedSc3) {
+                                    const parsed = JSON.parse(cachedSc3);
+                                    if (Array.isArray(parsed)) fallbackTeams = parsed;
+                                }
+                            } catch (_) {}
+                        }
                     }
                     if (fallbackTeams.length > 0) {
                         const { teamsCount, rows } = normalizarRegistrosTorneo(cfg, fallbackTeams);
