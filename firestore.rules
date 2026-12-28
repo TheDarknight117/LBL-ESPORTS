@@ -148,5 +148,10 @@ service cloud.firestore {
       allow read, update, delete: if isStaff();
       allow create: if true;
     }
+
+    // Espejos privados de inscripciones completas (nombre real, C.I., etc.) exclusivos para Staff autorizado.
+    match /staff_archivo/{docId} {
+      allow read, write: if isStaff();
+    }
   }
 }

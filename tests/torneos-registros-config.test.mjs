@@ -63,7 +63,7 @@ test('normalizarRegistrosTorneo procesa archivo histórico Scouting (top/jg/mid/
     assert.equal(result.rows[0].rol, 'TOP');
 });
 
-test('normalizarRegistrosTorneo lee raw.nombre en Scouting 3 (scouting3_live_sync)', () => {
+test('normalizarRegistrosTorneo separa nombreCi y lee raw.nombre en Scouting 3', () => {
     const cfg = REGISTROS_TORNEOS_CONFIG.find(t => t.id === 'scouting3');
     const result = normalizarRegistrosTorneo(cfg, [
         {
@@ -72,12 +72,14 @@ test('normalizarRegistrosTorneo lee raw.nombre en Scouting 3 (scouting3_live_syn
             tag: 'NRE',
             estado: 'Aceptado',
             titulares: [
-                { posicion: 'SUPP', riotIdLas: 'NRE Eunha#NRE', riotIdMain: 'T1 Eunha #4917', rangoSoloQ: 'Diamante III - IV', telefono: '+591 78913326', discord: 'T1 Eunha' }
+                { posicion: 'SUPP', nombreCi: 'Cristhian Alberto Duran Patiño 7891234', riotIdLas: 'NRE Eunha#NRE', riotIdMain: 'T1 Eunha #4917', rangoSoloQ: 'Diamante III - IV', telefono: '+591 78913326', discord: 'T1 Eunha' }
             ]
         }
     ]);
     assert.equal(result.teamsCount, 1);
     assert.equal(result.rows[0].equipoNombre, 'NOX REIGN ESPORTS');
     assert.equal(result.rows[0].equipoTag, 'NRE');
+    assert.equal(result.rows[0].nombreReal, 'Cristhian Alberto Duran Patiño');
+    assert.equal(result.rows[0].ci, '7891234');
     assert.equal(result.rows[0].riotId, 'NRE Eunha#NRE');
 });

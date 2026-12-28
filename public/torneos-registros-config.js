@@ -28,6 +28,7 @@ export const REGISTROS_TORNEOS_CONFIG = [
         shortName: 'Scouting 3',
         etapa: 'Clasificación LBL • Google Sheets + Live Sync',
         sourceType: 'firestore_doc_array',
+        privateSourceRef: 'staff_archivo/scouting3_full',
         sourceRef: 'torneos_activos/scouting3_live_sync',
         arrayField: 'equipos',
         estado: 'Archivo',
@@ -99,10 +100,22 @@ function cleanStr(val) {
     return String(val ?? '').trim();
 }
 
+function splitNombreCi(rawVal) {
+    const str = cleanStr(rawVal);
+    if (!str) return { nombre: '', ci: '' };
+    const match = str.match(/^(.*?)\s*[-–—]?\s*(\d{5,12}(?:\s*[A-Za-z]{2})?)\s*$/);
+    if (match && cleanStr(match[1])) {
+        return { nombre: cleanStr(match[1]), ci: cleanStr(match[2]) };
+    }
+    return { nombre: str, ci: '' };
+}
+
 function pushPlayerRow(rows, meta, jug, fallbackRole, isSub = false) {
     if (!jug || typeof jug !== 'object') return;
     const riotId = cleanStr(jug.riotIdTorneo || jug.riotIdLas || jug.lol_id || jug.riotId || jug.nick);
-    const nombreReal = cleanStr(jug.nombre || jug.nombreReal || jug.name);
+    const parsedNombreCi = splitNombreCi(jug.nombreCi);
+    const nombreReal = cleanStr(jug.nombre || jug.nombreReal || jug.name || parsedNombreCi.nombre);
+    const ci = cleanStr(jug.ci || jug.documento || jug.cedula || parsedNombreCi.ci);
     if (!riotId && !nombreReal) return;
 
     rows.push({
@@ -117,7 +130,7 @@ function pushPlayerRow(rows, meta, jug, fallbackRole, isSub = false) {
         esSuplente: isSub,
         esCapitan: Boolean(jug.esCapitan),
         nombreReal: (nombreReal && nombreReal.toLowerCase() !== riotId.toLowerCase()) ? nombreReal : (nombreReal || ''),
-        ci: cleanStr(jug.ci || jug.documento || jug.cedula),
+        ci,
         riotId,
         riotIdMain: cleanStr(jug.riotIdMain),
         regionMain: cleanStr(jug.regionMain),

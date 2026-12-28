@@ -48,7 +48,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LBL Esports">
 
-    <link rel="stylesheet" href="/dist/output.css?v=340">
+    <link rel="stylesheet" href="/dist/output.css?v=341">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         body { background-color: #050505; color: #e5e7eb; }
@@ -1630,8 +1630,8 @@
             TORNEO_LAN_ID,
             TORNEO_LAN_COLLECTION
         } from "/anti-smurf-core.js?v=320";
-        import "/app-version.js?v=340";
-        import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=340";
+        import "/app-version.js?v=341";
+        import { REGISTROS_TORNEOS_CONFIG, normalizarRegistrosTorneo } from "/torneos-registros-config.js?v=341";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardContent = document.getElementById('dashboard-content');
@@ -6805,31 +6805,48 @@
         }
 
         let liveScouting3Docs = [];
+        let liveScouting3HasFullNames = false;
         let unsubscribeScouting3Reg = null;
+        let unsubscribeScouting3Priv = null;
+        function aplicarActualizacionScouting3EnCaliente(equiposArr, isFull = false) {
+            if (!Array.isArray(equiposArr) || equiposArr.length === 0) return;
+            if (!isFull && liveScouting3HasFullNames) return;
+            liveScouting3Docs = equiposArr;
+            if (isFull) liveScouting3HasFullNames = true;
+            if (regCentralLoaded) {
+                const cfgSc3 = REGISTROS_TORNEOS_CONFIG.find(c => c.id === 'scouting3');
+                if (cfgSc3) {
+                    const { teamsCount, rows } = normalizarRegistrosTorneo(cfgSc3, liveScouting3Docs);
+                    const indexedRows = rows.map(indexarFilaRegistro);
+                    regCentralStats.set('scouting3', { teams: teamsCount, players: indexedRows.length });
+                    regCentralAllRows = regCentralAllRows.filter(r => r.torneoId !== 'scouting3').concat(indexedRows);
+                    lastSearchQueryKey = '';
+                    const totalBadge = document.getElementById('reg-global-total-players');
+                    if (totalBadge) totalBadge.textContent = String(regCentralAllRows.length);
+                    renderTarjetasModulosRegistros();
+                    window.filtrarRegistrosCentralizados();
+                }
+            }
+        }
         function iniciarListenerScouting3Registros() {
-            if (unsubscribeScouting3Reg) return;
-            try {
-                unsubscribeScouting3Reg = onSnapshot(doc(db, 'torneos_activos', 'scouting3_live_sync'), (snap) => {
-                    if (snap.exists()) {
-                        const arr = snap.data()?.equipos;
-                        if (Array.isArray(arr)) {
-                            liveScouting3Docs = arr;
-                            if (regCentralLoaded && (!regCentralStats.get('scouting3')?.teams || regCentralStats.get('scouting3')?.error)) {
-                                const cfgSc3 = REGISTROS_TORNEOS_CONFIG.find(c => c.id === 'scouting3');
-                                if (cfgSc3) {
-                                    const { teamsCount, rows } = normalizarRegistrosTorneo(cfgSc3, liveScouting3Docs);
-                                    regCentralStats.set('scouting3', { teams: teamsCount, players: rows.length });
-                                    regCentralAllRows = regCentralAllRows.filter(r => r.torneoId !== 'scouting3').concat(rows);
-                                    const totalBadge = document.getElementById('reg-global-total-players');
-                                    if (totalBadge) totalBadge.textContent = String(regCentralAllRows.length);
-                                    renderTarjetasModulosRegistros();
-                                    window.filtrarRegistrosCentralizados();
-                                }
-                            }
+            if (!unsubscribeScouting3Priv) {
+                try {
+                    unsubscribeScouting3Priv = onSnapshot(doc(db, 'staff_archivo', 'scouting3_full'), (snap) => {
+                        if (snap.exists() && Array.isArray(snap.data()?.equipos)) {
+                            aplicarActualizacionScouting3EnCaliente(snap.data().equipos, true);
                         }
-                    }
-                }, () => {});
-            } catch (_) {}
+                    }, () => {});
+                } catch (_) {}
+            }
+            if (!unsubscribeScouting3Reg) {
+                try {
+                    unsubscribeScouting3Reg = onSnapshot(doc(db, 'torneos_activos', 'scouting3_live_sync'), (snap) => {
+                        if (snap.exists() && Array.isArray(snap.data()?.equipos)) {
+                            aplicarActualizacionScouting3EnCaliente(snap.data().equipos, false);
+                        }
+                    }, () => {});
+                } catch (_) {}
+            }
         }
 
         window.cargarTodosRegistrosTorneosStaff = async (force = false) => {
@@ -6858,16 +6875,39 @@
                             rawTeams = livePresencialDocs.slice();
                         }
                     } else if (cfg.sourceType === 'firestore_doc_array') {
-                        if (cfg.id === 'scouting3' && liveScouting3Docs.length > 0) {
-                            rawTeams = liveScouting3Docs.slice();
-                        } else {
-                            const [colName, docId] = cfg.sourceRef.split('/');
-                            const snap = await getDoc(doc(db, colName, docId));
-                            if (snap.exists()) {
-                                const data = snap.data() || {};
-                                rawTeams = Array.isArray(data[cfg.arrayField || 'equipos']) ? data[cfg.arrayField || 'equipos'] : [];
-                                if (cfg.id === 'scouting3' && rawTeams.length > 0) {
-                                    liveScouting3Docs = rawTeams.slice();
+                        // 1. Intentar primero el espejo privado exclusivo de Staff (si existe)
+                        if (cfg.privateSourceRef) {
+                            try {
+                                const [privCol, privDoc] = cfg.privateSourceRef.split('/');
+                                const privSnap = await getDoc(doc(db, privCol, privDoc));
+                                if (privSnap.exists()) {
+                                    const privData = privSnap.data() || {};
+                                    const privArr = Array.isArray(privData[cfg.arrayField || 'equipos']) ? privData[cfg.arrayField || 'equipos'] : [];
+                                    if (privArr.length > 0) {
+                                        rawTeams = privArr;
+                                        if (cfg.id === 'scouting3') {
+                                            liveScouting3Docs = privArr.slice();
+                                            liveScouting3HasFullNames = true;
+                                        }
+                                    }
+                                }
+                            } catch (privErr) {
+                                console.warn(`[Registros Centralizados] Espejo privado ${cfg.privateSourceRef} aún no disponible:`, privErr?.message);
+                            }
+                        }
+                        // 2. Fallback a caché en memoria o fuente pública
+                        if (rawTeams.length === 0) {
+                            if (cfg.id === 'scouting3' && liveScouting3Docs.length > 0) {
+                                rawTeams = liveScouting3Docs.slice();
+                            } else {
+                                const [colName, docId] = cfg.sourceRef.split('/');
+                                const snap = await getDoc(doc(db, colName, docId));
+                                if (snap.exists()) {
+                                    const data = snap.data() || {};
+                                    rawTeams = Array.isArray(data[cfg.arrayField || 'equipos']) ? data[cfg.arrayField || 'equipos'] : [];
+                                    if (cfg.id === 'scouting3' && rawTeams.length > 0 && !liveScouting3HasFullNames) {
+                                        liveScouting3Docs = rawTeams.slice();
+                                    }
                                 }
                             }
                         }

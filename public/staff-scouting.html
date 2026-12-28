@@ -2620,7 +2620,68 @@
         }
 
         let ultimoHashSincronizacionPublica = '';
+        let ultimoHashSincronizacionStaffPrivada = '';
+        function sanitizarEquiposParaEspejoStaffPrivado(listaCruda) {
+            if (!Array.isArray(listaCruda)) return [];
+            return listaCruda.map((eq, idx) => {
+                if (!eq) return null;
+                const cleanPlayer = (p, fallbackPos) => {
+                    if (!p) return null;
+                    const rLas = String(p.riotIdLas || '').trim();
+                    const rMain = String(p.riotIdMain || '').trim();
+                    const nombreCi = String(p.nombreCi || p.nombre || '').trim();
+                    if (!rLas && !rMain && !nombreCi) return null;
+                    return {
+                        posicion: p.posicion || fallbackPos || 'ROSTER',
+                        nombreCi,
+                        ci: String(p.ci || '').trim(),
+                        ciudad: String(p.ciudad || '').trim(),
+                        riotIdLas: rLas,
+                        opggLas: String(p.opggLas || '').trim(),
+                        riotIdMain: rMain,
+                        opggMain: String(p.opggMain || '').trim(),
+                        rangoSoloQ: String(p.rangoSoloQ || 'UNRANKED').trim(),
+                        rolSecundario: String(p.rolSecundario || '').trim(),
+                        telefono: String(p.telefono || p.phone || '').trim(),
+                        discord: String(p.discord || '').trim()
+                    };
+                };
+                return {
+                    rowId: eq.rowId || (idx + 1),
+                    nombre: String(eq.nombre || '').trim(),
+                    tag: String(eq.tag || '').trim(),
+                    estado: String(eq.estado || 'Pendiente').trim(),
+                    capitan: {
+                        nombre: String(eq.capitan?.nombre || '').trim(),
+                        telefono: String(eq.capitan?.telefono || '').trim(),
+                        discord: String(eq.capitan?.discord || '').trim()
+                    },
+                    titulares: Array.isArray(eq.titulares) ? eq.titulares.map((t, i) => cleanPlayer(t, ['TOP','JG','MID','ADC','SUPP'][i])).filter(Boolean) : [],
+                    suplentes: Array.isArray(eq.suplentes) ? eq.suplentes.map(s => cleanPlayer(s, 'SUB')).filter(Boolean) : []
+                };
+            }).filter(Boolean);
+        }
+
         async function publicarSincronizacionPublicaScouting3() {
+            // 1. Espejo privado exclusivo para Staff (incluye nombreCi, ci y ciudad)
+            try {
+                const staffEquipos = sanitizarEquiposParaEspejoStaffPrivado(equiposScouting);
+                if (staffEquipos.length > 0) {
+                    const hashStaff = JSON.stringify(staffEquipos);
+                    if (hashStaff !== ultimoHashSincronizacionStaffPrivada) {
+                        ultimoHashSincronizacionStaffPrivada = hashStaff;
+                        await setDoc(doc(db, "staff_archivo", "scouting3_full"), {
+                            equipos: staffEquipos,
+                            updatedAt: Date.now(),
+                            updatedBy: staffNickActual || 'Staff LBL'
+                        });
+                    }
+                }
+            } catch (errPriv) {
+                console.warn("Aviso al sincronizar espejo privado Staff Scouting 3:", errPriv);
+            }
+
+            // 2. Espejo público sanitizado (sin nombreCi ni ci)
             try {
                 const publicEquipos = sanitizarEquiposParaVistaPublica(equiposScouting);
                 if (publicEquipos.length === 0) return;
