@@ -118,7 +118,7 @@ const LOCAL_SC3_LOGOS = {
     "lgn": "/assets/Equipos%20SC3/LEGION.png",
     "chp": "/assets/Equipos%20SC3/LOS%20CHIPIS.png",
     "nre": "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png",
-    "nox": "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png",
+    "nox": "/assets/teams/nox_reign.webp",
     "nrs": "/assets/Equipos%20SC3/New%20Rapture%20Sport.png",
     "nb": "/assets/Equipos%20SC3/Nexus%20breakers.png",
     "nc": "/assets/Equipos%20SC3/Nothing%20Cash.png",
@@ -178,7 +178,8 @@ function findLocalSc3Logo(name, tag) {
     const cleanTag = String(tag || '').toLowerCase().trim();
 
     // 1. Reglas prioritarias explícitas para prevenir colisiones:
-    if (cleanTag === 'nre' || cleanName.includes('nox reign') || cleanName === 'nox') {
+    if (cleanTag === 'nox') return "/assets/teams/nox_reign.webp";
+    if (cleanTag === 'nre' || cleanName.includes('nox reign')) {
         return "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png";
     }
     if (cleanTag === 'nrs' || cleanName.includes('rapture')) {

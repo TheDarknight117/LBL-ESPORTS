@@ -4,7 +4,7 @@
  * Implementa Nivel 1 (Upload/Edit Converter) y Nivel 2 (Runtime Converter & Cache)
  */
 
-import { mapearLogoAWebp, OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js";
+import { mapearLogoAWebp, OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js?v=345";
 
 // Cache en memoria para URLs Base64/Blob WebP generadas en tiempo de ejecucion
 const runtimeWebpMemoryCache = new Map();

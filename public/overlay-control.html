@@ -764,7 +764,7 @@
         import { esCorreoStaff } from "/auth-core.js?v=321";
         import { getStaffNick } from "/staff-config.js?v=334";
         import "/app-version.js?v=329";
-        import { OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js";
+        import { OFFICIAL_LBL_TEAM_LOGOS } from "/challonge-core.js?v=345";
         import {
             MEDIA_LIBRARY_COLLECTION,
             MEDIA_LIBRARY_DOC,
@@ -999,7 +999,7 @@
             "lgn": "/assets/Equipos%20SC3/LEGION.png",
             "chp": "/assets/Equipos%20SC3/LOS%20CHIPIS.png",
             "nre": "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png", // NOX REIGN ESPORTS es NRE!
-            "nox": "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png",
+            "nox": "/assets/teams/nox_reign.webp",
             "nrs": "/assets/Equipos%20SC3/New%20Rapture%20Sport.png", // NEW RAPTURE SPORT es NRS!
             "nb": "/assets/Equipos%20SC3/Nexus%20breakers.png",
             "nc": "/assets/Equipos%20SC3/Nothing%20Cash.png",
@@ -1060,7 +1060,10 @@
 
             // 1. REGLAS PRIORITARIAS EXPLÍCITAS PARA PREVENIR CUALQUIER COLISIÓN:
             // NRE = NOX REIGN ESPORTS vs NRS = NEW RAPTURE SPORT
-            if (cleanTag === 'nre' || cleanName.includes('nox reign') || cleanName === 'nox') {
+            if (cleanTag === 'nox') {
+                return "/assets/teams/nox_reign.webp";
+            }
+            if (cleanTag === 'nre' || cleanName.includes('nox reign')) {
                 return "/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png";
             }
             if (cleanTag === 'nrs' || cleanName.includes('rapture')) {

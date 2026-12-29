@@ -233,7 +233,19 @@ export function mapearLogoAWebp(url, nameStr = '', tagStr = '') {
     if (cleanTag === 'KXP' || cleanName.includes('kaox purple') || cleanUrl.includes('kao-x-purple') || cleanUrl.includes('zwzwfbrh')) return '/assets/teams/kaox_purple.webp';
     if (cleanTag === 'VKT' || cleanName.includes('viktus') || cleanUrl.includes('viktus') || cleanUrl.includes('wnxgsrmt')) return '/assets/teams/viktus.webp';
     if (cleanTag === 'SKP' || cleanName.includes('solo kill') || cleanUrl.includes('solo-kill') || cleanUrl.includes('spm5rqxf')) return '/assets/teams/solo_kill_pro.webp';
-    if (cleanTag === 'NRE' || cleanName.includes('nox reign') || cleanUrl.includes('nox-reign') || cleanUrl.includes('nmpb9pmw')) return '/assets/teams/nox_reign.webp';
+    // [NOX] = equipo antiguo de Liga LBL (logo metálico), [NRE] = nueva identidad SC3 (logo amarillo/negro)
+    if (cleanTag === 'NRE') {
+        if ((cleanUrl.startsWith('http') || cleanUrl.startsWith('data:image/')) && !cleanUrl.includes('nox-reign-nuevo') && !cleanUrl.includes('nmpb9pmw')) {
+            return rawUrl;
+        }
+        return '/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png';
+    }
+    if (cleanTag === 'NOX' || cleanName.includes('nox reign') || cleanUrl.includes('nox-reign') || cleanUrl.includes('nmpb9pmw')) {
+        if ((cleanUrl.startsWith('http') || cleanUrl.startsWith('data:image/')) && !cleanUrl.includes('nox-reign-nuevo') && !cleanUrl.includes('nmpb9pmw')) {
+            return rawUrl;
+        }
+        return '/assets/teams/nox_reign.webp';
+    }
 
     // 9. Resto de equipos oficiales
     if (cleanUrl.includes('sge') || cleanUrl.includes('nm64w9kn') || cleanName.includes('strugglers') || cleanTag === 'SGE') return '/assets/teams/strugglers_esports.webp';
