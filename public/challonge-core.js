@@ -11,6 +11,8 @@
  * 5. Mapear equipos con Firestore (Logos HD, Rosters, TAGs, Podios y Standings).
  */
 
+import { resolverLogoEquipoLBL, sonIdentidadesCompatibles } from "/logo-resolver.js?v=346";
+
 // POOL MULTI-KEY OFICIAL LBL (2,000 requests/mes combinados con failover automático)
 export const CHALLONGE_API_KEYS = [
     '5aaec867d47e0257722c97d8088f6a5f0074af05edc49946', // Llave 1: LBL Activa Primaria (200 OK, cuota disponible)
@@ -60,8 +62,8 @@ export const OFFICIAL_LBL_TEAM_LOGOS = {
     'kaox purple':        { nombre: 'Kaox Purple', tag: 'KXP', logo: '/assets/teams/kaox_purple.webp', logoFallback: 'https://i.ibb.co/zWZwFbRh/Kao-X-purple.png', tier: 'Torneos Pasados' },
     'viktus':             { nombre: 'Viktus', tag: 'VKT', logo: '/assets/teams/viktus.webp', logoFallback: 'https://i.ibb.co/WNXgSRMT/Viktus-O.png', tier: 'Torneos Pasados' },
     'solo kill pro':      { nombre: 'Solo Kill Pro', tag: 'SKP', logo: '/assets/teams/solo_kill_pro.webp', logoFallback: 'https://i.ibb.co/spm5rQxf/Solo-Kill-pro.png', tier: 'Torneos Pasados' },
-    'nox reign esports':  { nombre: 'NOX REIGN ESPORTS', tag: 'NRE', logo: '/assets/teams/nox_reign.webp', logoFallback: 'https://i.ibb.co/nMPB9pMw/nox-reign-nuevo.png', tier: 'Torneos Pasados' },
-    'nox reign':          { nombre: 'NOX REIGN ESPORTS', tag: 'NRE', logo: '/assets/teams/nox_reign.webp', logoFallback: 'https://i.ibb.co/nMPB9pMw/nox-reign-nuevo.png', tier: 'Torneos Pasados' }
+    'nox reign esports':  { nombre: 'NOX REIGN ESPORTS', tag: 'NOX', logo: '/assets/teams/nox_reign.webp', logoFallback: 'https://i.ibb.co/nMPB9pMw/nox-reign-nuevo.png', tier: 'Torneos Pasados' },
+    'nox reign':          { nombre: 'NOX REIGN ESPORTS', tag: 'NOX', logo: '/assets/teams/nox_reign.webp', logoFallback: 'https://i.ibb.co/nMPB9pMw/nox-reign-nuevo.png', tier: 'Torneos Pasados' }
 };
 
 export const TAG_OVERRIDES = {
@@ -158,117 +160,12 @@ export function esEquipoFantasma(pOrName) {
 }
 
 /**
- * Mapea URLs de logos e identidades conocidas de equipos LBL a WebP local ultra-rápido.
+ * Mapea URLs de logos e identidades conocidas de equipos LBL delegando en
+ * `resolverLogoEquipoLBL()` (fuente única de verdad): una URL explícita subida
+ * por el equipo jamás es sobrescrita por un logo local de otro equipo o matriz.
  */
 export function mapearLogoAWebp(url, nameStr = '', tagStr = '') {
-    const rawUrl = (url || '').trim();
-    const cleanUrl = rawUrl.toLowerCase();
-    const cleanName = (nameStr || '').trim().toLowerCase();
-    const cleanTag = (tagStr || '').trim().toUpperCase();
-
-    // 1. Si ya es una ruta local webp existente
-    if (rawUrl.startsWith('/assets/teams/') && rawUrl.endsWith('.webp')) {
-        return rawUrl;
-    }
-
-    // 2. Aether Core Academy (ATA) - Estricto a la identidad de Aether Core Academy, NUNCA 'academy' genérico
-    const esAetherAcademy = cleanUrl.includes('aether-core-academy') || cleanUrl.includes('mfcwgplq') ||
-        cleanName === 'aether core academy' || cleanName.includes('aether core academy') || cleanName === 'aether academy' ||
-        (cleanTag === 'ATA' && (cleanName.includes('aether') || !cleanName));
-
-    if (esAetherAcademy) {
-        // Si se cargó un nuevo link externo que no es el oficial de academy, servir el nuevo
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('aether-core-academy') && !cleanUrl.includes('mfcwgplq')) {
-            return rawUrl;
-        }
-        return '/assets/teams/aether_core_academy.webp';
-    }
-
-    // 3. Aether Core Tier 1 (ATC) - Solo si NO es academy
-    const esAetherCore = cleanTag === 'ATC' || cleanName === 'aether core' || cleanUrl.includes('atcv3') || cleanUrl.includes('kjpdt5kb') || 
-        (cleanName.includes('aether') && !cleanName.includes('academy'));
-
-    if (esAetherCore) {
-        // Si se cargó un nuevo link externo que no es ATCv3, servir el nuevo y desechar el anterior
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('atcv3') && !cleanUrl.includes('kjpdt5kb')) {
-            return rawUrl;
-        }
-        return '/assets/teams/aether_core.webp';
-    }
-
-    // 4. Anti Kaox (AKX)
-    if (cleanTag === 'AKX' || cleanName.includes('anti kaox') || cleanName.includes('antikaox') || cleanUrl.includes('antikaox') || cleanUrl.includes('wnqj4xh8')) {
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('antikaox') && !cleanUrl.includes('wnqj4xh8')) {
-            return rawUrl;
-        }
-        return '/assets/teams/anti_kaox.webp';
-    }
-
-    // 5. Kaox Esports Oficial (KX / KXE)
-    if (cleanUrl.includes('kaox-esports') || cleanUrl.includes('ymkntgg2') || (cleanName.includes('kaox') && cleanName.includes('esport')) || cleanTag === 'KX' || cleanTag === 'KXE') {
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('kaox-esports') && !cleanUrl.includes('ymkntgg2')) {
-            return rawUrl;
-        }
-        return '/assets/teams/kaox_esports.webp';
-    }
-
-    // 6. Katz E-sports (KAT)
-    if (cleanTag === 'KAT' || cleanName.includes('katz') || cleanUrl.includes('katz') || cleanUrl.includes('wnstqlw3')) {
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('katz') && !cleanUrl.includes('wnstqlw3')) {
-            return rawUrl;
-        }
-        return '/assets/teams/katz_esports.webp';
-    }
-
-    // 7. Ruined King / Ruined Kings (RNK / RK)
-    if (cleanTag === 'RNK' || cleanTag === 'RK' || cleanName.includes('ruined') || cleanUrl.includes('ruined') || cleanUrl.includes('d05k5q18') || cleanUrl.includes('prrd4nkh')) {
-        if (cleanUrl.startsWith('http') && !cleanUrl.includes('ruined') && !cleanUrl.includes('d05k5q18') && !cleanUrl.includes('prrd4nkh')) {
-            return rawUrl;
-        }
-        return '/assets/teams/ruined_kings.webp';
-    }
-
-    // 8. Equipos de Torneos Pasados
-    if (cleanTag === 'KXB' || cleanName.includes('kaox blue') || cleanUrl.includes('kaox-blue') || cleanUrl.includes('fbydnqm5')) return '/assets/teams/kaox_blue.webp';
-    if (cleanTag === 'KXP' || cleanName.includes('kaox purple') || cleanUrl.includes('kao-x-purple') || cleanUrl.includes('zwzwfbrh')) return '/assets/teams/kaox_purple.webp';
-    if (cleanTag === 'VKT' || cleanName.includes('viktus') || cleanUrl.includes('viktus') || cleanUrl.includes('wnxgsrmt')) return '/assets/teams/viktus.webp';
-    if (cleanTag === 'SKP' || cleanName.includes('solo kill') || cleanUrl.includes('solo-kill') || cleanUrl.includes('spm5rqxf')) return '/assets/teams/solo_kill_pro.webp';
-    // [NOX] = equipo antiguo de Liga LBL (logo metálico), [NRE] = nueva identidad SC3 (logo amarillo/negro)
-    if (cleanTag === 'NRE') {
-        if ((cleanUrl.startsWith('http') || cleanUrl.startsWith('data:image/')) && !cleanUrl.includes('nox-reign-nuevo') && !cleanUrl.includes('nmpb9pmw')) {
-            return rawUrl;
-        }
-        return '/assets/Equipos%20SC3/NOX%20REIGN%20ESPORTS.png';
-    }
-    if (cleanTag === 'NOX' || cleanName.includes('nox reign') || cleanUrl.includes('nox-reign') || cleanUrl.includes('nmpb9pmw')) {
-        if ((cleanUrl.startsWith('http') || cleanUrl.startsWith('data:image/')) && !cleanUrl.includes('nox-reign-nuevo') && !cleanUrl.includes('nmpb9pmw')) {
-            return rawUrl;
-        }
-        return '/assets/teams/nox_reign.webp';
-    }
-
-    // 9. Resto de equipos oficiales
-    if (cleanUrl.includes('sge') || cleanUrl.includes('nm64w9kn') || cleanName.includes('strugglers') || cleanTag === 'SGE') return '/assets/teams/strugglers_esports.webp';
-    if (cleanUrl.includes('rise-of-king-order') || cleanName.includes('rise of') || cleanTag === 'RKO') return '/assets/teams/rise_of_kings_order.webp';
-    if (cleanUrl.includes('t1-nacotas') || cleanUrl.includes('t1_nacotas') || cleanName.includes('tinacotas') || cleanName.includes('t1nacotas') || cleanTag === 'T1N') return '/assets/teams/t1nacotas.webp';
-    if (cleanUrl.includes('mda-nuevo') || cleanName.includes('marines') || cleanTag === 'MDA') return '/assets/teams/marines_del_altiplano.webp';
-    if (cleanUrl.includes('kaox-pink') || cleanName.includes('pink') || cleanTag === 'KPK') return '/assets/teams/kaox_pink.webp';
-    if (cleanUrl.includes('kaox-green') || cleanName.includes('green') || cleanTag === 'KXG') return '/assets/teams/kaox_green.webp';
-    if (cleanUrl.includes('kaox-red') || cleanUrl.includes('red.png') || cleanName.includes('kaox red') || cleanTag === 'KXRED') return '/assets/teams/kaox_red.webp';
-    if (cleanUrl.includes('kaox-yellow') || cleanUrl.includes('yellow.png') || cleanName.includes('yellow') || cleanTag === 'KXY') return '/assets/teams/kaox_yellow.webp';
-    if (cleanUrl.includes('mapaches') || cleanName.includes('mapaches') || cleanTag === 'MAP') return '/assets/teams/mapaches_apaches.webp';
-    if (cleanUrl.includes('ukakitties') || cleanName.includes('uka') || cleanTag === 'UKAT') return '/assets/teams/uka_kitties.webp';
-    if (cleanUrl.includes('sge-logo') || cleanName.includes('strugglers') || cleanTag === 'SGE') return '/assets/teams/strugglers_esports.webp';
-    if (cleanUrl.includes('first-kill') || cleanName.includes('first kill') || cleanTag === 'TFK') return '/assets/teams/team_first_kill.webp';
-    if (cleanUrl.includes('quinteto') || cleanName.includes('quinteto') || cleanTag === 'QDN') return '/assets/teams/quinteto_de_nos.webp';
-    if (cleanUrl.includes('crimson') || cleanName.includes('crimson') || cleanTag === 'CRW') return '/assets/teams/crimson_weasels.webp';
-    if (cleanUrl.includes('grieta') || cleanName.includes('grieta') || cleanTag === 'GRC') return '/assets/teams/grieta_cumbiera.webp';
-    if (cleanUrl.includes('team-dark') || cleanName.includes('team dark') || cleanTag === 'TDK') return '/assets/teams/team_dark.webp';
-    if (cleanUrl.includes('snake-dinasty') || cleanUrl.includes('snake_dynasty') || cleanName.includes('snake') || cleanTag === 'SKD') return '/assets/teams/snake_dynasty.webp';
-    if (cleanUrl.includes('condor') || cleanName.includes('condor') || cleanTag === 'CRN') return '/assets/teams/condor_nexus.webp';
-    if (cleanUrl.includes('riot-plis') || cleanName.includes('riot pls') || cleanTag === 'RPG') return '/assets/teams/riot_pls_game.webp';
-
-    return rawUrl || '';
+    return resolverLogoEquipoLBL(url, nameStr, tagStr);
 }
 
 /**
@@ -303,14 +200,12 @@ export function buscarEquipoLBL(participantName, equiposLBL = []) {
         });
     }
 
-    // 3. Coincidencia parcial estricta (no mezclar divisiones principal vs academy ni sedes LP/CBBA)
+    // 3. Coincidencia parcial estricta (impide mezclar equipo matriz con academias, colores o sedes)
     if (!hallado) {
         hallado = equiposLista.find(eq => {
             const nom = (eq.equipo?.nombre || '').trim().toLowerCase();
-            if (cleanName === 'aether core' && nom.includes('academy')) return false;
-            if (cleanName.includes('academy') && !nom.includes('academy')) return false;
-            if ((cleanName.includes(' lp') || cleanName.includes('la paz')) && !nom.includes(' lp') && !nom.includes('la paz')) return false;
-            return nom && (nom.startsWith(cleanName) || cleanName.startsWith(nom));
+            if (!nom || !sonIdentidadesCompatibles(cleanName, nom)) return false;
+            return nom.startsWith(cleanName) || cleanName.startsWith(nom);
         });
     }
 
@@ -326,10 +221,9 @@ export function buscarEquipoLBL(participantName, equiposLBL = []) {
         };
     }
 
-    // 4. Búsqueda en Directorio Oficial de Respaldo LBL
+    // 4. Búsqueda en Directorio Oficial de Respaldo LBL (estricta por compatibilidad de identidad)
     const fallbackKey = Object.keys(OFFICIAL_LBL_TEAM_LOGOS).find(k => {
-        if (cleanName === 'aether core' && k.includes('academy')) return false;
-        if (cleanName.includes('academy') && !k.includes('academy')) return false;
+        if (!sonIdentidadesCompatibles(cleanName, k)) return false;
         return k === cleanName || cleanName.startsWith(k) || k.startsWith(cleanName);
     });
 

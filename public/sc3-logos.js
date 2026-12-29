@@ -227,7 +227,11 @@ function findLocalSc3Logo(name, tag) {
     if (cleanTag && LOCAL_SC3_LOGOS[cleanTag]) return LOCAL_SC3_LOGOS[cleanTag];
 
     // 3. Coincidencia por subcadena
+    const _q = ['academy', 'academia', 'acad', 'jr', 'junior', 'nest', 'blue', 'red', 'pink', 'green', 'yellow', 'purple', 'alpha', 'omega', 'lp', 'cbba', 'scz'];
+    const _nq = _q.filter(q => new RegExp(`(?:^|\\s|-)${q}(?:$|\\s|-)`, 'i').test(cleanName)).join('|');
     for (const [key, path] of Object.entries(LOCAL_SC3_LOGOS)) {
+        const _kq = _q.filter(q => new RegExp(`(?:^|\\s|-)${q}(?:$|\\s|-)`, 'i').test(key)).join('|');
+        if (_nq !== _kq) continue;
         if (key.length > 3 && (cleanName.includes(key) || key.includes(cleanName))) {
             return path;
         }
