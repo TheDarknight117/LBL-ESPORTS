@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS (Compilado) & Favicon -->
-    <link rel="stylesheet" href="/dist/output.css?v=330">
+    <link rel="stylesheet" href="/dist/output.css?v=351">
     <script src="/sc3-logos.js?v=346"></script>
     <link rel="icon" type="image/png" href="/assets/pwa-icon-192.png">
     <link rel="shortcut icon" type="image/png" href="/assets/pwa-icon-192.png">
@@ -689,7 +689,9 @@
         import { collection, getDocs, doc, getDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { procesarTorneoChallonge, DEFAULT_CHALLONGE_API_KEY, extraerChallongeSlug, buscarEquipoLBL, OFFICIAL_LBL_TEAM_LOGOS, mapearLogoAWebp, verificarYAutoSincronizarTorneo, obtenerCooldownRecomendadoMs, calcularGruposTorneo, esEquipoFantasma } from "/challonge-core.js?v=346";
         import { obtenerLogoAdaptativoWebp } from "/image-optimizer.js?v=346";
-        import "/app-version.js?v=346";
+        import { sonIdentidadesCompatibles } from "/logo-resolver.js?v=346";
+        import { esTorneoSuizo, calcularModeloSuizo } from "/swiss-layout.js?v=348";
+        import "/app-version.js?v=351";
         import "/auth-core.js?v=330";
 
         // ══════════════════════════════════════════════════════════════════
@@ -1215,8 +1217,11 @@
         function esTorneoLigaActivo(torneoOpt) {
             const t = torneoOpt || (typeof torneoSeleccionadoId !== 'undefined' && torneoSeleccionadoId && Array.isArray(listaTorneosRegistrados) ? listaTorneosRegistrados.find(x => x.id === torneoSeleccionadoId) : null);
             if (!t) return false;
-            if (t.categoria === 'liga_lbl' || t.datosChallonge?.categoria === 'liga_lbl') return true;
+            const cat = String(t.categoria || t.datosChallonge?.categoria || '').toLowerCase();
+            if (cat === 'liga_lbl' || cat === 'clasificacion_lbl' || cat === 'lbl_series') return true;
             if (t.id === 'tier1' || t.id === 'tier2' || t.id === 't1clbl2026' || t.id === 't2clbl2026') return true;
+            const str = `${t.id || ''} ${t.slug || ''} ${t.nombre || ''} ${t.division || ''}`.toLowerCase();
+            if (str.includes('ascenso') || str.includes('descenso') || str.includes('aydt')) return true;
             if (esTorneoScouting3(t)) return true;
             if (esTorneoPresencialLan(t)) return true;
             return false;
@@ -1269,23 +1274,29 @@
             // 1. PRIORIDAD MÁXIMA: Buscar en Firestore (datos editados en Dashboard / registro)
             const cleanSearch = nameToSearch.toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
             const cleanTag = tagToSearch.toLowerCase();
-            const isAetherAcademy = cleanSearch === 'aether core academy' || cleanSearch.includes('aether core academy') || cleanSearch === 'aether academy' || cleanTag === 'ata';
 
             let found = null;
             // A. Coincidencia EXACTA por TAG
             if (cleanTag) {
                 found = listaEquiposAceptadosCache.find(eq => (eq.equipo?.tag || '').trim().toLowerCase() === cleanTag);
             }
-            // B. Coincidencia EXACTA por Nombre
-            if (!found) {
-                found = listaEquiposAceptadosCache.find(eq => (eq.equipo?.nombre || '').trim().toLowerCase() === cleanSearch);
-            }
-            // C. Coincidencia parcial estricta (no cruzar academy con principal ni cruzar academias distintas)
+            // B. Coincidencia EXACTA por Nombre (solo si los TAGs no entran en conflicto, ej. [NRE] vs [NOX])
             if (!found) {
                 found = listaEquiposAceptadosCache.find(eq => {
                     const nom = (eq.equipo?.nombre || '').trim().toLowerCase();
-                    const eqIsAetherAcademy = nom === 'aether core academy' || nom.includes('aether core academy') || (eq.equipo?.tag || '').toLowerCase() === 'ata';
-                    if (isAetherAcademy !== eqIsAetherAcademy) return false;
+                    if (!nom || nom !== cleanSearch) return false;
+                    const eqTag = (eq.equipo?.tag || '').trim().toLowerCase();
+                    if (cleanTag && eqTag && cleanTag !== eqTag) return false;
+                    return true;
+                });
+            }
+            // C. Coincidencia parcial estricta (impide cruzar matriz con academias, colores o sedes)
+            if (!found) {
+                found = listaEquiposAceptadosCache.find(eq => {
+                    const nom = (eq.equipo?.nombre || '').trim().toLowerCase();
+                    if (!nom || !sonIdentidadesCompatibles(cleanSearch, nom)) return false;
+                    const eqTag = (eq.equipo?.tag || '').trim().toLowerCase();
+                    if (cleanTag && eqTag && cleanTag !== eqTag) return false;
                     return nom.startsWith(cleanSearch) || cleanSearch.startsWith(nom);
                 });
             }
@@ -1308,16 +1319,29 @@
                 return opt || rawLogo;
             }
 
-            // 3. PRIORIDAD SECUNDARIA: Respaldo estático local oficial
+            // 3. PRIORIDAD SECUNDARIA: Respaldo estático local oficial (WebP Liga o PNG SC3 vía logo-resolver.js)
             if (typeof mapearLogoAWebp === 'function') {
                 const optLogo = mapearLogoAWebp('', nameToSearch, tagToSearch);
-                if (optLogo && optLogo.endsWith('.webp')) return optLogo;
+                if (optLogo) return optLogo;
+            }
+
+            // 4. Respaldo de invitados SC3 para torneos mixtos (ej. Ascensos y Descensos T2 vs SC3)
+            if (typeof window !== 'undefined' && typeof window.findLocalSc3Logo === 'function') {
+                const sc3Logo = window.findLocalSc3Logo(nameToSearch, tagToSearch);
+                if (sc3Logo) return sc3Logo;
+            }
+            if (typeof window !== 'undefined' && window.LOCAL_SC3_LOGOS) {
+                if (window.LOCAL_SC3_LOGOS[cleanSearch]) return window.LOCAL_SC3_LOGOS[cleanSearch];
+                if (cleanTag && window.LOCAL_SC3_LOGOS[cleanTag]) return window.LOCAL_SC3_LOGOS[cleanTag];
+            }
+            if (Array.isArray(scouting3EquiposCache) && scouting3EquiposCache.length > 0) {
+                const eqS3 = buscarEquipoScouting3(nameToSearch, equipoObj);
+                if (eqS3 && eqS3.logo && !eqS3.logo.includes('placeholder')) return eqS3.logo;
             }
 
             if (OFFICIAL_LBL_TEAM_LOGOS) {
                 const fbKey = Object.keys(OFFICIAL_LBL_TEAM_LOGOS).find(k => {
-                    if (cleanSearch === 'aether core' && k.includes('academy')) return false;
-                    if (!cleanSearch.includes('aether') && k.includes('aether core academy')) return false;
+                    if (!sonIdentidadesCompatibles(cleanSearch, k)) return false;
                     return k === cleanSearch || cleanSearch.startsWith(k) || k.startsWith(cleanSearch);
                 });
                 if (fbKey && OFFICIAL_LBL_TEAM_LOGOS[fbKey]?.logo) {
@@ -3330,6 +3354,7 @@
             let p1 = podio.primerLugar;
             let p2 = podio.segundoLugar;
             let p3 = podio.tercerLugar;
+            let p4 = podio.cuartoLugar;
 
             const estadoStr = (torneo.estado || docTorneo.estado || '').toLowerCase();
             const isTournamentEnded = estadoStr === 'complete' || estadoStr === 'ended' || estadoStr === 'finalizado';
@@ -3341,10 +3366,12 @@
                 const s1 = challongeStandings.find(s => s.rank === 1) || parts.find(p => p.final_rank === 1);
                 const s2 = challongeStandings.find(s => s.rank === 2) || parts.find(p => p.final_rank === 2);
                 const s3 = challongeStandings.find(s => s.rank === 3) || parts.find(p => p.final_rank === 3);
+                const s4 = challongeStandings.find(s => s.rank === 4) || parts.find(p => p.final_rank === 4);
 
                 if (s1) p1 = s1.equipo || s1.lblInfo || { nombre: s1.nombre || s1.name || s1.display_name, tag: s1.tag || s1.name, logo: s1.logo || '' };
                 if (s2) p2 = s2.equipo || s2.lblInfo || { nombre: s2.nombre || s2.name || s2.display_name, tag: s2.tag || s2.name, logo: s2.logo || '' };
                 if (s3) p3 = s3.equipo || s3.lblInfo || { nombre: s3.nombre || s3.name || s3.display_name, tag: s3.tag || s3.name, logo: s3.logo || '' };
+                if (s4) p4 = s4.equipo || s4.lblInfo || { nombre: s4.nombre || s4.name || s4.display_name, tag: s4.tag || s4.name, logo: s4.logo || '' };
             }
 
             const isCompleted = isTournamentEnded && !!p1;
@@ -3467,19 +3494,22 @@
                     </div>`;
             };
 
+            const esSuizoPodio = esTorneoSuizo(docTorneo || torneo);
             if (isCompleted && p1) {
                 podioHTML = `
                     <div class="flex flex-col gap-3 w-full">
-                        ${podioCard('1','Campeón','1.er lugar — Campeón 🏆','#f5c518','#b8860b','#f5c518',p1,true)}
-                        ${podioCard('2','Subcampeón','2.° lugar — Subcampeón 🥈','#a0aec0','#4a5568','#a0aec0',p2,!!p2)}
-                        ${podioCard('3','Bronce','3.er lugar — Medalla de Bronce 🥉','#cd7f32','#7b4f1a','#cd7f32',p3,!!p3)}
+                        ${podioCard('1','Campeón', esSuizoPodio ? '1.er lugar — Clasificado 🏆' : '1.er lugar — Campeón 🏆','#f5c518','#b8860b','#f5c518',p1,true)}
+                        ${podioCard('2','Subcampeón', esSuizoPodio ? '2.° lugar — Clasificado 🥈' : '2.° lugar — Subcampeón 🥈','#a0aec0','#4a5568','#a0aec0',p2,!!p2)}
+                        ${podioCard('3','Bronce', esSuizoPodio ? '3.er lugar — Clasificado 🥉' : '3.er lugar — Medalla de Bronce 🥉','#cd7f32','#7b4f1a','#cd7f32',p3,!!p3)}
+                        ${esSuizoPodio ? podioCard('4','Clasificado','4.° lugar — Clasificado ✅','#10b981','#065f46','#10b981',p4,!!p4) : ''}
                     </div>`;
             } else {
                 podioHTML = `
                     <div class="flex flex-col gap-3 w-full">
-                        ${podioCard('1','Campeón','1.er lugar — En disputa','#f5c518','#b8860b','#f5c51840',null,false)}
-                        ${podioCard('2','Subcampeón','2.° lugar — En disputa','#a0aec0','#4a5568','#a0aec040',null,false)}
-                        ${podioCard('3','Bronce','3.er lugar — En disputa','#cd7f32','#7b4f1a','#cd7f3240',null,false)}
+                        ${podioCard('1','Campeón', esSuizoPodio ? '1.er lugar — Cupo Clasificación' : '1.er lugar — En disputa','#f5c518','#b8860b','#f5c51840',null,false)}
+                        ${podioCard('2','Subcampeón', esSuizoPodio ? '2.° lugar — Cupo Clasificación' : '2.° lugar — En disputa','#a0aec0','#4a5568','#a0aec040',null,false)}
+                        ${podioCard('3','Bronce', esSuizoPodio ? '3.er lugar — Cupo Clasificación' : '3.er lugar — En disputa','#cd7f32','#7b4f1a','#cd7f3240',null,false)}
+                        ${esSuizoPodio ? podioCard('4','Clasificado','4.° lugar — Cupo Clasificación','#10b981','#065f46','#10b98140',null,false) : ''}
                     </div>`;
             }
 
@@ -4050,6 +4080,8 @@
                         rondaText = String(m.rondaTextoManual).trim().toUpperCase();
                     } else if (m.group_id) {
                         rondaText = `FASE DE GRUPOS • JORNADA ${m.round || 1}`;
+                    } else if (esTorneoSuizo(docTorneo || torneo)) {
+                        rondaText = `FASE SUIZA • RONDA ${absRound}`;
                     } else if (esGranFinal) {
                         rondaText = 'GRAN FINAL';
                     } else if (esFinalWinner) {
@@ -4074,6 +4106,8 @@
                     } else if (m.scores_csv && typeof m.scores_csv === 'string' && m.scores_csv.split(',').length >= 2) {
                         const sets = m.scores_csv.split(',').length;
                         matchBo = sets >= 4 ? 'BO5' : 'BO3';
+                    } else if (esTorneoSuizo(docTorneo || torneo)) {
+                        matchBo = 'BO1';
                     } else if (esTorneoPresencialLan(docTorneo || torneo)) {
                         if (typeof m.round === 'number' && m.round > 0) {
                             matchBo = m.round >= 4 ? 'BO3' : 'BO1';
@@ -4656,6 +4690,7 @@
             if (m && m.scores_csv && typeof m.scores_csv === 'string' && m.scores_csv.split(',').length >= 2) {
                 return m.scores_csv.split(',').length >= 4 ? 'BO5' : 'BO3';
             }
+            if (esTorneoSuizo(tournament)) return 'BO1';
             if (esTorneoPresencialLan(tournament)) {
                 if (m && typeof m.round === 'number') {
                     if (m.round > 0) return m.round >= 4 ? 'BO3' : 'BO1';
@@ -4959,6 +4994,11 @@
             }
 
             window._currentPlayoffMatches = playoffMatches;
+
+            // 0. Modo SISTEMA SUIZO (estilo Worlds, construido dinámicamente desde las rondas de Challonge)
+            if (esTorneoSuizo(docTorneo)) {
+                return construirLayoutSuizoWorlds(playoffMatches, docTorneo);
+            }
 
             // 1. Detección de Partida de 3er puesto (Bronze)
             const thirdPlaceMatch = playoffMatches.find(m => m.is_third_place_match);
@@ -5402,6 +5442,160 @@
                 </div>`;
         }
 
+        function construirLayoutSuizoWorlds(matches, docTorneo) {
+            const totalParticipants = docTorneo?.totalEquipos
+                || docTorneo?.participantes?.length
+                || docTorneo?.datosChallonge?.totalEquipos
+                || docTorneo?.datosChallonge?.participantes?.length
+                || 0;
+            const model = calcularModeloSuizo(matches, totalParticipants);
+
+            if (!model.rounds.length) {
+                return `
+                    <div class="p-8 rounded-2xl border border-gray-800 bg-[#070c14] text-center space-y-2">
+                        <i class="fas fa-chess text-cyan-400 text-2xl"></i>
+                        <p class="text-sm font-black uppercase text-white">Fase Suiza en espera</p>
+                        <p class="text-xs text-gray-400">Challonge aún no publicó las rondas de este torneo.</p>
+                    </div>`;
+            }
+
+            const renderTeamRow = (playerObj, scoreVal, isWinner, isLoser, isFinished, teamKey) => {
+                const rawName = (playerObj?.nombre || playerObj?.name || playerObj?.display_name || 'TBD').toString().trim();
+                const isTbd = !rawName || rawName.toLowerCase() === 'tbd';
+                const tag = isTbd ? '' : resolverTag(playerObj, docTorneo);
+                const logo = isTbd ? '' : obtenerLogoEquipo(playerObj, rawName, docTorneo);
+                const safeKey = String(teamKey || '').replace(/"/g, '&quot;');
+                const logoHTML = logo
+                    ? `<img src="${logo}" loading="lazy" decoding="async" onerror="this.style.display='none'" alt="${rawName.replace(/"/g, '&quot;')}" class="w-5 h-5 object-contain shrink-0">`
+                    : `<span class="w-5 h-5 rounded bg-gray-800/90 border border-gray-700/70 flex items-center justify-center text-[8px] font-black font-mono text-gray-400 shrink-0">${tag ? tag.slice(0, 3) : '?'}</span>`;
+
+                const nameCls = isTbd
+                    ? 'text-gray-600 italic'
+                    : (isWinner ? 'text-white font-bold' : (isLoser ? 'text-gray-500 font-semibold' : 'text-gray-200 font-bold'));
+                const scoreText = (scoreVal !== undefined && scoreVal !== null && scoreVal !== '' && (isFinished || Number(scoreVal) > 0))
+                    ? String(scoreVal)
+                    : (isFinished ? '0' : '–');
+                const scoreCls = isWinner
+                    ? 'text-white font-black'
+                    : (isLoser ? 'text-gray-500 font-bold' : 'text-gray-400 font-bold');
+
+                return `
+                    <div class="swiss-team-row flex items-center justify-between gap-2.5 px-3 py-2 transition-colors ${isWinner ? 'bg-white/[0.03]' : ''}" data-swiss-team="${safeKey}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${logoHTML}
+                            <span class="text-[12px] leading-tight truncate ${nameCls}">${rawName}</span>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums shrink-0 ${scoreCls}">${scoreText}</span>
+                    </div>`;
+            };
+
+            const columnsHTML = model.rounds.map(roundObj => {
+                const poolsHTML = roundObj.pools.map(pool => {
+                    const dotsHTML = pool.slots.map(s => {
+                        if (s === 'win') return `<span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]" title="Victoria"></span>`;
+                        if (s === 'loss') return `<span class="w-2.5 h-2.5 rounded-[2px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]" title="Derrota"></span>`;
+                        return `<span class="w-2.5 h-2.5 rounded-[2px] bg-gray-600/50" title="Pendiente"></span>`;
+                    }).join('');
+
+                    const matchesHTML = pool.matches.map(item => {
+                        const m = item.raw;
+                        const s1 = m.p1Score ?? m.score1;
+                        const s2 = m.p2Score ?? m.score2;
+                        const hasS1 = s1 !== undefined && s1 !== null && s1 !== '';
+                        const hasS2 = s2 !== undefined && s2 !== null && s2 !== '';
+                        const t1Key = item.p1Key || '';
+                        const t2Key = item.p2Key || '';
+                        const bothKeys = [t1Key, t2Key].filter(Boolean).join('|').replace(/"/g, '&quot;');
+
+                        return `
+                            <div class="swiss-match-card border-t border-gray-800/90 transition-all duration-150 ${item.isLive ? 'ring-1 ring-inset ring-rose-500/60 bg-rose-950/10' : ''}"
+                                 data-swiss-teams="${bothKeys}"
+                                 onmouseenter="window.resaltarRutaSuizo('${(t1Key || t2Key).replace(/'/g, "\\'")}', event)"
+                                 onmouseleave="window.limpiarRutaSuizo()">
+                                ${renderTeamRow(m.player1, hasS1 ? s1 : '', item.isWinnerP1, item.isWinnerP2, item.isFinished, t1Key)}
+                                <div class="h-px bg-gray-800/60 mx-3"></div>
+                                ${renderTeamRow(m.player2, hasS2 ? s2 : '', item.isWinnerP2, item.isWinnerP1, item.isFinished, t2Key)}
+                            </div>`;
+                    }).join('');
+
+                    return `
+                        <section class="w-[260px] sm:w-[276px] rounded-xl border border-gray-800/90 bg-[#0b1019] shadow-xl overflow-hidden shrink-0">
+                            <header class="px-3 py-2 bg-[#111827] border-b border-gray-800/90 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] font-black uppercase tracking-wider text-gray-200">${roundObj.label}</span>
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/50 border border-gray-700/70 text-cyan-300">${pool.wins}-${pool.losses}</span>
+                                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">BO1</span>
+                                </div>
+                                <div class="flex items-center gap-1" title="Récord al entrar a ${roundObj.label}: ${pool.wins}V - ${pool.losses}D">
+                                    ${dotsHTML}
+                                </div>
+                            </header>
+                            <div class="divide-y divide-gray-800/0">
+                                ${matchesHTML}
+                            </div>
+                        </section>`;
+                }).join('');
+
+                return `
+                    <div class="flex flex-col justify-center gap-5 shrink-0">
+                        ${poolsHTML}
+                    </div>`;
+            }).join('');
+
+            return `
+                <div class="w-full space-y-3" id="swiss-worlds-root">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-gray-400">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-500"></span> Victoria</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-rose-500"></span> Derrota</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-gray-600/50"></span> Por jugar</span>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300/90">
+                            <i class="fas fa-sync-alt mr-1"></i> ${model.rounds.length} ronda${model.rounds.length === 1 ? '' : 's'} en Challonge • ${model.totalMatches} partida${model.totalMatches === 1 ? '' : 's'}
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto pb-4 -mx-2 px-2">
+                        <div class="inline-flex items-stretch gap-6 lg:gap-8 min-w-full py-2">
+                            ${columnsHTML}
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-gray-500 italic px-1">
+                        Pasa el cursor sobre un equipo para resaltar su recorrido completo a través de las rondas suizas.
+                    </p>
+                </div>`;
+        }
+
+        window.resaltarRutaSuizo = function(fallbackKey, ev) {
+            const root = document.getElementById('swiss-worlds-root');
+            if (!root) return;
+            let activeKey = fallbackKey;
+            if (ev && ev.target) {
+                const row = ev.target.closest?.('.swiss-team-row');
+                const rowKey = row?.getAttribute?.('data-swiss-team');
+                if (rowKey) activeKey = rowKey;
+            }
+            if (!activeKey) return;
+            root.querySelectorAll('.swiss-match-card').forEach(card => {
+                const teams = (card.getAttribute('data-swiss-teams') || '').split('|').filter(Boolean);
+                if (teams.includes(activeKey)) {
+                    card.style.opacity = '1';
+                    card.style.boxShadow = 'inset 0 0 0 1px rgba(226, 232, 240, 0.75), 0 0 16px rgba(56, 189, 248, 0.25)';
+                } else {
+                    card.style.opacity = '0.38';
+                    card.style.boxShadow = '';
+                }
+            });
+        };
+
+        window.limpiarRutaSuizo = function() {
+            const root = document.getElementById('swiss-worlds-root');
+            if (!root) return;
+            root.querySelectorAll('.swiss-match-card').forEach(card => {
+                card.style.opacity = '1';
+                card.style.boxShadow = '';
+            });
+        };
+
         function generarPlayoffsAccordionHTML(docTorneo) {
             const isOpen = gruposDesplegados.has('playoffs');
 
@@ -5414,12 +5608,21 @@
             const todasMatches = torneo.matches || [];
             let playoffMatches = todasMatches.filter(m => m.group_id === null || m.group_id === undefined);
 
-            const isDoubleElim = playoffMatches.some(m => m.round < 0);
+            const isSwiss = esTorneoSuizo(docTorneo);
+            const isDoubleElim = !isSwiss && playoffMatches.some(m => m.round < 0);
             const innerContent = construirLayoutPlayoffsModular(playoffMatches, docTorneo);
+
+            const headerTitle = isSwiss ? 'FASE SUIZA' : 'FASE DE PLAYOFFS';
+            const headerSubtitle = isSwiss
+                ? 'Sistema Suizo • Todas las series al Mejor de 1 (BO1) • Rondas sincronizadas desde Challonge'
+                : `Cuadro de Eliminatorias • ${isDoubleElim ? (esTorneoPresencialLan(docTorneo) ? 'Rondas Previas Bo1 & Finales Bo3' : 'Llaves Superior e Inferior Bo3 & Gran Final Bo5') : 'Eliminatoria Directa hacia la Gran Final'}`;
+            const badgeFormato = isSwiss ? 'Sistema Suizo • BO1' : (isDoubleElim ? 'Doble Eliminación' : 'Simple Eliminación');
+            const badgeEstilo = isSwiss ? 'Worlds Layout' : 'Cuadrante LBL';
+            const iconCls = isSwiss ? 'fa-chess-board' : 'fa-trophy';
 
             return `
                 <div class="glass-panel rounded-2xl md:rounded-3xl border border-gray-800 bg-[#070c14] shadow-xl overflow-hidden transition-all duration-200">
-                    <!-- HEADER MINIMALISTA DE PLAYOFFS (ACCORDION TOGGLE) -->
+                    <!-- HEADER MINIMALISTA DE PLAYOFFS / SUIZO (ACCORDION TOGGLE) -->
                     <div 
                         id="grupo-header-playoffs"
                         onclick="toggleGrupoAccordion('playoffs')" 
@@ -5431,24 +5634,24 @@
                     >
                         <div class="flex items-center gap-3">
                             <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 group-hover:border-amber-400/50 group-hover:scale-105 transition-all">
-                                <i class="fas fa-trophy text-sm"></i>
+                                <i class="fas ${iconCls} text-sm"></i>
                             </div>
                             <div>
                                 <h4 class="text-lg md:text-xl font-black text-white uppercase italic tracking-tight flex items-center gap-2">
-                                    FASE DE PLAYOFFS
+                                    ${headerTitle}
                                 </h4>
                                 <span class="text-xs text-gray-400 font-medium block mt-0.5">
-                                    Cuadro de Eliminatorias • ${isDoubleElim ? (esTorneoPresencialLan(docTorneo) ? 'Rondas Previas Bo1 & Finales Bo3' : 'Llaves Superior e Inferior Bo3 & Gran Final Bo5') : 'Eliminatoria Directa hacia la Gran Final'}
+                                    ${headerSubtitle}
                                 </span>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
                             <span class="text-[10px] uppercase tracking-widest font-black px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                                ${isDoubleElim ? 'Doble Eliminación' : 'Simple Eliminación'}
+                                ${badgeFormato}
                             </span>
                             <span class="text-[10px] uppercase tracking-widest font-bold px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                                Cuadrante LBL
+                                ${badgeEstilo}
                             </span>
                             <div class="w-8 h-8 rounded-lg bg-gray-900/80 border border-gray-800 flex items-center justify-center text-gray-400 group-hover:text-amber-300 group-hover:border-amber-500/40 transition-all ml-1 shrink-0">
                                 <i id="grupo-chevron-playoffs" class="fas fa-chevron-down text-xs transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}"></i>
@@ -5863,27 +6066,33 @@
 
                 const officialRank = isCompleted ? (st.rank || (idx + 1)) : (idx + 1);
                 const sinPartidasRealesEquipo = (seriesStats.w === 0 && seriesStats.l === 0);
-                let rankHTML = '';
-                if (!hayPartidasDisputadas || (!isCompleted && sinPartidasRealesEquipo)) {
-                    rankHTML = `<span class="font-bold text-gray-600 text-sm md:text-base">—</span>`;
-                } else if (officialRank === 1) {
-                    rankHTML = `<span class="text-base md:text-lg font-black text-amber-400 flex items-center justify-center gap-1">1° 🏆</span>`;
-                } else if (officialRank === 2) {
-                    rankHTML = `<span class="text-base md:text-lg font-black text-slate-300">2°</span>`;
-                } else if (officialRank === 3) {
-                    rankHTML = `<span class="text-base md:text-lg font-black text-amber-600">3°</span>`;
-                } else {
-                    rankHTML = `<span class="text-sm md:text-base font-black text-gray-500">${officialRank}°</span>`;
-                }
+                const esSuizoTabla = esTorneoSuizo(torneo);
+                const esTop4Clasificado = esSuizoTabla && officialRank <= 4 && (isCompleted || hayPartidasDisputadas);
+                const officialRankBadge = esTop4Clasificado
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[9px] font-black uppercase tracking-wider shrink-0">${isCompleted ? 'Clasificado' : 'Top 4'}</span>`
+                    : '';
+
+                const officialRankHTML = (!hayPartidasDisputadas || (!isCompleted && sinPartidasRealesEquipo))
+                    ? `<span class="font-bold text-gray-600 text-sm md:text-base">—</span>`
+                    : (officialRank === 1
+                        ? `<span class="text-base md:text-lg font-black text-amber-400 flex items-center justify-center gap-1">1° 🏆</span>`
+                        : (officialRank === 2
+                            ? `<span class="text-base md:text-lg font-black text-slate-300">2°</span>`
+                            : (officialRank === 3
+                                ? `<span class="text-base md:text-lg font-black text-amber-600">3°</span>`
+                                : (esSuizoTabla && officialRank === 4
+                                    ? `<span class="text-base md:text-lg font-black text-emerald-400">4°</span>`
+                                    : `<span class="text-sm md:text-base font-black text-gray-500">${officialRank}°</span>`))));
 
                 rowsHTML += `
-                    <tr class="border-b border-gray-800/60 hover:bg-[#0c1424] transition-colors text-xs md:text-sm">
-                        <td class="p-4 text-center w-16">${rankHTML}</td>
+                    <tr class="border-b border-gray-800/60 hover:bg-[#0c1424] transition-colors text-xs md:text-sm ${esTop4Clasificado ? 'border-l-2 border-l-emerald-500/80 bg-emerald-950/10' : ''}">
+                        <td class="p-4 text-center w-16">${officialRankHTML}</td>
                         <td class="p-4">
                             <div class="flex items-center gap-3">
                                 ${avatarHTML}
                                 <span class="px-2.5 py-1 rounded-lg border font-black text-xs uppercase tracking-widest ${TAG_BADGE_CLASS}">${tagDisplay}</span>
                                 <span class="font-bold text-white tracking-wide uppercase text-xs md:text-sm truncate max-w-[200px] sm:max-w-none">${eqNombre}</span>
+                                ${officialRankBadge}
                             </div>
                         </td>
                         <td class="p-4 text-center font-bold text-gray-200 whitespace-nowrap">${seriesStats.w} - ${seriesStats.l}</td>
@@ -6553,6 +6762,11 @@
             }
 
             window._currentPlayoffMatches = playoffMatches;
+
+            // 0. Modo SISTEMA SUIZO (estilo Worlds, construido dinámicamente desde las rondas de Challonge)
+            if (esTorneoSuizo(docTorneo)) {
+                return construirLayoutSuizoWorlds(playoffMatches, docTorneo);
+            }
             const isDoubleElim = playoffMatches.some(m => m.round < 0);
             const bracketModularHTML = construirLayoutPlayoffsModular(playoffMatches, docTorneo);
 
